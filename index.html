@@ -77,6 +77,8 @@ body.wide{grid-template-columns:1fr}
 #style summary{cursor:pointer;font-weight:600;font-size:13px}
 #style label{margin-top:10px;font-size:13px}
 #style select,#style input[type=text]{margin-top:4px}
+.group{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.group summary{font-weight:500;color:var(--mute)}
 #names input{margin-top:6px;height:32px;font-size:12px;border-left-width:6px}
 @media (max-width:760px){
   #status{max-width:calc(100% - 92px)}
@@ -105,32 +107,41 @@ body.wide{grid-template-columns:1fr}
 <button id="go" type="button">Buscar</button>
 </form>
 <h2>Desde un archivo</h2>
-<button id="open" type="button">Abrir PDF o RIS</button>
-<input id="file" type="file" accept=".pdf,.ris,.txt" hidden>
+<button id="open" type="button">Abrir PDF, RIS o mapa</button>
+<button id="savemap" type="button">Guardar mapa</button>
+<input id="file" type="file" accept=".pdf,.ris,.txt,.json" hidden>
 <label style="margin-top:6px;font-size:12px">O arrástralo al lienzo. El PDF no se sube: solo se envía su DOI a PubMed.</label>
 <h2>Enlaces</h2>
 <label>Términos compartidos mínimos: <b id="minv">2</b><input id="min" type="range" min="1" max="6" value="2"></label>
 <label class="check"><input id="iso" type="checkbox"> Mostrar artículos sin enlaces</label>
 <details id="style"><summary>Estilo del gráfico</summary>
-<label>Título de la exportación<input id="title" type="text" placeholder="Gallium"></label>
+<details class="group" open><summary>Colores y temas</summary>
 <label>Paleta<select id="palette">
 <optgroup label="Aptas para daltonismo"><option value="wong">Wong · Nature Methods</option><option value="tolbright">Paul Tol · brillante</option><option value="tolmuted">Paul Tol · suave</option></optgroup>
 <optgroup label="Estilo revista"><option value="npg">NPG · estilo Nature</option></optgroup>
 <optgroup label="Otras"><option value="pastel" selected>Pastel</option><option value="vivid">Viva</option><option value="ocean">Océano</option><option value="earth">Tierra</option><option value="gray">Grises (impresión)</option></optgroup>
 </select></label>
-<label>Separación entre esferas<input id="spread" type="range" min="1" max="3" step="0.1" value="1.2"></label>
+<label class="check"><input id="outline" type="checkbox"> Borde oscuro en los nodos</label>
+<label>Nombres de los temas</label><div id="names"></div>
+</details>
+<details class="group"><summary>Esferas y enlaces</summary>
 <label>Tamaño de las esferas<select id="sizeby"><option value="links">Según número de enlaces</option><option value="same">Todas iguales</option></select></label>
+<label>Escala de las esferas<input id="snode" type="range" min="0.2" max="3" step="0.1" value="1"></label>
 <label>Forma del artículo semilla<select id="seedshape"><option value="star">Estrella</option><option value="ellipse">Círculo</option><option value="rectangle">Cuadrado</option><option value="diamond">Rombo</option><option value="triangle">Triángulo</option><option value="hexagon">Hexágono</option></select></label>
 <label>Etiquetas<select id="labels"><option value="author">Autor y año</option><option value="year">Solo año</option><option value="none">Ninguna</option></select></label>
-<label>Escala de las esferas<input id="snode" type="range" min="0.2" max="3" step="0.1" value="1"></label>
 <label>Tamaño de texto<input id="stext" type="range" min="0.6" max="2.5" step="0.1" value="1"></label>
 <label>Grosor de enlaces<input id="sedge" type="range" min="0.3" max="3" step="0.1" value="1"></label>
 <label>Opacidad de enlaces<input id="salpha" type="range" min="0" max="1" step="0.05" value="0.45"></label>
-<label class="check"><input id="outline" type="checkbox"> Borde oscuro en los nodos</label>
-<label>Resolución del PNG<select id="res"><option value="2">Normal</option><option value="4" selected>Alta</option><option value="8">Máxima</option></select></label>
+</details>
+<details class="group"><summary>Disposición</summary>
+<label>Separación entre esferas<input id="spread" type="range" min="1" max="3" step="0.1" value="1.2"></label>
 <label class="check"><input id="branch" type="checkbox" checked> Arrastrar mueve el tema completo</label>
 <label class="check"><input id="rings" type="checkbox"> Anillos de 50, 100 y 200 artículos</label>
-<label>Nombres de los temas</label><div id="names"></div>
+</details>
+<details class="group"><summary>Exportación</summary>
+<label>Título de la exportación<input id="title" type="text" placeholder="Gallium"></label>
+<label>Resolución del PNG<select id="res"><option value="2">Normal</option><option value="4" selected>Alta</option><option value="8">Máxima</option></select></label>
+</details>
 </details>
 <div class="export"><button id="png" type="button">PNG</button><button id="pdf" type="button">PDF</button><button id="pptx" type="button">PPTX</button><button id="csv" type="button">CSV</button></div>
 </aside>
@@ -145,7 +156,7 @@ body.wide{grid-template-columns:1fr}
 <text x="16" y="76" font-family="Space Grotesk,Inter,sans-serif" font-size="40" font-weight="600">Ga</text></g>
 </svg>
 <strong>Drop your paper here</strong>
-<span>PDF o RIS · o haz clic para elegir un archivo</span>
+<span>PDF, RIS o mapa · o haz clic para elegir un archivo</span>
 </button>
 <div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" aria-label="Ajustar a la ventana">⤢</button><button id="wide" type="button" title="Ocultar o mostrar el panel lateral" aria-label="Vista amplia">⛶</button></div>
 <details id="key" open hidden><summary>Temas</summary><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
@@ -563,8 +574,54 @@ async function openFile(file){
       if(!doi)throw new Error('no encontré un DOI en el PDF; pega el DOI o el PMID en la búsqueda');
       await fromSeed(doi);
     }catch(err){fail(id,err)}
-  }else if(/\.(ris|txt)$/i.test(file.name))await fromRIS(file);
-  else $('status').textContent='Formato no admitido: usa un PDF o un RIS.';
+  }else if(/\.json$/i.test(file.name))await openMap(file);
+  else if(/\.(ris|txt)$/i.test(file.name))await fromRIS(file);
+  else $('status').textContent='Formato no admitido: usa un PDF, un RIS o un mapa guardado.';
+}
+// el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
+const SETTINGS=['min','iso','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const isBox=el=>el.type==='checkbox';
+function mapData(){
+  const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
+  const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
+  return {app:'gallium',version:1,label,seed,settings,names:topics.map(t=>t.name),nodes,papers};
+}
+$('savemap').onclick=()=>{
+  if(!cy){$('status').textContent='Aún no hay un mapa que guardar.';return}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(mapData())],{type:'application/json'}));
+  save(url,'gallium-mapa.json');
+};
+const text=v=>String(v??'');
+const texts=v=>Array.isArray(v)?v.map(text):[];
+const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null;
+function restore(map){
+  if(map?.app!=='gallium'||!Array.isArray(map.papers)||!map.papers.length||map.papers.length>500)throw new Error('no es un mapa de Gallium válido');
+  const list=map.papers.map(p=>({id:text(p.id),pmid:/^\d*$/.test(p.pmid)?text(p.pmid):'',doi:text(p.doi),year:text(p.year),author:text(p.author),
+    title:text(p.title),journal:text(p.journal),abstract:text(p.abstract),authors:texts(p.authors),terms:texts(p.terms)}));
+  start('Abriendo el mapa…');
+  SETTINGS.forEach(id=>{
+    const el=$(id),v=map.settings?.[id];
+    if(v===undefined)return;
+    if(isBox(el))el.checked=v===true;
+    else if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===v))el.value=v;
+  });
+  $('minv').textContent=$('min').value;
+  COLORS=PALETTES[$('palette').value];
+  label=text(map.label);seed=map.seed==null?null:text(map.seed);
+  $('q').value='';
+  ready(list);
+  topics.forEach((t,i)=>{if(map.names?.[i])t.name=text(map.names[i])});
+  legend(topics);
+  cy.batch(()=>dots().forEach(n=>{
+    const saved=map.nodes?.[n.id()],pos=point(saved?.pos),base=point(saved?.base);
+    if(base)n.scratch('base',base);
+    if(pos)n.position(pos);
+  }));
+  fitView();syncZoom();
+}
+async function openMap(file){
+  try{restore(JSON.parse(await file.text()))}
+  catch(err){$('status').textContent='No se pudo abrir el mapa: '+err.message}
 }
 $('open').onclick=$('empty').onclick=()=>$('file').click();
 $('file').onchange=()=>{openFile($('file').files[0]);$('file').value=''};
