@@ -6,6 +6,7 @@ https://dotstefano.github.io/Gallium/
 
 ## Uso
 - Busca por palabras clave, o pega un DOI o PMID para usarlo como semilla (PubMed "similar articles").
+- Opcional: marca "Incluir preprints" para sumar hasta 25 preprints recientes de Europe PMC (borde punteado).
 - Arrastra al lienzo un PDF (se lee su DOI en tu navegador) o un archivo RIS.
 - Abre la lista para leer abstracts y exportar la selección en RIS.
 - Ajusta colores, esferas y disposición en "Estilo del gráfico".
@@ -17,3 +18,5 @@ Modo "Por citas": parte de un artículo y mide la similitud como el promedio de 
 
 Modo "Por temas":
 Dos artículos se enlazan si comparten al menos N términos (MeSH y palabras clave), ponderados por su rareza; se ignoran los presentes en más del 60 % de los resultados y algunos genéricos. Los temas son grupos por modularidad. Sirve para explorar: no sustituye una búsqueda sistemática.
+
+Preprints (solo en la búsqueda por palabras): se buscan en el título y resumen. No tienen MeSH, así que se enlazan por sus palabras clave y por los términos de los resultados de PubMed que aparecen en su texto. No han pasado revisión por pares.

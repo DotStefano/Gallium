@@ -157,6 +157,7 @@ body.wide #bar{display:none}
 </div>
 <label>Términos compartidos mínimos: <b id="minv">2</b><input id="min" type="range" min="1" max="6" value="2"></label>
 <label class="check"><input id="iso" type="checkbox"> Mostrar artículos sin enlaces</label>
+<label class="check"><input id="pre" type="checkbox"> Incluir preprints (búsqueda por temas)</label>
 </div>
 </div>
 <nav>
@@ -322,6 +323,7 @@ function netStyle(){
       'border-width':$('outline').checked?1.5:2,'border-color':css($('outline').checked?'--ink':'--canvas'),
       label:labelOf,'font-size':9*num('stext'),'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':4}},
     {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:num('salpha'),'curve-style':'haystack'}},
+    {selector:'node[?pre]',style:{'border-width':2.5,'border-style':'dashed','border-color':css('--ink')}},
     {selector:'node:selected',style:{'border-width':4,'border-color':css('--ink'),'min-zoomed-font-size':0}},
     {selector:'.seed',style:{shape:$('seedshape').value,width:48*scale,height:48*scale,'border-width':3,'border-color':css('--ink'),'min-zoomed-font-size':0,'font-size':12*num('stext')}},
     {selector:'.ring',style:{shape:'ellipse',width:'data(d)',height:'data(d)','background-opacity':0,'border-width':3,'border-style':'dashed','border-dash-pattern':[16,12],'border-color':css('--mute'),
@@ -519,9 +521,9 @@ function draw(){
   cy?.destroy();
   const gs=groups(papers,communities(papers,e)),color={};
   gs.forEach((g,i)=>g.ids.forEach(id=>color[id]=COLORS[i]));
-  const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]||p.id===seed);
+  const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]||p.id===seed||p.pre);
   cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,wheelSensitivity:0.2,
-    elements:[...shown.map(p=>({data:{id:p.id,year:p.year,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||OTHER,size:12+Math.sqrt(deg[p.id]||0)*4}})),...e],
+    elements:[...shown.map(p=>({data:{id:p.id,year:p.year,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||OTHER,pre:p.pre?1:0,size:12+Math.sqrt(deg[p.id]||0)*4}})),...e],
     style:netStyle(),
     layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:citeEdges?x=>60+20*(10-x.data('w')):110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   if(seed)cy.getElementById(seed).addClass('seed');
@@ -576,6 +578,45 @@ function ready(list){
 }
 const fail=(id,err)=>{if(id===job){$('status').textContent='Error: '+err.message;$('empty').hidden=!!cy}};
 
+// Preprints de Europe PMC: no están indexados con MeSH, así que se les asignan los términos
+// de los resultados de PubMed que aparecen en su título o resumen
+const EPMC='https://www.ebi.ac.uk/europepmc/webservices/rest/search?';
+function preprintQuery(text){
+  const out=[];let operand=false;
+  for(const t of text.replace(/\[[^\]]*\]/g,' ').match(/"[^"]*"|[()]|[^\s()"]+/g)||[]){
+    const op=/^(and|or|not)$/i.test(t);
+    if(operand&&!op&&t!==')')out.push('AND');
+    if(op)out.push(t.toUpperCase());
+    else if(t==='('||t===')')out.push(t);
+    else out.push('TITLE_ABS:'+(/^[\p{L}\p{N}-]+$/u.test(t)?t:'"'+t.replace(/"/g,'')+'"'));
+    operand=!op&&t!=='(';
+  }
+  return out.join(' ');
+}
+const unmark=v=>new DOMParser().parseFromString(String(v||''),'text/html').body.textContent.replace(/\s+/g,' ').trim();
+const sameTitle=t=>String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+const literal=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+async function preprints(text,y1,y2,found){
+  const query='('+preprintQuery(text)+') AND SRC:PPR'+(y1||y2?' AND PUB_YEAR:['+(y1||'1800')+' TO '+(y2||'2100')+']':'');
+  const r=await fetch(EPMC+new URLSearchParams({query,format:'json',resultType:'core',pageSize:'25',sort:'P_PDATE_D desc'}),{signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw new Error('Europe PMC respondió '+r.status);
+  const seen=new Set(found.flatMap(p=>[sameTitle(p.title),p.doi.toLowerCase()]).filter(Boolean));
+  const vocabulary=[...new Set(found.flatMap(p=>p.terms))].map(term=>[term,new RegExp('(?<![\\p{L}\\p{N}])'+literal(term)+'(?![\\p{L}\\p{N}])','u')]);
+  const out=[];
+  for(const x of (await r.json()).resultList?.result||[]){
+    const title=unmark(x.title),doi=x.doi||'',key=sameTitle(title);
+    if(!title||seen.has(key)||(doi&&seen.has(doi.toLowerCase())))continue;
+    seen.add(key);
+    const abstract=unmark(x.abstractText),body=(title+' '+abstract).toLowerCase();
+    const own=(x.keywordList?.keyword||[]).map(k=>unmark(k).toLowerCase()).filter(k=>k&&!GENERIC.has(k));
+    const matched=found.length?vocabulary.filter(v=>v[1].test(body)).map(v=>v[0]):titleWords(title);
+    const authors=(x.authorList?.author||[]).map(a=>[a.lastName,a.firstName].filter(Boolean).join(', ')||a.collectiveName).filter(Boolean);
+    out.push({pre:true,id:String(x.id),pmid:'',doi,title,abstract,authors,author:authors[0]?.split(',')[0]||'',
+      year:String(x.pubYear||''),journal:'Preprint'+(x.bookOrReportDetails?.publisher?' · '+x.bookOrReportDetails.publisher:''),terms:[...new Set([...own,...matched])]});
+  }
+  return out;
+}
+
 async function search(){
   const text=$('q').value.trim();
   if(!text){$('status').textContent='Escribe al menos una palabra.';return}
@@ -588,9 +629,16 @@ async function search(){
   try{
     const ids=await esearch({sort:'relevance',retmax:$('n').value,term:text,...dates});
     if(id!==job)return;
-    if(!ids.length){$('status').textContent='Sin resultados.';$('empty').hidden=false;return}
-    const list=await efetch(ids);
-    if(id===job)ready(list);
+    const list=ids.length?await efetch(ids):[];
+    let added=[],warning='';
+    if($('pre').checked&&id===job){
+      $('status').textContent='Buscando preprints en Europe PMC…';
+      try{added=await preprints(text,y1,y2,list)}catch{warning=' No se pudieron consultar los preprints.'}
+    }
+    if(id!==job)return;
+    if(!list.length&&!added.length){$('status').textContent='Sin resultados.'+warning;$('empty').hidden=false;return}
+    ready([...list,...added]);
+    if($('pre').checked)$('status').textContent+=warning||(added.length?' Preprints: '+added.length+' (borde punteado).':' Sin preprints para esta búsqueda.');
   }catch(err){fail(id,err)}
 }
 
@@ -875,7 +923,7 @@ async function openFile(file){
   else $('status').textContent='Formato no admitido: usa un PDF, un RIS o un mapa guardado.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['source','min','iso','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['source','min','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
@@ -892,7 +940,7 @@ const texts=v=>Array.isArray(v)?v.map(text):[];
 const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null;
 function restore(map){
   if(map?.app!=='gallium'||!Array.isArray(map.papers)||!map.papers.length||map.papers.length>500)throw new Error('no es un mapa de Gallium válido');
-  const list=map.papers.map(p=>({id:text(p.id),pmid:/^\d*$/.test(p.pmid)?text(p.pmid):'',doi:text(p.doi),year:text(p.year),author:text(p.author),
+  const list=map.papers.map(p=>({pre:p.pre===true,id:text(p.id),pmid:/^\d*$/.test(p.pmid)?text(p.pmid):'',doi:text(p.doi),year:text(p.year),author:text(p.author),
     title:text(p.title),journal:text(p.journal),abstract:text(p.abstract),authors:texts(p.authors),terms:texts(p.terms)}));
   start('Abriendo el mapa…');
   SETTINGS.forEach(id=>{
@@ -965,7 +1013,7 @@ function renderList(){
 function count(){$('ris').textContent=selected.size?'Exportar RIS ('+selected.size+')':'Exportar RIS (todos)'}
 function toRIS(list){
   const clean=v=>String(v).replace(/\s+/g,' ').trim();
-  return list.map(p=>[['TY','JOUR'],['TI',p.title],...p.authors.map(a=>['AU',a]),['PY',p.year],['JO',p.journal],['DO',p.doi],
+  return list.map(p=>[['TY',p.pre?'UNPB':'JOUR'],['TI',p.title],...p.authors.map(a=>['AU',a]),['PY',p.year],['JO',p.journal],['DO',p.doi],
       ['AN',p.pmid],['DB',p.pmid?'PubMed':''],['AB',p.abstract],...p.terms.map(t=>['KW',t])]
     .filter(x=>x[1]).map(([k,v])=>k+'  - '+clean(v)).join('\r\n')+'\r\nER  - \r\n').join('\r\n');
 }
@@ -1061,7 +1109,8 @@ function pdfShape(doc,shape,c,r){
 function keyEntries(){
   const main=seedNode();
   return [...(main?[{name:'Artículo principal',color:colorOf(main),shape:$('seedshape').value}]:[]),
-    ...topics.map((t,i)=>({name:t.name+' ('+t.ids.length+')',color:COLORS[i],shape:'ellipse'}))];
+    ...topics.map((t,i)=>({name:t.name+' ('+t.ids.length+')',color:COLORS[i],shape:'ellipse'})),
+    ...(cy.nodes('[?pre]').length?[{name:'Preprint (borde punteado)',color:css('--canvas'),shape:'ellipse',pre:true}]:[])];
 }
 // PDF vectorial en A4 apaisado
 function buildPdf(){
@@ -1097,7 +1146,9 @@ function buildPdf(){
     doc.setFillColor(colorOf(n));
     doc.setDrawColor(css(isSeed||$('outline').checked?'--ink':'--canvas'));
     doc.setLineWidth(isSeed?0.6:0.2);
+    if(n.data('pre')&&!isSeed){doc.setDrawColor(css('--ink'));doc.setLineWidth(0.25);doc.setLineDashPattern([0.7,0.5],0)}
     pdfShape(doc,isSeed?$('seedshape').value:'ellipse',c,r);
+    doc.setLineDashPattern([],0);
     const text=labelOf(n);
     if(text){
       const size=Math.max(3.5,9*num('stext')*k*2.835);
@@ -1110,7 +1161,8 @@ function buildPdf(){
     doc.setFontSize(9);
     entries.forEach(g=>{
       const lines=doc.splitTextToSize(plain(g.name),65);
-      doc.setFillColor(g.color);doc.setDrawColor(g.color);doc.setLineWidth(0.1);pdfShape(doc,g.shape,{x:221,y:y-1.2},1.6);
+      doc.setFillColor(g.color);doc.setDrawColor(g.pre?css('--ink'):g.color);doc.setLineWidth(g.pre?0.25:0.1);
+      doc.setLineDashPattern(g.pre?[0.7,0.5]:[],0);pdfShape(doc,g.shape,{x:221,y:y-1.2},1.6);doc.setLineDashPattern([],0);
       doc.text(lines,225,y);
       y+=lines.length*4+3;
     });
@@ -1150,12 +1202,12 @@ function buildPptx(){
   dots().forEach(n=>{
     const c=pt(n.position()),d=Math.max(sizeOf(n)*k,0.08);
     const shape=n.hasClass('seed')?{star:'star5',rectangle:'rect'}[$('seedshape').value]||$('seedshape').value:'ellipse';
-    slide.addShape(shape,{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:colorOf(n).slice(1)},line:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
+    slide.addShape(shape,{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:colorOf(n).slice(1)},line:n.data('pre')?{color:ink,width:0.75,dashType:'dash'}:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
     if(labelOf(n))slide.addText(labelOf(n),{x:c.x-0.6,y:c.y+d/2,w:1.2,h:0.15,fontSize:6*num('stext'),align:'center',margin:0,color:ink});
   });
   if(key)entries.forEach((g,i)=>{
     const y=0.9+i*0.65;
-    slide.addShape({star:'star5',rectangle:'rect'}[g.shape]||g.shape,{x:9.95,y:y+0.05,w:0.14,h:0.14,fill:{color:g.color.slice(1)}});
+    slide.addShape({star:'star5',rectangle:'rect'}[g.shape]||g.shape,{x:9.95,y:y+0.05,w:0.14,h:0.14,fill:{color:g.color.slice(1)},...(g.pre?{line:{color:ink,width:0.75,dashType:'dash'}}:{})});
     slide.addText(g.name,{x:10.15,y,w:2.9,h:0.65,fontSize:10,valign:'top',margin:0,color:ink});
   });
   return pptx;
@@ -1183,7 +1235,7 @@ async function buildPng(){
       const next=(lines.at(-1)+' '+word).trim();
       if(g.measureText(next).width>wide-100&&lines.at(-1))lines.push(word);else lines[lines.length-1]=next;
     });
-    return {lines,color:t.color,shape:t.shape};
+    return {lines,color:t.color,shape:t.shape,pre:t.pre};
   }):[];
   const keyHeight=items.reduce((h,it)=>h+it.lines.length*line+18,80);
   const k=Math.max(1,img.width/1800); // la leyenda crece con la imagen
@@ -1196,7 +1248,8 @@ async function buildPng(){
   let y=60;
   items.forEach(it=>{
     g.fillStyle=it.color;
-    if(it.shape==='ellipse'){g.beginPath();g.arc(40,y,10,0,2*Math.PI);g.fill()}
+    if(it.shape==='ellipse'){g.beginPath();g.arc(40,y,10,0,2*Math.PI);g.fill();
+      if(it.pre){g.strokeStyle=css('--ink');g.lineWidth=2;g.setLineDash([5,3]);g.stroke();g.setLineDash([])}}
     else{g.save();g.textAlign='center';g.font='28px Inter, system-ui, sans-serif';g.fillText(GLYPHS[it.shape],40,y);g.restore()}
     g.fillStyle=css('--ink');
     it.lines.forEach((l,j)=>g.fillText(l,64,y+j*line));
