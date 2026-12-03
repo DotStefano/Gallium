@@ -5,33 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gallium</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
 <style>
-body{font-family:system-ui,sans-serif;margin:0;padding:12px;background:#fafbfc;color:#17202a}
-input,select,button{font:inherit;padding:8px;margin:0 6px 6px 0}
-#q{width:min(100%,420px);box-sizing:border-box}
-#net{height:65vh;border:1px solid #ddd;border-radius:8px;background:#fff}
-#info{padding:8px 0;line-height:1.5}
-small{color:#667}
-#legend button{font-size:13px;padding:4px 8px;border:1px solid #ddd;border-radius:6px;background:#fff}
-#legend span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#141a24;--mute:#6b7485;--line:#e5e8ee;--accent:#3d5afe}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;display:grid;grid-template-columns:320px 1fr}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:22px 20px;overflow-y:auto;min-height:0}
+main{position:relative;min-width:0;min-height:0;background:radial-gradient(#dde1e9 1px,transparent 1px) 0 0/22px 22px}
+#net{position:absolute;inset:0}
+h1{font:600 26px "Space Grotesk",Inter,sans-serif;margin:0;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:2px 0 20px}
+h2{font-size:12px;font-weight:600;color:var(--mute);margin:24px 0 8px}
+input,select,button{font:inherit;color:inherit}
+input:not([type=range]):not([type=checkbox]),select{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:10px;height:36px;padding:0 14px}
+button:hover{border-color:#b9c0cd}
+#go{width:100%;height:42px;margin-top:10px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+label{display:block;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
+#legend{display:flex;flex-direction:column;gap:2px}
+#legend button{height:auto;display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;padding:7px 8px;font-size:13px}
+#legend button:hover,#legend button[aria-pressed=true]{background:var(--bg)}
+#legend span{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px}
+#legend em{margin-left:auto;font-style:normal;color:var(--mute)}
+.export{display:flex;gap:8px;margin-top:24px}
+#status{position:absolute;left:16px;top:16px;margin:0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);max-width:calc(100% - 32px)}
+#info{position:absolute;right:16px;bottom:16px;width:min(380px,calc(100% - 32px));max-height:60%;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
+#info:empty{display:none}
+#info b{display:block;font-size:15px;margin-bottom:6px;padding-right:28px}
+#info div{color:var(--mute);margin-bottom:6px}
+#info a{color:var(--accent);font-weight:500}
+#info .close{position:absolute;right:10px;top:10px;height:28px;width:28px;padding:0;border:0}
+@media (max-width:760px){
+  body{display:flex;flex-direction:column-reverse;height:auto}
+  aside{border:0;border-top:1px solid var(--line);overflow:visible}
+  main{height:65dvh;flex:none}
+}
 </style>
 </head>
 <body>
-<h2>Gallium</h2>
-<p><small>Literature mapping con PubMed</small></p>
+<aside>
+<h1>Gallium</h1>
+<p class="sub">Literature mapping con PubMed</p>
 <form id="f">
-<input id="q" placeholder="pancreatic cancer AND copper" required>
-<select id="n"><option>50</option><option selected>100</option><option>200</option></select>
-<input id="y1" type="number" placeholder="Desde (año)" min="1800" max="2100" style="width:8em">
-<input id="y2" type="number" placeholder="Hasta (año)" min="1800" max="2100" style="width:8em">
+<input id="q" aria-label="Búsqueda" placeholder="pancreatic cancer AND copper">
+<div class="row">
+<select id="n" aria-label="Número de artículos"><option>50</option><option selected>100</option><option>200</option></select>
+<input id="y1" type="number" aria-label="Desde el año" placeholder="Desde" min="1800" max="2100">
+<input id="y2" type="number" aria-label="Hasta el año" placeholder="Hasta" min="1800" max="2100">
+</div>
 <button id="go" type="button">Buscar</button>
 </form>
-<label>Términos compartidos mínimos: <input id="min" type="range" min="1" max="6" value="2"> <b id="minv">2</b></label>
-<button id="png" type="button">PNG</button><button id="csv" type="button">CSV</button>
-<p id="status"><small>Escribe términos en inglés. Puedes usar AND, OR y comillas.</small></p>
+<h2>Enlaces</h2>
+<label>Términos compartidos mínimos: <b id="minv">2</b><input id="min" type="range" min="1" max="6" value="2"></label>
+<label class="check"><input id="iso" type="checkbox"> Mostrar artículos sin enlaces</label>
+<h2>Temas</h2>
 <div id="legend"></div>
+<div class="export"><button id="png" type="button">Descargar PNG</button><button id="csv" type="button">CSV</button></div>
+</aside>
+<main>
 <div id="net"></div>
+<p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
+</main>
 <script>
 const API='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
 const GENERIC=new Set(['humans','animals','male','female','adult','middle aged','aged','mice','rats','aged, 80 and over','young adult','adolescent','child']);
@@ -44,7 +84,7 @@ function parse(xml){
     const t=s=>a.querySelector(s)?.textContent.trim()||'';
     const terms=[...a.querySelectorAll('MeshHeading > DescriptorName, KeywordList > Keyword')]
       .map(e=>e.textContent.trim().toLowerCase()).filter(x=>x&&!GENERIC.has(x));
-    return {id:t('MedlineCitation > PMID'),title:t('ArticleTitle'),journal:t('Journal > Title'),
+    return {id:t('MedlineCitation > PMID'),author:t('AuthorList > Author > LastName'),title:t('ArticleTitle'),journal:t('Journal > Title'),
       year:t('JournalIssue Year')||t('JournalIssue MedlineDate').slice(0,4),
       doi:t('PubmedData > ArticleIdList > ArticleId[IdType="doi"]'),terms:[...new Set(terms)]};
   });
@@ -107,9 +147,12 @@ function legend(gs){
   gs.forEach((g,i)=>{
     const b=document.createElement('button');b.type='button';
     const dot=document.createElement('span');dot.style.background=COLORS[i];
-    b.append(dot,g.name+' ('+g.ids.length+')');
+    const count=document.createElement('em');count.textContent=g.ids.length;
+    b.setAttribute('aria-pressed','false');
+    b.append(dot,g.name,count);
     b.onclick=()=>{
       active=active===i?-1:i;
+      [...box.children].forEach((c,j)=>c.setAttribute('aria-pressed',j===active));
       cy.elements().removeClass('faded');
       if(active<0)return;
       const keep=cy.nodes().filter(n=>g.ids.includes(n.id()));
@@ -122,6 +165,7 @@ function legend(gs){
 function show(title,lines,url){
   const box=$('info');box.replaceChildren();
   const h=document.createElement('b');h.textContent=title;box.append(h);
+  const x=document.createElement('button');x.type='button';x.className='close';x.textContent='✕';x.setAttribute('aria-label','Cerrar');x.onclick=()=>box.replaceChildren();box.append(x);
   lines.forEach(l=>{const d=document.createElement('div');d.textContent=l;box.append(d)});
   if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Abrir artículo';box.append(a)}
 }
@@ -132,19 +176,22 @@ function draw(){
   cy?.destroy();
   const gs=groups(papers,communities(papers,e)),color={};
   gs.forEach((g,i)=>g.ids.forEach(id=>color[id]=COLORS[i]));
+  const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]);
   cy=cytoscape({container:$('net'),
-    elements:[...papers.map(p=>({data:{id:p.id,label:p.year,color:color[p.id]||'#adb5bd',size:14+Math.sqrt(deg[p.id]||0)*5}})),...e],
-    style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(color)',label:'data(label)','font-size':8}},
-      {selector:'edge',style:{width:'mapData(w, 0, 20, 0.5, 5)','line-color':'#adb5bd',opacity:0.6}},
-      {selector:'node:selected',style:{'border-width':3,'border-color':'#17202a'}},
+    elements:[...shown.map(p=>({data:{id:p.id,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||'#b6bdca',size:12+Math.sqrt(deg[p.id]||0)*4}})),...e],
+    style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(color)','border-width':2,'border-color':'#fff',
+        label:'data(label)','font-size':9,'font-family':'Inter, sans-serif',color:'#3a4354','text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':11}},
+      {selector:'edge',style:{width:'mapData(w, 0, 20, 0.4, 3)','line-color':'#c3c9d4',opacity:0.45,'curve-style':'haystack'}},
+      {selector:'node:selected',style:{'border-width':4,'border-color':'#141a24','min-zoomed-font-size':0}},
       {selector:'.faded',style:{opacity:0.08}}],
-    layout:{name:'cose',animate:false,nodeRepulsion:8000}});
+    layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   legend(gs);
   cy.on('tap','node',ev=>{const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
       p.doi?'https://doi.org/'+encodeURI(p.doi):'https://pubmed.ncbi.nlm.nih.gov/'+p.id+'/')});
   cy.on('tap','edge',ev=>show('Términos compartidos',[ev.target.data('shared')]));
-  $('status').textContent=papers.length+' artículos, '+e.length+' enlaces.';
+  const hidden=papers.length-shown.length;
+  $('status').textContent=papers.length+' artículos, '+e.length+' enlaces'+(hidden?', '+hidden+' sin enlaces ocultos':'')+'.';
 }
 
 async function get(path,params){
@@ -174,6 +221,7 @@ $('q').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();
 $('min').addEventListener('input',()=>{$('minv').textContent=$('min').value;if(papers.length)draw()});
 
 function save(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
+$('iso').onchange=()=>{if(papers.length)draw()};
 $('png').onclick=()=>{if(cy)save(cy.png({full:true,scale:2,bg:'#fff'}),'red.png')};
 $('csv').onclick=()=>{
   if(!papers.length)return;
