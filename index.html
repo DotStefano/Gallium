@@ -11,29 +11,47 @@
 :root{color-scheme:light;--bg:#f7f5fb;--panel:#fffdfd;--canvas:#fff;--grid:#e5e1f0;--ink:#2a2d3e;--mute:#6f7288;--line:#e5e1ee;--accent:#a9b6fb;--accent-ink:#1f2547;--edge:#c9c6da;--link:#4a58b8}
 :root[data-theme=dark]{color-scheme:dark;--bg:#121415;--panel:#191c1e;--canvas:#1f2325;--grid:#222729;--ink:#e7ecea;--mute:#98a29f;--line:#31373a;--accent:#9fd8c6;--accent-ink:#10241e;--edge:#4b5654;--link:#9fd8c6}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;display:grid;grid-template-columns:320px 1fr}
-aside{background:var(--panel);border-right:1px solid var(--line);padding:22px 20px;overflow-y:auto;min-height:0}
-main{position:relative;min-width:0;min-height:0;background-color:var(--bg);
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;display:flex;flex-direction:column}
+#bar{position:relative;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand span{display:block;color:var(--mute);font-size:11px}
+.searchwrap{position:relative;flex:1 1 420px;display:flex;justify-content:center}
+#f{display:flex;align-items:center;gap:6px;width:100%;max-width:760px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--canvas)}
+#f #q{flex:1;min-width:80px;border:0;height:36px;background:transparent}
+nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pop{position:absolute;z-index:20;top:calc(100% + 8px);width:300px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(20,26,36,.18);font-size:13px}
+.pop[hidden]{display:none}
+.pop label{margin-top:10px}
+.pop label:first-child{margin-top:0}
+#opts{right:0}
+.menu{position:relative}
+.menu summary{list-style:none;cursor:pointer;height:36px;line-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+.menu summary::-webkit-details-marker{display:none}
+.menu .pop{right:0;width:260px}
+main{flex:1;min-height:0;position:relative;min-width:0;background-color:var(--bg);
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
-#net{position:absolute;inset:32px;overflow:hidden;background:var(--canvas);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
-#zoom{position:absolute;z-index:2;left:46px;bottom:46px;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+#drawer{position:absolute;z-index:6;top:16px;bottom:16px;right:16px;width:290px;overflow-y:auto;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.16)}
+#drawer[hidden]{display:none}
+.drawerhead{display:flex;justify-content:space-between;align-items:center}
+.drawerhead button{width:30px;height:30px;padding:0;border:0;font-size:18px}
+main.styling #net{right:322px}
+main.styling #key{right:336px}
+main.styling #empty{left:calc(50% - 153px)}
+#net{position:absolute;inset:16px;overflow:hidden;background:var(--canvas);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
+#zoom{position:absolute;z-index:2;left:30px;bottom:30px;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
 #zoom button{width:30px;height:30px;padding:0;font-size:17px;line-height:1;border-radius:50%;border:0}
 #zoom input{width:150px}
-#key{position:absolute;z-index:3;right:46px;top:46px;width:min(270px,calc(100% - 92px));max-height:calc(100% - 150px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
+#key{position:absolute;z-index:3;right:30px;bottom:30px;width:min(270px,calc(100% - 60px));max-height:calc(100% - 100px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
 #key[hidden]{display:none}
 #key summary{cursor:pointer;font-weight:600;font-size:13px;padding:2px 8px}
 #key label{display:flex;gap:8px;align-items:center;padding:6px 8px 2px;font-size:12px;border-top:1px solid var(--line);margin-top:4px}
-.top{display:flex;justify-content:space-between;align-items:center}
-h1{font:600 26px "Space Grotesk",Inter,sans-serif;margin:0;letter-spacing:-.02em}
-.sub{color:var(--mute);margin:2px 0 20px}
-h2{font-size:12px;font-weight:600;color:var(--mute);margin:24px 0 8px}
+h1{font:600 22px "Space Grotesk",Inter,sans-serif;margin:0;letter-spacing:-.02em}
 input,select,button{font:inherit;color:inherit}
 input:not([type=range]):not([type=checkbox]),select{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}
 button{cursor:pointer;border:1px solid var(--line);background:var(--canvas);border-radius:10px;height:36px;padding:0 14px}
 button:hover{border-color:var(--accent)}
-#go{width:100%;height:42px;margin-top:10px;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+#go{flex:none;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 label{display:block;color:var(--mute)}
 input[type=range]{width:100%;accent-color:var(--accent)}
 label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
@@ -42,16 +60,17 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 #legend button:hover,#legend button[aria-pressed=true]{background:var(--bg)}
 #legend span{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px}
 #legend em{margin-left:auto;font-style:normal;color:var(--mute)}
-.export{display:flex;gap:8px;margin-top:24px}
-#status{position:absolute;z-index:2;font-size:13px;left:46px;top:46px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);max-width:calc(100% - 370px)}
-#info{position:absolute;z-index:4;right:46px;bottom:46px;width:min(380px,calc(100% - 130px));max-height:60%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
+.export{display:flex;gap:6px;margin-bottom:6px}
+.export button{flex:1;padding:0}
+#status{position:absolute;z-index:2;font-size:13px;left:30px;top:30px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);max-width:calc(100% - 60px)}
+#info{position:absolute;z-index:4;left:30px;bottom:82px;width:min(360px,calc(100% - 60px));max-height:55%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
 #info:empty{display:none}
 #info b{display:block;font-size:15px;margin-bottom:6px;padding-right:28px}
 #info div{color:var(--mute);margin-bottom:6px}
 #info a{color:var(--link);font-weight:500}
 #info .close{position:absolute;right:10px;top:10px;height:28px;width:28px;padding:0;border:0}
-#listbtn{position:absolute;z-index:2;left:46px;top:90px;height:32px;font-size:13px;background:var(--panel)}
-#list{position:absolute;z-index:5;top:32px;bottom:32px;right:32px;width:min(420px,calc(100% - 64px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.2)}
+#listbtn{position:absolute;z-index:2;left:30px;top:74px;height:32px;font-size:13px;background:var(--panel)}
+#list{position:absolute;z-index:7;top:16px;bottom:16px;right:16px;width:min(420px,calc(100% - 64px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.2)}
 #list[hidden],#listbtn[hidden]{display:none}
 #list header{padding:12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #list header input[type=search]{flex:1 1 100%}
@@ -71,13 +90,13 @@ main.drop #net{border:2px dashed var(--accent)}
 #empty strong{font:600 20px "Space Grotesk",Inter,sans-serif}
 #empty span{color:var(--mute);font-size:13px}
 main.drop #empty{border-color:var(--accent)}
-#mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#mode{display:flex;flex:none;gap:2px;padding:2px;border-radius:10px;background:var(--bg)}
+#mode button{border:0;height:32px;padding:0 10px;background:transparent}
 #mode button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-#sourcerow{margin:0 0 10px;font-size:13px}
+#sourcerow{flex:none;font-size:0}
+#sourcerow select{width:170px;height:36px;font-size:13px}
 #sourcerow[hidden]{display:none}
-#style{margin-top:24px}
-body.wide aside{display:none}
-body.wide{grid-template-columns:1fr}
+body.wide #bar{display:none}
 #style summary{cursor:pointer;font-weight:600;font-size:13px}
 #style label{margin-top:10px;font-size:13px}
 #style select,#style input[type=text]{margin-top:4px}
@@ -85,12 +104,22 @@ body.wide{grid-template-columns:1fr}
 .group summary{font-weight:500;color:var(--mute)}
 #names input{margin-top:6px;height:32px;font-size:12px;border-left-width:6px}
 @media (max-width:760px){
-  #status{max-width:calc(100% - 92px)}
-  #key{top:auto;bottom:96px;max-height:45%}
-  #zoom input{width:110px}
-  body{display:flex;flex-direction:column-reverse;height:auto}
-  aside{border:0;border-top:1px solid var(--line);overflow:visible}
-  main{height:65dvh;flex:none}
+  #bar{padding:8px 10px;gap:8px}
+  .brand span{display:none}
+  .searchwrap{flex-basis:100%;order:3}
+  #f{flex-wrap:wrap}
+  #f #q{flex-basis:100%;order:-1}
+  #sourcerow select{width:140px}
+  nav{margin-left:auto}
+  nav button,.menu summary{padding:0 9px;font-size:13px}
+  .menu{position:static}
+  .menu .pop{right:10px}
+  #zoom input{width:90px}
+  #key{bottom:82px;max-height:40%}
+  #drawer{left:16px;width:auto;top:35%}
+  main.styling #net{right:16px}
+  main.styling #empty{left:50%}
+  #list{width:calc(100% - 32px)}
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -98,29 +127,46 @@ body.wide{grid-template-columns:1fr}
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body>
-<aside>
-<div class="top"><h1>Gallium</h1><button id="theme" type="button">Oscuro</button></div>
-<p class="sub">Literature mapping · datos de PubMed, iCite, Crossref y OpenCitations</p>
-<div id="mode" role="group" aria-label="Tipo de mapa"><button type="button" data-mode="terms" aria-pressed="true">Por temas</button><button type="button" data-mode="cites" aria-pressed="false">Por citas</button></div>
-<label id="sourcerow" hidden>Fuente de las citas<select id="source"><option value="icite">iCite (solo PubMed)</option><option value="open">Crossref + OpenCitations (cualquier DOI)</option></select></label>
+<header id="bar">
+<div class="brand"><h1>Gallium</h1><span>PubMed · iCite · Crossref · OpenCitations</span></div>
+<div class="searchwrap">
 <form id="f">
+<div id="mode" role="group" aria-label="Tipo de mapa"><button type="button" data-mode="terms" aria-pressed="true">Por temas</button><button type="button" data-mode="cites" aria-pressed="false">Por citas</button></div>
 <input id="q" aria-label="Búsqueda" placeholder="Palabras clave, DOI o PMID">
+<label id="sourcerow" hidden>Fuente de las citas<select id="source"><option value="icite">iCite (solo PubMed)</option><option value="open">Crossref + OpenCitations (cualquier DOI)</option></select></label>
+<button id="go" type="button">Buscar</button>
+<button id="optsbtn" type="button" aria-expanded="false" aria-controls="opts">Opciones</button>
+</form>
+<div id="opts" class="pop" hidden>
+<label>Cantidad y años</label>
 <div class="row">
 <select id="n" aria-label="Número de artículos"><option>50</option><option selected>100</option><option>200</option></select>
 <input id="y1" type="number" aria-label="Desde el año" placeholder="Desde" min="1800" max="2100">
 <input id="y2" type="number" aria-label="Hasta el año" placeholder="Hasta" min="1800" max="2100">
 </div>
-<button id="go" type="button">Buscar</button>
-</form>
-<h2>Desde un archivo</h2>
-<button id="open" type="button">Abrir PDF, RIS o mapa</button>
-<button id="savemap" type="button">Guardar mapa</button>
-<input id="file" type="file" accept=".pdf,.ris,.txt,.json" hidden>
-<label style="margin-top:6px;font-size:12px">O arrástralo al lienzo. El PDF no se sube: solo se envía su DOI a PubMed.</label>
-<h2>Enlaces</h2>
 <label>Términos compartidos mínimos: <b id="minv">2</b><input id="min" type="range" min="1" max="6" value="2"></label>
 <label class="check"><input id="iso" type="checkbox"> Mostrar artículos sin enlaces</label>
-<details id="style"><summary>Estilo del gráfico</summary>
+</div>
+</div>
+<nav>
+<button id="open" type="button" title="Abrir un PDF, un RIS o un mapa guardado">Abrir</button>
+<button id="savemap" type="button" title="Guardar el mapa en un archivo">Guardar</button>
+<input id="file" type="file" accept=".pdf,.ris,.txt,.json" hidden>
+<details class="menu" id="exportmenu"><summary>Exportar ▾</summary>
+<div class="pop">
+<div class="export"><button id="png" type="button">PNG</button><button id="pdf" type="button">PDF</button><button id="pptx" type="button">PPTX</button><button id="csv" type="button">CSV</button></div>
+<label>Título de la exportación<input id="title" type="text" placeholder="Gallium"></label>
+<label>Resolución del PNG<select id="res"><option value="2">Normal</option><option value="4" selected>Alta</option><option value="8">Máxima</option></select></label>
+</div></details>
+<button id="stylebtn" type="button" aria-expanded="false" aria-controls="drawer">Estilo</button>
+<button id="theme" type="button">Oscuro</button>
+</nav>
+</header>
+<main>
+<div id="net"></div>
+<aside id="drawer" hidden aria-label="Estilo del gráfico">
+<div class="drawerhead"><b>Estilo del gráfico</b><button id="styleclose" type="button" aria-label="Cerrar">×</button></div>
+<div id="style">
 <details class="group" open><summary>Colores y temas</summary>
 <label>Paleta<select id="palette">
 <optgroup label="Aptas para daltonismo"><option value="wong">Wong · Nature Methods</option><option value="tolbright">Paul Tol · brillante</option><option value="tolmuted">Paul Tol · suave</option></optgroup>
@@ -144,15 +190,8 @@ body.wide{grid-template-columns:1fr}
 <label class="check"><input id="branch" type="checkbox" checked> Arrastrar mueve el tema completo</label>
 <label class="check"><input id="rings" type="checkbox"> Anillos de 50, 100 y 200 artículos</label>
 </details>
-<details class="group"><summary>Exportación</summary>
-<label>Título de la exportación<input id="title" type="text" placeholder="Gallium"></label>
-<label>Resolución del PNG<select id="res"><option value="2">Normal</option><option value="4" selected>Alta</option><option value="8">Máxima</option></select></label>
-</details>
-</details>
-<div class="export"><button id="png" type="button">PNG</button><button id="pdf" type="button">PDF</button><button id="pptx" type="button">PPTX</button><button id="csv" type="button">CSV</button></div>
+</div>
 </aside>
-<main>
-<div id="net"></div>
 <button id="empty" type="button">
 <svg viewBox="0 0 96 96" aria-hidden="true">
 <rect x="6" y="6" width="84" height="84" rx="20" style="fill:var(--accent)"/>
@@ -163,8 +202,9 @@ body.wide{grid-template-columns:1fr}
 </svg>
 <strong>Drop your paper here</strong>
 <span>PDF, RIS o mapa · o haz clic para elegir un archivo</span>
+<span>El PDF no se sube: solo se usa su DOI.</span>
 </button>
-<div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" aria-label="Ajustar a la ventana">⤢</button><button id="wide" type="button" title="Ocultar o mostrar el panel lateral" aria-label="Vista amplia">⛶</button></div>
+<div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" aria-label="Ajustar a la ventana">⤢</button><button id="wide" type="button" title="Ocultar o mostrar la barra superior" aria-label="Vista amplia">⛶</button></div>
 <details id="key" open hidden><summary>Temas</summary><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
@@ -435,7 +475,7 @@ const cleanDoi=d=>(String(d||'').match(/10\.\d{4,9}\/[^\s"<>]+/)?.[0]||'').repla
 const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/':/^[0-9a-f]{40}$/.test(p.id)?'https://www.semanticscholar.org/paper/'+p.id:'';
 
 function start(message){
-  $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;$('info').replaceChildren();
+  $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   $('list').hidden=true;$('listbtn').hidden=true;
   papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();cy?.destroy();cy=null;
   $('status').textContent=message;
@@ -852,7 +892,6 @@ $('ris').onclick=()=>{
 
 $('go').onclick=search;
 $('f').addEventListener('submit',ev=>ev.preventDefault());
-$('q').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();search()}});
 $('min').addEventListener('input',()=>{$('minv').textContent=$('min').value;if(papers.length)draw()});
 
 function save(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
@@ -889,6 +928,25 @@ setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'ligh
 ['spread','snode','stext','labels','sizeby'].forEach(id=>$(id).addEventListener('change',()=>{arrange();fitView()}));
 $('rings').onchange=()=>{arrange();fitView()};
 $('spread').addEventListener('input',()=>{arrange();fitView()});
+function drawer(open){
+  $('drawer').hidden=!open;$('stylebtn').setAttribute('aria-expanded',open);
+  document.querySelector('main').classList.toggle('styling',open);
+  cy?.resize();fitView();
+}
+$('stylebtn').onclick=()=>drawer($('drawer').hidden);
+$('styleclose').onclick=()=>drawer(false);
+function options(open){$('opts').hidden=!open;$('optsbtn').setAttribute('aria-expanded',open)}
+$('optsbtn').onclick=()=>options($('opts').hidden);
+document.addEventListener('pointerdown',ev=>{
+  if(!ev.target.closest('#opts,#optsbtn'))options(false);
+  if(!ev.target.closest('#exportmenu'))$('exportmenu').open=false;
+});
+$('q').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();search()}});
+document.addEventListener('keydown',ev=>{
+  if(ev.key!=='Escape')return;
+  options(false);$('exportmenu').open=false;
+  document.body.classList.remove('wide');drawer(false);
+});
 $('wide').onclick=()=>{
   document.body.classList.toggle('wide');
   cy?.resize();fitView();
