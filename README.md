@@ -2,7 +2,7 @@
 
 Mapa de literatura a partir de palabras clave. Busca en PubMed y une los artículos que comparten términos (MeSH y palabras clave del autor).
 
-https://dotstefano.github.io/gallium/
+https://dotstefano.github.io/Gallium/
 
 ## Uso
 1. Escribe términos en inglés, por ejemplo `pancreatic cancer AND copper`.
