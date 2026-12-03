@@ -56,7 +56,9 @@ main{flex:1;min-height:0;position:relative;min-width:0;background-color:var(--bg
 #topicpop input[type=number]{width:68px;height:30px;padding:0 6px;flex:none}
 #topicpop input[type=text]{margin-top:4px}
 #topicpop #tnamerow[hidden]{display:none}
-#topicpop #tcolorreset{width:100%;margin-top:10px;font-size:13px}
+#topicpop #tcolorreset,#topicpop #tfix{width:100%;margin-top:10px;font-size:13px}
+#topicpop #tfix[aria-pressed=true]{background:rgba(128,132,140,.3)}
+#topicpop #tfix[hidden]{display:none}
 #seedcolor{margin-left:auto;width:28px;height:20px;padding:0;border:1px solid var(--line);border-radius:4px;background:none}
 #drawer{position:absolute;z-index:6;top:16px;bottom:16px;right:16px;width:290px;overflow-y:auto;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.16)}
 #drawer[hidden]{display:none}
@@ -67,6 +69,7 @@ main.styling #key{right:336px}
 main.styling #empty{left:calc(50% - 153px)}
 #net{position:absolute;inset:16px;overflow:hidden;background:var(--canvas);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
 #zoom{position:absolute;z-index:2;left:30px;bottom:30px;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+#zoom button:disabled{opacity:.3}
 #zoom button{width:30px;height:30px;padding:0;font-size:17px;line-height:1;border-radius:50%;border:0}
 #zoom input{width:150px}
 #key{position:absolute;z-index:3;right:30px;bottom:30px;width:min(270px,calc(100% - 60px));max-height:calc(100% - 100px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
@@ -246,7 +249,7 @@ body.wide #bar{display:none}
 <span>PDF, RIS o mapa · o haz clic para elegir un archivo</span>
 <span>El PDF no se sube: solo se usa su DOI.</span>
 </button>
-<div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" aria-label="Ajustar a la ventana">⤢</button><button id="wide" type="button" title="Ocultar o mostrar la barra superior" aria-label="Vista amplia">⛶</button></div>
+<div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" title="Ajustar a la ventana" aria-label="Ajustar a la ventana">⤢</button><button id="undo" type="button" title="Deshacer el último movimiento (Ctrl/Cmd+Z)" aria-label="Deshacer el último movimiento" disabled>↶</button><button id="repos" type="button" title="Volver a las posiciones iniciales" aria-label="Volver a las posiciones iniciales" disabled>⟲</button><button id="wide" type="button" title="Ocultar o mostrar la barra superior" aria-label="Vista amplia">⛶</button></div>
 <details id="key" open hidden><summary>Temas</summary><label id="seedrow" for="seedcolor" hidden title="Toca el símbolo para cambiar el icono; la muestra, para el color"><button id="seedicon" type="button" aria-label="Cambiar el icono del artículo principal" aria-expanded="false"></button>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><div id="seedpick" hidden role="group" aria-label="Icono del artículo principal"></div><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
@@ -265,6 +268,7 @@ body.wide #bar{display:none}
 <h4>Esferas</h4>
 <div class="row"><span>Color de las esferas</span><input id="tcolor" type="color" aria-label="Color de las esferas"></div>
 <label>Forma<select id="tshape"><option value="ellipse">Círculo</option><option value="rectangle">Cuadrado</option><option value="diamond">Rombo</option><option value="triangle">Triángulo</option><option value="hexagon">Hexágono</option><option value="star">Estrella</option></select></label>
+<button id="tfix" type="button" aria-pressed="false"></button>
 <button id="tcolorreset" type="button">Volver a los colores de la paleta</button>
 </div>
 <button id="listbtn" type="button" hidden>Lista</button>
@@ -337,7 +341,7 @@ function clusters(gs,ids,deg){
 }
 const separate=()=>!citeEdges&&$('bytopic').checked&&!$('rings').checked;
 // nombre de cada tema sobre su grupo
-const addTitle=(id,name,x,y)=>cy.add({data:{id,ring:true,label:name},position:{x,y},classes:'topic',selectable:false,grabbable:false,pannable:true});
+const addTitle=(id,name,x,y,key)=>cy.add({data:{id,ring:true,label:name,key},position:{x,y},classes:'topic',selectable:false,grabbable:key!==undefined&&!fixed.has(key),pannable:key===undefined||fixed.has(key)});
 function placeTitles(){
   if(!cy)return;
   cy.remove('.topic,.halo');
@@ -348,10 +352,10 @@ function placeTitles(){
     const box=free.boundingBox({includeLabels:false}),x=(box.x1+box.x2)/2,y=(box.y1+box.y2)/2;
     const ring=ringOf(key),bg=bgOf(key),seen=ring||bg>0;
     const r=Math.max(...free.map(n=>Math.hypot(n.position('x')-x,n.position('y')-y)+n.width()/2))+14;
-    cy.add({data:{id:'halo-'+key,ring:true,d:2*r,on:ring?1:0,color:ringColorOf(key),dash:dashOf(key),bg:bg/100,bgColor:bgColorOf(key)},
-      position:{x,y},classes:'halo',selectable:false,grabbable:false,pannable:true});
+    cy.add({data:{id:'halo-'+key,ring:true,d:2*r,key,on:ring?1:0,color:ringColorOf(key),dash:dashOf(key),bg:bg/100,bgColor:bgColorOf(key)},
+      position:{x,y},classes:'halo',selectable:false,grabbable:!fixed.has(key),pannable:fixed.has(key)});
     const top=seen?y-r-6:box.y1-6;
-    if(titleOf(key))addTitle('topic-'+key,seen?name+'\n'+free.length+' artículos':name,x,top);
+    if(titleOf(key))addTitle('topic-'+key,seen?name+'\n'+free.length+' artículos':name,x,top,key);
   });
 }
 
@@ -440,6 +444,7 @@ function topicPanel(){
   idle('tdashn',dashOf(key));idle('tbgn',bgOf(key));
   $('tnamerow').hidden=sel.value==='all';
   idle('tname',sets.find(x=>x.key===sel.value)?.name||'');
+  if(cy)paintFix();
   $('topicpop').querySelector('b').textContent=sel.selectedOptions[0].text;
 }
 // las mismas opciones, junto al anillo que se toca
@@ -465,7 +470,7 @@ function setTopics(prop,value){
 }
 let mode='terms',citeEdges=null;
 // color propio de la estrella, esferas sueltas y posición de la leyenda
-let seedColor='',loose=new Set(),keyPos=null;
+let seedColor='',loose=new Set(),fixed=new Set(),keyPos=null;
 const OTHER='#d8d9e2';
 let topics=[];
 const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -567,27 +572,108 @@ function placeKey(pos){
 addEventListener('resize',()=>{if(keyPos)placeKey(keyPos)});
 
 // ancla: decide si una esfera arrastra su tema o se mueve sola
-let anchorId=null,anchorTimer=0;
-function hideAnchor(){clearTimeout(anchorTimer);$('anchor').hidden=true;anchorId=null}
+let anchorId=null,anchorKey=null,anchorTimer=0;
+function hideAnchor(){clearTimeout(anchorTimer);$('anchor').hidden=true;anchorId=anchorKey=null}
 function paintAnchor(){
-  const on=!loose.has(anchorId),b=$('anchor');
+  const group=anchorKey!==null,on=group?fixed.has(anchorKey):!loose.has(anchorId),b=$('anchor');
   b.setAttribute('aria-pressed',on);
-  b.title=on?'Anclada a su tema: al arrastrarla se mueve todo. Clic para soltarla.':'Suelta: se mueve sola. Clic para anclarla a su tema.';
+  b.title=group?(on?'Grupo fijado: no se mueve. Clic para soltarlo.':'Grupo libre: arrástralo para moverlo. Clic para fijarlo.')
+    :(on?'Anclada a su tema: al arrastrarla se mueve todo. Clic para soltarla.':'Suelta: se mueve sola. Clic para anclarla a su tema.');
   b.setAttribute('aria-label',b.title);
+}
+function placeAnchor(x,y){
+  const b=$('anchor'),net=$('net');
+  clearTimeout(anchorTimer);paintAnchor();b.hidden=false;
+  b.style.left=net.offsetLeft+Math.min(Math.max(x,0),net.clientWidth-30)+'px';
+  b.style.top=net.offsetTop+Math.max(y,0)+'px';
 }
 function showAnchor(n){
   if(!$('branch').checked||!topics.some(t=>t.ids.includes(n.id())))return hideAnchor();
-  clearTimeout(anchorTimer);
-  anchorId=n.id();paintAnchor();
-  const b=$('anchor'),net=$('net'),p=n.renderedPosition(),r=n.renderedWidth()/2;
-  b.hidden=false;
-  b.style.left=net.offsetLeft+p.x+r*0.5+'px';
-  b.style.top=net.offsetTop+p.y-r*0.5-26+'px';
+  anchorId=n.id();anchorKey=null;
+  const p=n.renderedPosition(),r=n.renderedWidth()/2;
+  placeAnchor(p.x+r*0.5,p.y-r*0.5-26);
+}
+// junto al nombre del grupo; sin nombre, sobre su área
+function showGroupAnchor(key){
+  const title=cy.getElementById('topic-'+key),halo=cy.getElementById('halo-'+key);
+  if(!title.length&&!halo.length)return;
+  anchorKey=key;anchorId=null;
+  if(title.length){const box=title.renderedBoundingBox({includeNodes:false,includeLabels:true});return placeAnchor(box.x2+2,(box.y1+box.y2)/2-14)}
+  const p=halo.renderedPosition();
+  placeAnchor(p.x-14,p.y-halo.renderedWidth()/2-14);
 }
 const hideAnchorSoon=()=>{clearTimeout(anchorTimer);anchorTimer=setTimeout(hideAnchor,900)};
-$('anchor').onclick=()=>{loose.has(anchorId)?loose.delete(anchorId):loose.add(anchorId);paintAnchor()};
+function toggleFixed(key){
+  fixed.has(key)?fixed.delete(key):fixed.add(key);
+  placeTitles();paintFix();
+}
+function paintFix(){
+  const key=$('tsel').value,keys=key==='all'?topicSets().map(x=>x.key):[key],on=keys.length>0&&keys.every(k=>fixed.has(k));
+  $('tfix').setAttribute('aria-pressed',on);
+  $('tfix').innerHTML=$('anchor').innerHTML.replace('<svg','<svg width="14" height="14" style="vertical-align:-2px"');
+  $('tfix').append(on?' Fijado: no se mueve':' Libre: se puede arrastrar');
+}
+$('anchor').onclick=()=>{
+  if(anchorKey!==null){toggleFixed(anchorKey);return paintAnchor()}
+  loose.has(anchorId)?loose.delete(anchorId):loose.add(anchorId);paintAnchor();
+};
 $('anchor').onpointerenter=()=>clearTimeout(anchorTimer);
 $('anchor').onpointerleave=hideAnchorSoon;
+$('tfix').onclick=()=>{
+  const key=$('tsel').value,keys=key==='all'?topicSets().map(x=>x.key):[key],on=keys.every(k=>fixed.has(k));
+  keys.forEach(k=>on?fixed.delete(k):fixed.add(k));
+  placeTitles();paintFix();
+};
+
+// deshacer movimientos y volver a las posiciones iniciales
+let moves=[],origin=null,held=null;
+const snapshot=()=>new Map(dots().map(n=>[n.id(),{...n.position()}]));
+const moved=(a,b)=>[...a].some(([id,p])=>{const q=b.get(id);return q&&(Math.abs(p.x-q.x)>0.5||Math.abs(p.y-q.y)>0.5)});
+function paintUndo(){$('undo').disabled=!moves.length;$('repos').disabled=!cy||!origin||!moved(origin,snapshot())}
+function resetMoves(){moves=[];held=null;origin=cy?snapshot():null;paintUndo()}
+function remember(before){moves.push(before);if(moves.length>50)moves.shift()}
+function putBack(at){
+  cy.batch(()=>dots().forEach(n=>{const p=at.get(n.id());if(p)n.position({...p})}));
+  hideAnchor();placeTitles();paintUndo();
+}
+function undo(){if(cy&&moves.length)putBack(moves.pop())}
+$('undo').onclick=undo;
+$('repos').onclick=()=>{if(!cy||!origin)return;remember(snapshot());putBack(origin)};
+document.addEventListener('keydown',ev=>{
+  if(!(ev.ctrlKey||ev.metaKey)||ev.shiftKey||ev.key.toLowerCase()!=='z'||ev.target.closest('input,textarea,select'))return;
+  ev.preventDefault();undo();
+});
+// arrastrar el área o el nombre de un grupo lo mueve entero
+function dragGroups(){
+  let group=null,pending=false;
+  cy.on('grab','node',()=>{held=held||snapshot()});
+  cy.on('free','node',()=>{
+    if(!held)return;
+    const before=held;held=null;
+    // se espera a que terminen de moverse las demás esferas
+    requestAnimationFrame(()=>{if(cy&&moved(before,snapshot())){remember(before);paintUndo()}});
+  });
+  cy.on('grab','.halo,.topic',ev=>{
+    const el=ev.target,key=el.data('key'),set=topicSets().find(x=>x.key===key);
+    if(!set)return;
+    const other=cy.getElementById((el.hasClass('halo')?'topic-':'halo-')+key);
+    group={id:el.id(),last:{...el.position()},others:set.members.filter(n=>!loose.has(n.id())).union(other)};
+  });
+  cy.on('drag','.halo,.topic',ev=>{
+    if(group?.id!==ev.target.id())return;
+    const p=ev.target.position();
+    hideAnchor();
+    group.others.shift({x:p.x-group.last.x,y:p.y-group.last.y});
+    group.last={...p};
+  });
+  cy.on('free','.halo,.topic',()=>{
+    if(!group)return;
+    group=null;
+    if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;placeTitles()})}
+  });
+  cy.on('mouseover tap','.halo,.topic',ev=>showGroupAnchor(ev.target.data('key')));
+  cy.on('mouseout','.halo,.topic',hideAnchorSoon);
+}
 
 function legend(gs){
   topics=gs;
@@ -700,6 +786,10 @@ function showEdge(e,at){
 
 // separa las esferas a partir de la disposición original y evita que se solapen
 function arrange(){
+  layoutDots();
+  resetMoves();
+}
+function layoutDots(){
   if(!cy)return;
   cy.remove('node[?ring]');
   if($('rings').checked)return ringLayout();
@@ -758,7 +848,7 @@ function dragTopics(){
   let drag=null;
   cy.on('grab','node',ev=>{
     hideAnchor();
-    const id=ev.target.id(),g=$('branch').checked&&!loose.has(id)&&topics.find(t=>t.ids.includes(id));
+    const id=ev.target.id(),g=$('branch').checked&&!loose.has(id)&&topics.find((t,i)=>t.ids.includes(id)&&!fixed.has(String(i)));
     drag=g?{id,last:{...ev.target.position()},others:dots().filter(n=>n.id()!==id&&g.ids.includes(n.id())&&!loose.has(n.id()))}:null;
   });
   cy.on('drag','node',ev=>{
@@ -798,6 +888,7 @@ function draw(){
   arrange();
   legend(gs);
   dragTopics();
+  dragGroups();
   fitView();syncZoom();
   const near=cy.zoom()*1.7;
   cy.on('zoom',()=>{syncZoom();const on=cy.zoom()>near;if(on!==dots().first().hasClass('zoomed'))dots().toggleClass('zoomed',on)});
@@ -846,7 +937,7 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   $('list').hidden=true;$('listbtn').hidden=true;
-  papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();placeKey(null);hideAnchor();closeTopicPop();$('seedpick').hidden=true;cy?.destroy();cy=null;
+  papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();moves=[];origin=null;held=null;$('undo').disabled=$('repos').disabled=true;placeKey(null);hideAnchor();closeTopicPop();$('seedpick').hidden=true;cy?.destroy();cy=null;
   $('status').textContent=message;
   $('empty').hidden=true;
   return ++job;
@@ -1213,7 +1304,7 @@ const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,label,seed,citeEdges,seedColor,topicStyle,keyPos,loose:[...loose],settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,label,seed,citeEdges,seedColor,topicStyle,keyPos,loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='Aún no hay un mapa que guardar.';return}
@@ -1260,6 +1351,7 @@ function restore(map){
   });
   ready(list);
   placeKey(point(map.keyPos));
+  fixed=new Set(texts(map.fixed).filter(k=>/^(\d|rest)$/.test(k)));
   topics.forEach((t,i)=>{if(map.names?.[i])t.name=text(map.names[i])});
   legend(topics);
   cy.batch(()=>dots().forEach(n=>{
@@ -1269,6 +1361,7 @@ function restore(map){
   }));
   // con las posiciones y nombres guardados
   placeTitles();
+  resetMoves();
   fitView();syncZoom();
 }
 async function openMap(file){
@@ -1330,7 +1423,7 @@ $('ris').onclick=()=>{
 
 $('go').onclick=search;
 $('f').addEventListener('submit',ev=>ev.preventDefault());
-$('min').addEventListener('input',()=>{$('minv').textContent=$('min').value;topicStyle={};if(papers.length)draw()});
+$('min').addEventListener('input',()=>{$('minv').textContent=$('min').value;topicStyle={};fixed=new Set();if(papers.length)draw()});
 
 function save(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
 $('iso').onchange=()=>{if(papers.length)draw()};
