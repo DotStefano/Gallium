@@ -5,6 +5,10 @@ Mapa de literatura a partir de palabras clave. Busca en PubMed y une los artícu
 https://dotstefano.github.io/Gallium/
 
 ## Uso
-1. Escribe términos en inglés, por ejemplo `pancreatic cancer AND copper`.
-2. Ajusta el mínimo de términos compartidos.
-3. Toca un nodo para ver el artículo; exporta en PNG o CSV.
+- Busca por palabras clave, o pega un DOI o PMID para usarlo como semilla (PubMed "similar articles").
+- Arrastra al lienzo un PDF (se lee su DOI en tu navegador) o un archivo RIS.
+- Abre la lista para leer abstracts y exportar la selección en RIS.
+- Exporta la red en PNG o PPTX, o los datos en CSV.
+
+## Método
+Dos artículos se enlazan si comparten al menos N términos (MeSH y palabras clave), ponderados por su rareza; se ignoran los presentes en más del 60 % de los resultados y algunos genéricos. Los temas son grupos por modularidad. Sirve para explorar: no sustituye una búsqueda sistemática.

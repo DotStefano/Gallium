@@ -394,7 +394,7 @@ async function fromRIS(file){
     const all=parseRIS(await file.text());
     if(!all.length)throw new Error('no se encontraron referencias en el archivo');
     const list=all.slice(0,300);
-    label=file.name;
+    label=file.name;$('q').value='';
     let warning='';
     try{await enrich(list,id)}catch{warning=' No se pudo consultar PubMed: solo se usan las palabras clave del archivo.'}
     if(id!==job)return;
@@ -492,7 +492,7 @@ function fitView(){
   if(!cy||!cy.nodes().length)return;
   const key=$('key'),side=!key.hidden&&key.open&&cy.width()>600?key.offsetWidth+20:0;
   const box=cy.elements().boundingBox(),w=cy.width()-side-60,h=cy.height()-140;
-  const z=Math.max(ZMIN,Math.min(ZMAX,w/box.w,h/box.h));
+  const z=Math.max(ZMIN,Math.min(1.5,w/box.w,h/box.h));
   cy.viewport({zoom:z,pan:{x:30+(w-box.w*z)/2-box.x1*z,y:70+(h-box.h*z)/2-box.y1*z}});
 }
 $('zfit').onclick=fitView;
