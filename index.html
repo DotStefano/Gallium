@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
 <style>
 :root{color-scheme:light;--bg:#f7f5fb;--panel:#fffdfd;--canvas:#fff;--grid:#e5e1f0;--ink:#2a2d3e;--mute:#6f7288;--line:#e5e1ee;--accent:#a9b6fb;--accent-ink:#1f2547;--edge:#c9c6da;--link:#4a58b8}
-:root[data-theme=dark]{color-scheme:dark;--bg:#1b1d2a;--panel:#222536;--canvas:#272a3c;--grid:#2c3044;--ink:#e9e9f4;--mute:#a6aac2;--line:#393d55;--accent:#b3befc;--accent-ink:#1b1f3d;--edge:#5a5f7d;--link:#b3befc}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121415;--panel:#191c1e;--canvas:#1f2325;--grid:#222729;--ink:#e7ecea;--mute:#98a29f;--line:#31373a;--accent:#9fd8c6;--accent-ink:#10241e;--edge:#4b5654;--link:#9fd8c6}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;display:grid;grid-template-columns:320px 1fr}
 aside{background:var(--panel);border-right:1px solid var(--line);padding:22px 20px;overflow-y:auto;min-height:0}
@@ -64,7 +64,8 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 .item p{margin:8px 0;font-size:13px}
 .item a{color:var(--link);font-size:13px}
 main.drop #net{border:2px dashed var(--accent)}
-#empty{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);height:auto;width:min(340px,calc(100% - 100px));padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:transparent;border:2px dashed var(--line);border-radius:20px}
+#empty{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);height:auto;width:min(340px,calc(100% - 100px));padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:transparent;border:2px dashed var(--line);border-radius:20px;opacity:.4;transition:opacity .2s}
+#empty:hover,#empty:focus-visible,main.drop #empty{opacity:.85}
 #empty[hidden]{display:none}
 #empty svg{width:88px;height:88px}
 #empty strong{font:600 20px "Space Grotesk",Inter,sans-serif}
