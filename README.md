@@ -13,4 +13,7 @@ https://dotstefano.github.io/Gallium/
 - Exporta la red en PNG, PDF o PPTX, o los datos en CSV.
 
 ## Método
+Modo "Por citas": parte de un artículo y mide la similitud como el promedio de acoplamiento bibliográfico y co-citación (coseno), con datos de iCite (NIH). Muestra los 39 más similares entre una muestra de referencias, citantes y co-citados.
+
+Modo "Por temas":
 Dos artículos se enlazan si comparten al menos N términos (MeSH y palabras clave), ponderados por su rareza; se ignoran los presentes en más del 60 % de los resultados y algunos genéricos. Los temas son grupos por modularidad. Sirve para explorar: no sustituye una búsqueda sistemática.

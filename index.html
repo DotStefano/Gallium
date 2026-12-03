@@ -71,6 +71,8 @@ main.drop #net{border:2px dashed var(--accent)}
 #empty strong{font:600 20px "Space Grotesk",Inter,sans-serif}
 #empty span{color:var(--mute);font-size:13px}
 main.drop #empty{border-color:var(--accent)}
+#mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#mode button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 #style{margin-top:24px}
 body.wide aside{display:none}
 body.wide{grid-template-columns:1fr}
@@ -97,6 +99,7 @@ body.wide{grid-template-columns:1fr}
 <aside>
 <div class="top"><h1>Gallium</h1><button id="theme" type="button">Oscuro</button></div>
 <p class="sub">Literature mapping con PubMed</p>
+<div id="mode" role="group" aria-label="Tipo de mapa"><button type="button" data-mode="terms" aria-pressed="true">Por temas</button><button type="button" data-mode="cites" aria-pressed="false">Por citas</button></div>
 <form id="f">
 <input id="q" aria-label="Búsqueda" placeholder="Palabras clave, DOI o PMID">
 <div class="row">
@@ -248,6 +251,7 @@ const PALETTES={
   earth:['#a44a3f','#d4a373','#6b705c','#bc6c25','#a3b18a','#7f5539','#e9c46a','#588157'],
   gray:['#222222','#4d4d4d','#6e6e6e','#8a8a8a','#a3a3a3','#bababa','#cfcfcf','#e0e0e0']};
 let COLORS=PALETTES.pastel;
+let mode='terms',citeEdges=null;
 const OTHER='#d8d9e2';
 let topics=[];
 const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -382,7 +386,7 @@ function dragTopics(){
   cy.on('free','node',()=>drag=null);
 }
 function draw(){
-  const e=edges(papers,+$('min').value);
+  const e=citeEdges?citeEdges.map(x=>({data:{...x}})):edges(papers,+$('min').value);
   const deg={};e.forEach(x=>{deg[x.data.source]=(deg[x.data.source]||0)+1;deg[x.data.target]=(deg[x.data.target]||0)+1});
   cy?.destroy();
   const gs=groups(papers,communities(papers,e)),color={};
@@ -391,7 +395,7 @@ function draw(){
   cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,wheelSensitivity:0.2,
     elements:[...shown.map(p=>({data:{id:p.id,year:p.year,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||OTHER,size:12+Math.sqrt(deg[p.id]||0)*4}})),...e],
     style:netStyle(),
-    layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
+    layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:citeEdges?x=>60+20*(10-x.data('w')):110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   if(seed)cy.getElementById(seed).addClass('seed');
   cy.nodes().forEach(n=>n.scratch('base',{...n.position()}));
   topics=gs;
@@ -402,9 +406,17 @@ function draw(){
   cy.on('tap','node[^ring]',ev=>{const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
       link(p))});
-  cy.on('tap','edge',ev=>show('Términos compartidos',[ev.target.data('shared')]));
+  cy.on('tap','edge',ev=>show(citeEdges?'Similitud por citas':'Términos compartidos',[ev.target.data('shared')]));
+  // en el mapa de citas, resalta el camino más corto hasta la semilla
+  cy.on('tap','node[^ring]',ev=>{
+    cy.elements().removeClass('faded');
+    if(!citeEdges||!seed||ev.target.id()===seed)return;
+    const found=cy.elements().not('.ring').aStar({root:ev.target,goal:cy.getElementById(seed),weight:x=>1/x.data('w'),directed:false});
+    if(found.found)cy.elements().not(found.path).not('.ring').addClass('faded');
+  });
+  cy.on('tap',ev=>{if(ev.target===cy)cy.elements().removeClass('faded')});
   const hidden=papers.length-shown.length;
-  $('status').textContent=papers.length+' artículos, '+e.length+' enlaces'+(hidden?', '+hidden+' sin enlaces ocultos':'')+'.';
+  $('status').textContent=papers.length+' artículos, '+e.length+(citeEdges?' conexiones por citas':' enlaces')+(hidden?', '+hidden+' sin enlaces ocultos':'')+'.';
 }
 
 async function get(path,params){
@@ -422,12 +434,13 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;$('info').replaceChildren();
   $('list').hidden=true;$('listbtn').hidden=true;
-  papers=[];topics=[];seed=null;selected=new Set();cy?.destroy();cy=null;
+  papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();cy?.destroy();cy=null;
   $('status').textContent=message;
   $('empty').hidden=true;
   return ++job;
 }
 function ready(list){
+  setMode(citeEdges?'cites':'terms');
   papers=list;
   draw();
   $('listbtn').textContent='Lista ('+list.length+')';$('listbtn').hidden=false;
@@ -439,6 +452,7 @@ async function search(){
   const text=$('q').value.trim();
   if(!text){$('status').textContent='Escribe al menos una palabra.';return}
   if(/^\d{6,9}$/.test(text)||/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)?10\.\d{4,9}\/\S+$/i.test(text))return fromSeed(text);
+  if(mode==='cites'){$('status').textContent='El mapa por citas parte de un artículo: escribe su DOI o PMID.';return}
   const y1=$('y1').value,y2=$('y2').value;
   if(y1&&y2&&+y1>+y2){$('status').textContent='El año inicial es posterior al final.';return}
   const dates=y1||y2?{datetype:'pdat',mindate:y1||'1800',maxdate:y2||'2100'}:{};
@@ -453,6 +467,75 @@ async function search(){
 }
 
 // Semilla: el artículo y sus "similar articles" de PubMed
+function setMode(next){
+  mode=next;
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  const cites=mode==='cites';
+  ['n','y1','y2','min'].forEach(x=>$(x).disabled=cites);
+  $('q').placeholder=cites?'DOI o PMID de un artículo':'Palabras clave, DOI o PMID';
+}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.mode===mode)return;
+  const current=seed;
+  setMode(b.dataset.mode);
+  if(current)fromSeed(current);
+  else if(mode==='cites')$('status').textContent='Escribe el DOI o PMID de un artículo, o arrastra su PDF.';
+});
+
+// referencias y citas de cada PMID (iCite, NIH)
+async function icite(ids,id){
+  const out=new Map();
+  for(let i=0;i<ids.length;i+=150){
+    const r=await fetch('https://icite.od.nih.gov/api/pubs?pmids='+ids.slice(i,i+150).join(',')+'&fl=pmid,references,cited_by');
+    if(!r.ok)throw new Error('iCite respondió '+r.status);
+    (await r.json()).data.forEach(d=>out.set(String(d.pmid),{refs:new Set((d.references||[]).map(String)),cited:new Set((d.cited_by||[]).map(String))}));
+    if(id!==job)break;
+  }
+  return out;
+}
+const common=(a,b)=>{if(a.size>b.size)[a,b]=[b,a];let n=0;a.forEach(x=>{if(b.has(x))n++});return n};
+// acoplamiento bibliográfico y co-citación, cada uno como coseno
+function similarity(a,b){
+  const coupled=common(a.refs,b.refs),cocited=common(a.cited,b.cited);
+  return {coupled,cocited,sim:((coupled?coupled/Math.sqrt(a.refs.size*b.refs.size):0)+(cocited?cocited/Math.sqrt(a.cited.size*b.cited.size):0))/2};
+}
+const sample=(list,max)=>list.length<=max?list:Array.from({length:max},(_,i)=>list[Math.floor(i*list.length/max)]);
+async function fromCitations(id,pmid,doi){
+  $('status').textContent='Reuniendo referencias y citas…';
+  const data=await icite([pmid],id),own=data.get(pmid);
+  if(!own||!(own.refs.size+own.cited.size))throw new Error('iCite no tiene referencias ni citas de este artículo');
+  const citers=sample([...own.cited],400);
+  (await icite([...new Set([...sample([...own.refs],300),...citers])].filter(x=>x!==pmid),id)).forEach((v,k)=>data.set(k,v));
+  // otros artículos que suelen citarse junto a la semilla
+  const count=new Map();
+  citers.forEach(c=>data.get(c)?.refs.forEach(x=>{if(!data.has(x))count.set(x,(count.get(x)||0)+1)}));
+  const extra=[...count].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,150).map(x=>x[0]);
+  (await icite(extra,id)).forEach((v,k)=>data.set(k,v));
+  if(id!==job)return;
+  const top=[...data.keys()].filter(x=>x!==pmid).map(x=>({x,sim:similarity(own,data.get(x)).sim}))
+    .filter(c=>c.sim>0).sort((a,b)=>b.sim-a.sim).slice(0,39);
+  if(!top.length)throw new Error('no hay artículos con referencias o citas en común');
+  $('status').textContent='Descargando los artículos…';
+  const found=await efetch([pmid,...top.map(c=>c.x)]);
+  if(id!==job)return;
+  const order=[pmid,...top.map(c=>c.x)],list=order.map(x=>found.find(p=>p.id===x)).filter(Boolean);
+  if(list[0]?.id!==pmid)throw new Error('no se encontró el PMID '+pmid);
+  // cada artículo conserva sus 4 vecinos más parecidos
+  const pairs=new Map();
+  list.forEach(a=>list.filter(b=>b!==a).map(b=>({b,...similarity(data.get(a.id),data.get(b.id))}))
+    .filter(x=>x.sim>0).sort((x,y)=>y.sim-x.sim).slice(0,4).forEach(x=>{
+      const [u,v]=[a.id,x.b.id].sort();
+      pairs.set(u+'-'+v,{id:u+'-'+v,source:u,target:v,sim:x.sim,coupled:x.coupled,cocited:x.cocited});
+    }));
+  const max=Math.max(...[...pairs.values()].map(p=>p.sim));
+  label='Citas · semilla PMID '+pmid;
+  $('q').value=doi||pmid;
+  seed=pmid;
+  citeEdges=[...pairs.values()].map(p=>({id:p.id,source:p.source,target:p.target,sim:p.sim,w:10*p.sim/max,
+    shared:p.coupled+' referencias en común · citados juntos por '+p.cocited+' artículos'}));
+  ready(list);
+  show(list[0].title,['Artículo semilla · '+list[0].journal+' ('+list[0].year+')','Toca otro artículo para ver su camino hasta la semilla.'],link(list[0]));
+}
 async function fromSeed(text){
   const id=start('Buscando el artículo semilla…');
   try{
@@ -465,6 +548,7 @@ async function fromSeed(text){
       pmid=first?.pmid||'';
     }
     if(!pmid)throw new Error('ese artículo no está en PubMed'+(doi?' (DOI '+doi+')':''));
+    if(mode==='cites')return await fromCitations(id,pmid,doi);
     await pause();
     const links=await (await get('elink.fcgi',{dbfrom:'pubmed',db:'pubmed',cmd:'neighbor_score',retmode:'json',id:pmid})).json();
     const near=(links.linksets?.[0]?.linksetdbs?.find(x=>x.linkname==='pubmed_pubmed')?.links||[])
@@ -584,7 +668,7 @@ const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,label,seed,settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,label,seed,citeEdges,settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='Aún no hay un mapa que guardar.';return}
@@ -608,6 +692,9 @@ function restore(map){
   $('minv').textContent=$('min').value;
   COLORS=PALETTES[$('palette').value];
   label=text(map.label);seed=map.seed==null?null:text(map.seed);
+  const known=new Set(list.map(p=>p.id));
+  citeEdges=Array.isArray(map.citeEdges)?map.citeEdges.filter(x=>known.has(x?.source)&&known.has(x?.target)&&Number.isFinite(x.w))
+    .map(x=>({id:x.source+'-'+x.target,source:x.source,target:x.target,w:x.w,sim:+x.sim||0,shared:text(x.shared)})):null;
   $('q').value='';
   ready(list);
   topics.forEach((t,i)=>{if(map.names?.[i])t.name=text(map.names[i])});
