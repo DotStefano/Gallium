@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallium</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:12px;background:#fafbfc;color:#17202a}
+input,select,button{font:inherit;padding:8px;margin:0 6px 6px 0}
+#q{width:min(100%,420px);box-sizing:border-box}
+#net{height:65vh;border:1px solid #ddd;border-radius:8px;background:#fff}
+#info{padding:8px 0;line-height:1.5}
+small{color:#667}
+</style>
+</head>
+<body>
+<h2>Gallium</h2>
+<p><small>Literature mapping con PubMed</small></p>
+<form id="f">
+<input id="q" placeholder="pancreatic cancer AND copper" required>
+<select id="n"><option>50</option><option selected>100</option><option>200</option></select>
+<button id="go" type="button">Buscar</button>
+</form>
+<label>Términos compartidos mínimos: <input id="min" type="range" min="1" max="6" value="2"> <b id="minv">2</b></label>
+<button id="png" type="button">PNG</button><button id="csv" type="button">CSV</button>
+<p id="status"><small>Escribe términos en inglés. Puedes usar AND, OR y comillas.</small></p>
+<div id="net"></div>
+<div id="info"></div>
+<script>
+const API='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
+const GENERIC=new Set(['humans','animals','male','female','adult','middle aged','aged','mice','rats','aged, 80 and over','young adult','adolescent','child']);
+const $=id=>document.getElementById(id);
+let papers=[],cy=null;
+
+function parse(xml){
+  const doc=new DOMParser().parseFromString(xml,'text/xml');
+  return [...doc.querySelectorAll('PubmedArticle')].map(a=>{
+    const t=s=>a.querySelector(s)?.textContent.trim()||'';
+    const terms=[...a.querySelectorAll('MeshHeading > DescriptorName, KeywordList > Keyword')]
+      .map(e=>e.textContent.trim().toLowerCase()).filter(x=>x&&!GENERIC.has(x));
+    return {id:t('MedlineCitation > PMID'),title:t('ArticleTitle'),journal:t('Journal > Title'),
+      year:t('JournalIssue Year')||t('JournalIssue MedlineDate').slice(0,4),
+      doi:t('PubmedData > ArticleIdList > ArticleId[IdType="doi"]'),terms:[...new Set(terms)]};
+  });
+}
+
+// El peso de cada término depende de su rareza dentro de los resultados
+function edges(list,min){
+  const df={};
+  list.forEach(p=>p.terms.forEach(t=>df[t]=(df[t]||0)+1));
+  const out=[];
+  for(let i=0;i<list.length;i++){
+    const set=new Set(list[i].terms);
+    for(let j=i+1;j<list.length;j++){
+      const shared=list[j].terms.filter(t=>set.has(t)&&df[t]<=list.length*0.6);
+      if(shared.length>=min) out.push({data:{id:list[i].id+'-'+list[j].id,source:list[i].id,target:list[j].id,
+        w:shared.reduce((s,t)=>s+Math.log(list.length/df[t]),0),shared:shared.join('; ')}});
+    }
+  }
+  return out;
+}
+
+function show(title,lines,url){
+  const box=$('info');box.replaceChildren();
+  const h=document.createElement('b');h.textContent=title;box.append(h);
+  lines.forEach(l=>{const d=document.createElement('div');d.textContent=l;box.append(d)});
+  if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Abrir artículo';box.append(a)}
+}
+
+function draw(){
+  const e=edges(papers,+$('min').value);
+  const deg={};e.forEach(x=>{deg[x.data.source]=(deg[x.data.source]||0)+1;deg[x.data.target]=(deg[x.data.target]||0)+1});
+  cy?.destroy();
+  cy=cytoscape({container:$('net'),
+    elements:[...papers.map(p=>({data:{id:p.id,label:p.year,size:14+Math.sqrt(deg[p.id]||0)*5}})),...e],
+    style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'#4c6ef5',label:'data(label)','font-size':8}},
+      {selector:'edge',style:{width:'mapData(w, 0, 20, 0.5, 5)','line-color':'#adb5bd',opacity:0.6}},
+      {selector:'node:selected',style:{'background-color':'#f08c00'}}],
+    layout:{name:'cose',animate:false,nodeRepulsion:8000}});
+  cy.on('tap','node',ev=>{const p=papers.find(x=>x.id===ev.target.id());
+    show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
+      p.doi?'https://doi.org/'+encodeURI(p.doi):'https://pubmed.ncbi.nlm.nih.gov/'+p.id+'/')});
+  cy.on('tap','edge',ev=>show('Términos compartidos',[ev.target.data('shared')]));
+  $('status').textContent=papers.length+' artículos, '+e.length+' enlaces.';
+}
+
+async function get(path,params){
+  const r=await fetch(API+path+'?'+new URLSearchParams(params));
+  if(!r.ok) throw new Error('PubMed respondió '+r.status);
+  return r;
+}
+
+async function search(){
+  if(!$('q').value.trim()){$('status').textContent='Escribe al menos una palabra.';return}
+  $('status').textContent='Buscando…';$('info').replaceChildren();
+  try{
+    const s=await (await get('esearch.fcgi',{db:'pubmed',retmode:'json',sort:'relevance',retmax:$('n').value,term:$('q').value})).json();
+    const ids=s.esearchresult.idlist;
+    if(!ids.length){papers=[];cy?.destroy();cy=null;$('status').textContent='Sin resultados.';return}
+    papers=parse(await (await get('efetch.fcgi',{db:'pubmed',retmode:'xml',id:ids.join(',')})).text());
+    draw();
+  }catch(err){$('status').textContent='Error: '+err.message+'. Si estás en una vista previa, abre el archivo en Chrome o publícalo en GitHub Pages.'}
+}
+$('go').onclick=search;
+$('f').addEventListener('submit',ev=>ev.preventDefault());
+$('q').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();search()}});
+$('min').addEventListener('input',()=>{$('minv').textContent=$('min').value;if(papers.length)draw()});
+
+function save(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
+$('png').onclick=()=>{if(cy)save(cy.png({full:true,scale:2,bg:'#fff'}),'red.png')};
+$('csv').onclick=()=>{
+  if(!papers.length)return;
+  const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const rows=[['pmid','doi','year','journal','title','terms'],...papers.map(p=>[p.id,p.doi,p.year,p.journal,p.title,p.terms.join('; ')])];
+  save(URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'})),'papers.csv');
+};
+</script>
+</body>
+</html>
