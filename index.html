@@ -50,6 +50,20 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 #info div{color:var(--mute);margin-bottom:6px}
 #info a{color:var(--link);font-weight:500}
 #info .close{position:absolute;right:10px;top:10px;height:28px;width:28px;padding:0;border:0}
+#listbtn{position:absolute;z-index:2;left:46px;top:90px;height:32px;font-size:13px;background:var(--panel)}
+#list{position:absolute;z-index:5;top:32px;bottom:32px;right:32px;width:min(420px,calc(100% - 64px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.2)}
+#list[hidden],#listbtn[hidden]{display:none}
+#list header{padding:12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#list header input[type=search]{flex:1 1 100%}
+#list header button{height:32px;font-size:13px}
+#items{overflow:auto;padding:4px 12px}
+.item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item>input{margin-top:4px;flex:none}
+.item summary{cursor:pointer;font-weight:500}
+.item small{color:var(--mute);display:block}
+.item p{margin:8px 0;font-size:13px}
+.item a{color:var(--link);font-size:13px}
+main.drop #net{border:2px dashed var(--accent)}
 @media (max-width:760px){
   #status{max-width:calc(100% - 92px)}
   #key{top:auto;bottom:96px;max-height:45%}
@@ -60,13 +74,14 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
 <aside>
 <div class="top"><h1>Gallium</h1><button id="theme" type="button">Oscuro</button></div>
 <p class="sub">Literature mapping con PubMed</p>
 <form id="f">
-<input id="q" aria-label="Búsqueda" placeholder="pancreatic cancer AND copper">
+<input id="q" aria-label="Búsqueda" placeholder="Palabras clave, DOI o PMID">
 <div class="row">
 <select id="n" aria-label="Número de artículos"><option>50</option><option selected>100</option><option>200</option></select>
 <input id="y1" type="number" aria-label="Desde el año" placeholder="Desde" min="1800" max="2100">
@@ -74,6 +89,10 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 </div>
 <button id="go" type="button">Buscar</button>
 </form>
+<h2>Desde un archivo</h2>
+<button id="open" type="button">Abrir PDF o RIS</button>
+<input id="file" type="file" accept=".pdf,.ris,.txt" hidden>
+<label style="margin-top:6px;font-size:12px">O arrástralo al lienzo. El PDF no se sube: solo se envía su DOI a PubMed.</label>
 <h2>Enlaces</h2>
 <label>Términos compartidos mínimos: <b id="minv">2</b><input id="min" type="range" min="1" max="6" value="2"></label>
 <label class="check"><input id="iso" type="checkbox"> Mostrar artículos sin enlaces</label>
@@ -85,12 +104,17 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 <details id="key" open hidden><summary>Temas</summary><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
+<button id="listbtn" type="button" hidden>Lista</button>
+<section id="list" hidden aria-label="Lista de artículos">
+<header><input id="filter" type="search" placeholder="Filtrar la lista" aria-label="Filtrar la lista"><button id="all" type="button">Marcar visibles</button><button id="ris" type="button">Exportar RIS</button><button id="closelist" type="button">Cerrar</button></header>
+<div id="items"></div>
+</section>
 </main>
 <script>
 const API='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
 const GENERIC=new Set(['humans','animals','male','female','adult','middle aged','aged','mice','rats','aged, 80 and over','young adult','adolescent','child']);
 const $=id=>document.getElementById(id);
-let papers=[],cy=null;
+let papers=[],cy=null,seed=null,label='',job=0,selected=new Set();
 
 function parse(xml){
   const doc=new DOMParser().parseFromString(xml,'text/xml');
@@ -98,7 +122,9 @@ function parse(xml){
     const t=s=>a.querySelector(s)?.textContent.trim()||'';
     const terms=[...a.querySelectorAll('MeshHeading > DescriptorName, KeywordList > Keyword')]
       .map(e=>e.textContent.trim().toLowerCase()).filter(x=>x&&!GENERIC.has(x));
-    return {id:t('MedlineCitation > PMID'),author:t('AuthorList > Author > LastName'),title:t('ArticleTitle'),journal:t('Journal > Title'),
+    const authors=[...a.querySelectorAll('AuthorList > Author')].map(x=>[x.querySelector('LastName')?.textContent,x.querySelector('ForeName')?.textContent].filter(Boolean).join(', ')).filter(Boolean);
+    const abstract=[...a.querySelectorAll('Abstract > AbstractText')].map(x=>(x.getAttribute('Label')?x.getAttribute('Label')+': ':'')+x.textContent.trim()).join(' ');
+    return {authors,abstract,pmid:t('MedlineCitation > PMID'),id:t('MedlineCitation > PMID'),author:t('AuthorList > Author > LastName'),title:t('ArticleTitle'),journal:t('Journal > Title'),
       year:t('JournalIssue Year')||t('JournalIssue MedlineDate').slice(0,4),
       doi:t('PubmedData > ArticleIdList > ArticleId[IdType="doi"]'),terms:[...new Set(terms)]};
   });
@@ -162,6 +188,7 @@ function netStyle(){
       label:'data(label)','font-size':9,'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':7}},
     {selector:'edge',style:{width:'mapData(w, 0, 20, 0.4, 3)','line-color':css('--edge'),opacity:0.45,'curve-style':'haystack'}},
     {selector:'node:selected',style:{'border-width':4,'border-color':css('--ink'),'min-zoomed-font-size':0}},
+    {selector:'.seed',style:{shape:'star',width:48,height:48,'border-width':3,'border-color':css('--ink'),'min-zoomed-font-size':0,'font-size':12}},
     {selector:'.faded',style:{opacity:0.08}}];
 }
 function setTheme(t){
@@ -206,42 +233,244 @@ function draw(){
   cy?.destroy();
   const gs=groups(papers,communities(papers,e)),color={};
   gs.forEach((g,i)=>g.ids.forEach(id=>color[id]=COLORS[i]));
-  const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]);
+  const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]||p.id===seed);
   cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,wheelSensitivity:0.2,
     elements:[...shown.map(p=>({data:{id:p.id,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||OTHER,size:12+Math.sqrt(deg[p.id]||0)*4}})),...e],
     style:netStyle(),
     layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
+  if(seed)cy.getElementById(seed).addClass('seed');
   legend(gs);
   cy.on('zoom',syncZoom);fitView();syncZoom();
   cy.on('tap','node',ev=>{const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
-      p.doi?'https://doi.org/'+encodeURI(p.doi):'https://pubmed.ncbi.nlm.nih.gov/'+p.id+'/')});
+      link(p))});
   cy.on('tap','edge',ev=>show('Términos compartidos',[ev.target.data('shared')]));
   const hidden=papers.length-shown.length;
   $('status').textContent=papers.length+' artículos, '+e.length+' enlaces'+(hidden?', '+hidden+' sin enlaces ocultos':'')+'.';
 }
 
 async function get(path,params){
-  const r=await fetch(API+path+'?'+new URLSearchParams(params));
+  const body=new URLSearchParams(params);
+  const r=String(body).length>1500?await fetch(API+path,{method:'POST',body}):await fetch(API+path+'?'+body);
   if(!r.ok) throw new Error('PubMed respondió '+r.status);
   return r;
 }
+const esearch=async params=>(await (await get('esearch.fcgi',{db:'pubmed',retmode:'json',...params})).json()).esearchresult.idlist||[];
+const efetch=async ids=>parse(await (await get('efetch.fcgi',{db:'pubmed',retmode:'xml',id:ids.join(',')})).text());
+const pause=()=>new Promise(r=>setTimeout(r,400)); // límite de 3 consultas por segundo
+const cleanDoi=d=>(String(d||'').match(/10\.\d{4,9}\/[^\s"<>]+/)?.[0]||'').replace(/[.,;:)\]}]+$/,'');
+const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/':'';
+
+function start(message){
+  $('legend').replaceChildren();$('key').hidden=true;$('info').replaceChildren();
+  $('list').hidden=true;$('listbtn').hidden=true;
+  papers=[];topics=[];seed=null;selected=new Set();cy?.destroy();cy=null;
+  $('status').textContent=message;
+  return ++job;
+}
+function ready(list){
+  papers=list;
+  draw();
+  $('listbtn').textContent='Lista ('+list.length+')';$('listbtn').hidden=false;
+  renderList();
+}
+const fail=(id,err)=>{if(id===job)$('status').textContent='Error: '+err.message};
 
 async function search(){
-  if(!$('q').value.trim()){$('status').textContent='Escribe al menos una palabra.';return}
+  const text=$('q').value.trim();
+  if(!text){$('status').textContent='Escribe al menos una palabra.';return}
+  if(/^\d{6,9}$/.test(text)||/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)?10\.\d{4,9}\/\S+$/i.test(text))return fromSeed(text);
   const y1=$('y1').value,y2=$('y2').value;
   if(y1&&y2&&+y1>+y2){$('status').textContent='El año inicial es posterior al final.';return}
   const dates=y1||y2?{datetype:'pdat',mindate:y1||'1800',maxdate:y2||'2100'}:{};
-  $('legend').replaceChildren();$('key').hidden=true;
-  $('status').textContent='Buscando…';$('info').replaceChildren();
+  const id=start('Buscando…');label=text;
   try{
-    const s=await (await get('esearch.fcgi',{db:'pubmed',retmode:'json',sort:'relevance',retmax:$('n').value,term:$('q').value,...dates})).json();
-    const ids=s.esearchresult.idlist;
-    if(!ids.length){papers=[];topics=[];cy?.destroy();cy=null;$('status').textContent='Sin resultados.';return}
-    papers=parse(await (await get('efetch.fcgi',{db:'pubmed',retmode:'xml',id:ids.join(',')})).text());
-    draw();
-  }catch(err){$('status').textContent='Error: '+err.message+'. Si estás en una vista previa, abre el archivo en Chrome o publícalo en GitHub Pages.'}
+    const ids=await esearch({sort:'relevance',retmax:$('n').value,term:text,...dates});
+    if(id!==job)return;
+    if(!ids.length){$('status').textContent='Sin resultados.';return}
+    const list=await efetch(ids);
+    if(id===job)ready(list);
+  }catch(err){fail(id,err)}
 }
+
+// Semilla: el artículo y sus "similar articles" de PubMed
+async function fromSeed(text){
+  const id=start('Buscando el artículo semilla…');
+  try{
+    const doi=cleanDoi(text);
+    let pmid=/^\d{6,9}$/.test(text)?text:'';
+    let first=null;
+    if(!pmid&&doi){
+      const found=await esearch({term:'"'+doi+'"[AID]',retmax:5});
+      if(found.length)first=(await efetch(found)).find(p=>p.doi.toLowerCase()===doi.toLowerCase());
+      pmid=first?.pmid||'';
+    }
+    if(!pmid)throw new Error('ese artículo no está en PubMed'+(doi?' (DOI '+doi+')':''));
+    await pause();
+    const links=await (await get('elink.fcgi',{dbfrom:'pubmed',db:'pubmed',cmd:'neighbor_score',retmode:'json',id:pmid})).json();
+    const near=(links.linksets?.[0]?.linksetdbs?.find(x=>x.linkname==='pubmed_pubmed')?.links||[])
+      .map(x=>String(x.id??x)).filter(x=>x!==pmid).slice(0,+$('n').value-1);
+    await pause();
+    const list=await efetch([pmid,...near]);
+    if(id!==job)return;
+    if(!list.some(p=>p.id===pmid))throw new Error('no se encontró el PMID '+pmid);
+    label='Semilla: PMID '+pmid;
+    $('q').value=doi||pmid;
+    seed=pmid;
+    const keep=seed;
+    ready(list);
+    const p=list.find(x=>x.id===keep);
+    show(p.title,['Artículo semilla (estrella) · '+p.journal+' ('+p.year+')'],link(p));
+  }catch(err){fail(id,err)}
+}
+
+async function doiFromPdf(file){
+  if(typeof pdfjsLib==='undefined')throw new Error('no se cargó el lector de PDF');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  // isEvalSupported:false evita que un PDF malicioso ejecute código
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
+  const meta=await pdf.getMetadata().catch(()=>null);
+  const fromMeta=cleanDoi(JSON.stringify([meta?.info,meta?.metadata?.getAll?.()]).replace(/\\\//g,'/'));
+  if(fromMeta)return fromMeta;
+  for(let n=1;n<=Math.min(2,pdf.numPages);n++){
+    const text=(await (await pdf.getPage(n)).getTextContent()).items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('');
+    const doi=cleanDoi(text);
+    if(doi)return doi;
+  }
+  return '';
+}
+
+function parseRIS(text){
+  const records=[];let cur=null,tag='';
+  text.replace(/^﻿/,'').split(/\r?\n/).forEach(line=>{
+    const m=line.match(/^([A-Z][A-Z0-9])  -\s?(.*)$/);
+    if(m){
+      tag=m[1];
+      if(tag==='TY')cur={};
+      else if(tag==='ER'){if(cur)records.push(cur);cur=null}
+      else if(cur&&m[2].trim())(cur[tag]=cur[tag]||[]).push(m[2].trim());
+    }else if(cur&&line.trim()&&cur[tag]){
+      if(tag==='KW')cur[tag].push(line.trim());
+      else cur[tag][cur[tag].length-1]+=' '+line.trim();
+    }
+  });
+  if(cur)records.push(cur);
+  return records.map((r,i)=>{
+    const one=(...k)=>k.map(x=>r[x]?.[0]).find(Boolean)||'';
+    const authors=r.AU||r.A1||[];
+    const an=one('AN');
+    return {id:'ris'+i,pmid:/^\d{1,9}$/.test(an)&&/pubmed|medline|nlm/i.test(one('DB','DP','UR'))?an:'',
+      title:one('TI','T1','CT')||'(sin título)',authors,author:(authors[0]||'').split(',')[0],
+      journal:one('JO','T2','JF','JA'),year:one('PY','Y1','DA').match(/\d{4}/)?.[0]||'',
+      doi:cleanDoi(one('DO')||(r.UR||[]).find(u=>u.includes('doi.org'))),abstract:one('AB','N2'),
+      terms:[...new Set((r.KW||[]).map(k=>k.replace(/\*/g,'').split('/')[0].trim().toLowerCase()).filter(k=>k&&!GENERIC.has(k)))]};
+  });
+}
+
+// Completa con los MeSH de PubMed los registros que tengan DOI o PMID
+async function enrich(list,id){
+  const keys=list.filter(p=>p.pmid||p.doi);
+  for(let i=0;i<keys.length&&id===job;i+=40){
+    $('status').textContent='Completando términos en PubMed: '+i+' de '+keys.length+'…';
+    const part=keys.slice(i,i+40);
+    const term=part.map(p=>p.pmid?p.pmid+'[PMID]':'"'+p.doi.replace(/"/g,'')+'"[AID]').join(' OR ');
+    const ids=await esearch({term,retmax:100});
+    await pause();
+    if(!ids.length)continue;
+    const found=await efetch(ids);
+    part.forEach(p=>{
+      const f=found.find(x=>x.pmid===p.pmid||(p.doi&&x.doi.toLowerCase()===p.doi.toLowerCase()));
+      if(!f)return;
+      p.pmid=f.pmid;p.doi=p.doi||f.doi;p.abstract=p.abstract||f.abstract;
+      p.terms=[...new Set([...p.terms,...f.terms])];
+    });
+    await pause();
+  }
+}
+
+async function fromRIS(file){
+  const id=start('Leyendo el RIS…');
+  try{
+    const all=parseRIS(await file.text());
+    if(!all.length)throw new Error('no se encontraron referencias en el archivo');
+    const list=all.slice(0,300);
+    label=file.name;
+    let warning='';
+    try{await enrich(list,id)}catch{warning=' No se pudo consultar PubMed: solo se usan las palabras clave del archivo.'}
+    if(id!==job)return;
+    ready(list);
+    const without=list.filter(p=>!p.terms.length).length;
+    $('status').textContent+=(all.length>300?' Solo las primeras 300 de '+all.length+'.':'')+(without?' '+without+' sin términos.':'')+warning;
+  }catch(err){fail(id,err)}
+}
+
+async function openFile(file){
+  if(!file)return;
+  if(file.size>40e6){$('status').textContent='El archivo supera los 40 MB.';return}
+  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
+    const id=start('Leyendo el PDF…');
+    try{
+      const doi=await doiFromPdf(file);
+      if(id!==job)return;
+      if(!doi)throw new Error('no encontré un DOI en el PDF; pega el DOI o el PMID en la búsqueda');
+      await fromSeed(doi);
+    }catch(err){fail(id,err)}
+  }else if(/\.(ris|txt)$/i.test(file.name))await fromRIS(file);
+  else $('status').textContent='Formato no admitido: usa un PDF o un RIS.';
+}
+$('open').onclick=()=>$('file').click();
+$('file').onchange=()=>{openFile($('file').files[0]);$('file').value=''};
+const zone=document.querySelector('main');
+document.addEventListener('dragover',ev=>{ev.preventDefault();zone.classList.add('drop')});
+document.addEventListener('dragleave',ev=>{if(!ev.relatedTarget)zone.classList.remove('drop')});
+document.addEventListener('drop',ev=>{
+  ev.preventDefault();zone.classList.remove('drop');
+  const file=ev.dataTransfer.files[0];
+  if(file)return openFile(file);
+  const text=ev.dataTransfer.getData('text').trim();
+  if(cleanDoi(text))fromSeed(cleanDoi(text));
+});
+
+// Lista de artículos y exportación RIS
+const visible=()=>{
+  const f=$('filter').value.toLowerCase();
+  return papers.filter(p=>(p.title+' '+p.authors.join(' ')+' '+p.year+' '+p.abstract+' '+p.terms.join(' ')).toLowerCase().includes(f));
+};
+function renderList(){
+  const box=$('items');box.replaceChildren();
+  visible().forEach(p=>{
+    const row=document.createElement('div');row.className='item';
+    const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(p.id);
+    check.setAttribute('aria-label','Seleccionar '+p.title);
+    check.onchange=()=>{check.checked?selected.add(p.id):selected.delete(p.id);count()};
+    const d=document.createElement('details'),sum=document.createElement('summary');
+    sum.textContent=p.title;
+    const meta=document.createElement('small');meta.textContent=[p.author,p.journal,p.year].filter(Boolean).join(' · ');
+    const abs=document.createElement('p');abs.textContent=p.abstract||'Sin abstract.';
+    d.append(sum,abs);
+    if(link(p)){const a=document.createElement('a');a.href=link(p);a.target='_blank';a.rel='noopener';a.textContent='Abrir artículo';d.append(a)}
+    d.addEventListener('toggle',()=>{if(d.open&&cy){cy.nodes().unselect();cy.getElementById(p.id).select()}});
+    const body=document.createElement('div');body.append(d,meta);
+    row.append(check,body);box.append(row);
+  });
+  count();
+}
+function count(){$('ris').textContent=selected.size?'Exportar RIS ('+selected.size+')':'Exportar RIS (todos)'}
+function toRIS(list){
+  const clean=v=>String(v).replace(/\s+/g,' ').trim();
+  return list.map(p=>[['TY','JOUR'],['TI',p.title],...p.authors.map(a=>['AU',a]),['PY',p.year],['JO',p.journal],['DO',p.doi],
+      ['AN',p.pmid],['DB',p.pmid?'PubMed':''],['AB',p.abstract],...p.terms.map(t=>['KW',t])]
+    .filter(x=>x[1]).map(([k,v])=>k+'  - '+clean(v)).join('\r\n')+'\r\nER  - \r\n').join('\r\n');
+}
+$('listbtn').onclick=()=>{$('list').hidden=false;renderList()};
+$('closelist').onclick=()=>{$('list').hidden=true};
+$('filter').oninput=renderList;
+$('all').onclick=()=>{visible().forEach(p=>selected.add(p.id));renderList()};
+$('ris').onclick=()=>{
+  const list=selected.size?papers.filter(p=>selected.has(p.id)):papers;
+  if(list.length)save(URL.createObjectURL(new Blob([toRIS(list)],{type:'application/x-research-info-systems'})),'gallium.ris');
+};
+
 $('go').onclick=search;
 $('f').addEventListener('submit',ev=>ev.preventDefault());
 $('q').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();search()}});
@@ -284,7 +513,7 @@ function buildPptx(){
   const slide=pptx.addSlide();
   const ink=css('--ink').slice(1),key=$('withkey').checked&&topics.length>0;
   slide.background={color:css('--canvas').slice(1)};
-  slide.addText('Gallium · '+$('q').value,{x:0.3,y:0.15,w:12.7,h:0.5,fontSize:20,bold:true,color:ink});
+  slide.addText('Gallium · '+label,{x:0.3,y:0.15,w:12.7,h:0.5,fontSize:20,bold:true,color:ink});
   const box=cy.elements().boundingBox();
   const area={x:0.3,y:0.8,w:key?9.4:12.7,h:6.4};
   const k=Math.min(area.w/box.w,area.h/box.h);
@@ -355,7 +584,7 @@ $('png').onclick=async()=>{
 $('csv').onclick=()=>{
   if(!papers.length)return;
   const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
-  const rows=[['pmid','doi','year','journal','title','terms'],...papers.map(p=>[p.id,p.doi,p.year,p.journal,p.title,p.terms.join('; ')])];
+  const rows=[['pmid','doi','year','journal','title','terms'],...papers.map(p=>[p.pmid,p.doi,p.year,p.journal,p.title,p.terms.join('; ')])];
   save(URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'})),'papers.csv');
 };
 </script>
