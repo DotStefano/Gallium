@@ -73,6 +73,8 @@ main.drop #net{border:2px dashed var(--accent)}
 main.drop #empty{border-color:var(--accent)}
 #mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 #mode button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+#sourcerow{margin:0 0 10px;font-size:13px}
+#sourcerow[hidden]{display:none}
 #style{margin-top:24px}
 body.wide aside{display:none}
 body.wide{grid-template-columns:1fr}
@@ -98,8 +100,9 @@ body.wide{grid-template-columns:1fr}
 <body>
 <aside>
 <div class="top"><h1>Gallium</h1><button id="theme" type="button">Oscuro</button></div>
-<p class="sub">Literature mapping con PubMed</p>
+<p class="sub">Literature mapping · datos de PubMed, iCite y Semantic Scholar</p>
 <div id="mode" role="group" aria-label="Tipo de mapa"><button type="button" data-mode="terms" aria-pressed="true">Por temas</button><button type="button" data-mode="cites" aria-pressed="false">Por citas</button></div>
+<label id="sourcerow" hidden>Fuente de las citas<select id="source"><option value="icite">iCite (solo PubMed)</option><option value="s2">Semantic Scholar</option></select></label>
 <form id="f">
 <input id="q" aria-label="Búsqueda" placeholder="Palabras clave, DOI o PMID">
 <div class="row">
@@ -429,7 +432,7 @@ const esearch=async params=>(await (await get('esearch.fcgi',{db:'pubmed',retmod
 const efetch=async ids=>parse(await (await get('efetch.fcgi',{db:'pubmed',retmode:'xml',id:ids.join(',')})).text());
 const pause=()=>new Promise(r=>setTimeout(r,400)); // límite de 3 consultas por segundo
 const cleanDoi=d=>(String(d||'').match(/10\.\d{4,9}\/[^\s"<>]+/)?.[0]||'').replace(/[.,;:)\]}]+$/,'');
-const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/':'';
+const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/':/^[0-9a-f]{40}$/.test(p.id)?'https://www.semanticscholar.org/paper/'+p.id:'';
 
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;$('info').replaceChildren();
@@ -451,6 +454,7 @@ const fail=(id,err)=>{if(id===job){$('status').textContent='Error: '+err.message
 async function search(){
   const text=$('q').value.trim();
   if(!text){$('status').textContent='Escribe al menos una palabra.';return}
+  if(/semanticscholar\.org\/paper\//i.test(text)||S2LINK.test(text)){setMode('cites');$('source').value='s2';setMode('cites');return fromSemantic(text)}
   if(/^\d{6,9}$/.test(text)||/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)?10\.\d{4,9}\/\S+$/i.test(text))return fromSeed(text);
   if(mode==='cites'){$('status').textContent='El mapa por citas parte de un artículo: escribe su DOI o PMID.';return}
   const y1=$('y1').value,y2=$('y2').value;
@@ -472,7 +476,8 @@ function setMode(next){
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   const cites=mode==='cites';
   ['n','y1','y2','min'].forEach(x=>$(x).disabled=cites);
-  $('q').placeholder=cites?'DOI o PMID de un artículo':'Palabras clave, DOI o PMID';
+  $('q').placeholder=cites?($('source').value==='s2'?'DOI, PMID o enlace de Semantic Scholar':'DOI o PMID de un artículo'):'Palabras clave, DOI o PMID';
+  $('sourcerow').hidden=!cites;
 }
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
   if(b.dataset.mode===mode)return;
@@ -520,7 +525,10 @@ async function fromCitations(id,pmid,doi){
   if(id!==job)return;
   const order=[pmid,...top.map(c=>c.x)],list=order.map(x=>found.find(p=>p.id===x)).filter(Boolean);
   if(list[0]?.id!==pmid)throw new Error('no se encontró el PMID '+pmid);
-  // cada artículo conserva sus 4 vecinos más parecidos
+  showCitations(list,data,'Citas · semilla PMID '+pmid,doi||pmid);
+}
+// cada artículo conserva sus 4 vecinos más parecidos
+function showCitations(list,data,name,query){
   const pairs=new Map();
   list.forEach(a=>list.filter(b=>b!==a).map(b=>({b,...similarity(data.get(a.id),data.get(b.id))}))
     .filter(x=>x.sim>0).sort((x,y)=>y.sim-x.sim).slice(0,4).forEach(x=>{
@@ -528,15 +536,96 @@ async function fromCitations(id,pmid,doi){
       pairs.set(u+'-'+v,{id:u+'-'+v,source:u,target:v,sim:x.sim,coupled:x.coupled,cocited:x.cocited});
     }));
   const max=Math.max(...[...pairs.values()].map(p=>p.sim));
-  label='Citas · semilla PMID '+pmid;
-  $('q').value=doi||pmid;
-  seed=pmid;
+  label=name;
+  $('q').value=query;
+  seed=list[0].id;
   citeEdges=[...pairs.values()].map(p=>({id:p.id,source:p.source,target:p.target,sim:p.sim,w:10*p.sim/max,
     shared:p.coupled+' referencias en común · citados juntos por '+p.cocited+' artículos'}));
   ready(list);
   show(list[0].title,['Artículo semilla · '+list[0].journal+' ('+list[0].year+')','Toca otro artículo para ver su camino hasta la semilla.'],link(list[0]));
 }
+
+// Semantic Scholar sin clave: cupo compartido, así que se reintenta
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function s2(ids,fields,id){
+  const out=[];
+  const batch=async part=>{
+    for(let attempt=1;id===job;attempt++){
+      let r=null;
+      try{r=await fetch('https://api.semanticscholar.org/graph/v1/paper/batch?fields='+fields,{method:'POST',body:JSON.stringify({ids:part})})}catch{}
+      if(r?.ok){out.push(...await r.json());return}
+      // respuesta demasiado grande: se parte el lote
+      if(r?.status===400&&part.length>1){const half=Math.ceil(part.length/2);await batch(part.slice(0,half));await wait(1100);await batch(part.slice(half));return}
+      if(r&&r.status!==429&&r.status<500)throw new Error('Semantic Scholar no encontró el artículo ('+r.status+')');
+      if(attempt===6)throw new Error('Semantic Scholar está saturado; prueba en un minuto o usa iCite');
+      $('status').textContent='Semantic Scholar está ocupado, reintentando ('+attempt+')…';
+      await wait(1500*attempt);
+    }
+  };
+  for(let i=0;i<ids.length&&id===job;i+=50){
+    if(i)await wait(1100);
+    await batch(ids.slice(i,i+50));
+  }
+  return out;
+}
+const S2LINK=/(?:semanticscholar\.org\/paper\/(?:[^\s?#]*\/)?|^)([0-9a-f]{40})(?:[?#/]|$)/i;
+async function fromSemantic(input){
+  const id=start('Consultando Semantic Scholar…');
+  try{
+    const hex=input.match(S2LINK)?.[1],doi=cleanDoi(input);
+    const query=hex||(/^\d{6,9}$/.test(input)?'PMID:'+input:doi?'DOI:'+doi:'');
+    if(!query)throw new Error('escribe un DOI, un PMID o un enlace de Semantic Scholar');
+    const links=p=>({refs:new Set((p.references||[]).map(x=>x.paperId).filter(Boolean)),cited:new Set((p.citations||[]).map(x=>x.paperId).filter(Boolean))});
+    const data=new Map();
+    const load=async ids=>(await s2(ids,'references.paperId,citations.paperId',id)).forEach(p=>p&&data.set(p.paperId,links(p)));
+    const first=(await s2([query],'references.paperId,citations.paperId',id))[0];
+    if(id!==job)return;
+    if(!first)throw new Error('Semantic Scholar no tiene ese artículo');
+    const key=first.paperId,own=links(first);
+    data.set(key,own);
+    if(!(own.refs.size+own.cited.size))throw new Error('no hay referencias ni citas de este artículo');
+    $('status').textContent='Comparando referencias y citas…';
+    const citers=sample([...own.cited],200);
+    await wait(1100);
+    await load([...new Set([...sample([...own.refs],200),...citers])].filter(x=>x!==key));
+    const count=new Map();
+    citers.forEach(c=>data.get(c)?.refs.forEach(x=>{if(!data.has(x))count.set(x,(count.get(x)||0)+1)}));
+    await wait(1100);
+    await load([...count].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,100).map(x=>x[0]));
+    if(id!==job)return;
+    const top=[...data.keys()].filter(x=>x!==key).map(x=>({x,sim:similarity(own,data.get(x)).sim}))
+      .filter(c=>c.sim>0).sort((a,b)=>b.sim-a.sim).slice(0,39);
+    if(!top.length)throw new Error('no hay artículos con referencias o citas en común');
+    $('status').textContent='Descargando los artículos…';
+    await wait(1100);
+    const meta=await s2([key,...top.map(c=>c.x)],'title,abstract,year,venue,authors,externalIds',id);
+    if(id!==job)return;
+    // lo que está en PubMed se completa allí (términos MeSH)
+    const pmids=meta.map(p=>p?.externalIds?.PubMed).filter(Boolean);
+    let pubmed=[];
+    try{if(pmids.length)pubmed=await efetch(pmids)}catch{}
+    if(id!==job)return;
+    const byKey=new Map(),list=[];
+    meta.forEach(p=>{
+      if(!p)return;
+      const pmid=String(p.externalIds?.PubMed||''),found=pubmed.find(x=>x.id===pmid);
+      const names=(p.authors||[]).map(a=>a.name);
+      const paper=found||{id:pmid||p.paperId,pmid,doi:p.externalIds?.DOI||'',title:p.title||'(sin título)',journal:p.venue||'',year:String(p.year||''),
+        abstract:p.abstract||'',authors:names,author:names[0]?.split(' ').at(-1)||'',terms:[]};
+      if(byKey.has(paper.id))return;
+      byKey.set(paper.id,data.get(p.paperId));
+      list.push(paper);
+    });
+    if(!meta[0])throw new Error('no se pudieron descargar los datos del artículo');
+    showCitations(list,byKey,'Citas (Semantic Scholar) · '+list[0].title.slice(0,60),hex||doi||input);
+  }catch(err){fail(id,err)}
+}
+$('source').onchange=()=>{
+  setMode('cites');
+  if(seed)fromSeed(seed);
+};
 async function fromSeed(text){
+  if(mode==='cites'&&$('source').value==='s2')return fromSemantic(text);
   const id=start('Buscando el artículo semilla…');
   try{
     const doi=cleanDoi(text);
@@ -663,7 +752,7 @@ async function openFile(file){
   else $('status').textContent='Formato no admitido: usa un PDF, un RIS o un mapa guardado.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['min','iso','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['source','min','iso','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
