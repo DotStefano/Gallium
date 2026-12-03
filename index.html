@@ -379,7 +379,7 @@ function netStyle(){
     {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:num('salpha'),'curve-style':'haystack'}},
     {selector:'edge[?cross]',style:{opacity:num('salpha')*0.35}},
     {selector:'edge.hov, edge.sel',style:{'line-color':css('--ink'),opacity:1,width:e=>(2.5+Math.min(e.data('w'),20)*0.13)*num('sedge'),'z-index':30}},
-    {selector:'node[?main]',style:{'font-size':13*num('stext'),'font-weight':600,'z-index':20,'text-background-color':css('--canvas'),'text-background-opacity':0.8,'text-background-padding':1}},
+    {selector:'node[?main]',style:{'font-size':(citeEdges?9:13)*num('stext'),'font-weight':citeEdges?400:600,'z-index':20,'text-background-color':css('--canvas'),'text-background-opacity':0.8,'text-background-padding':1}},
     {selector:'node[?pre]',style:{'border-width':2.5,'border-style':'dashed','border-color':css('--ink')}},
     {selector:'node:selected',style:{'border-width':4,'border-color':css('--ink'),'min-zoomed-font-size':0}},
     {selector:'.seed',style:{shape:$('seedshape').value,width:48*scale,height:48*scale,'border-width':3,'border-color':css('--ink'),'min-zoomed-font-size':0,'font-size':12*num('stext')}},
