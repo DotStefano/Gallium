@@ -72,6 +72,8 @@ main.drop #net{border:2px dashed var(--accent)}
 #empty span{color:var(--mute);font-size:13px}
 main.drop #empty{border-color:var(--accent)}
 #style{margin-top:24px}
+body.wide aside{display:none}
+body.wide{grid-template-columns:1fr}
 #style summary{cursor:pointer;font-weight:600;font-size:13px}
 #style label{margin-top:10px;font-size:13px}
 #style select,#style input[type=text]{margin-top:4px}
@@ -111,13 +113,20 @@ main.drop #empty{border-color:var(--accent)}
 <label class="check"><input id="iso" type="checkbox"> Mostrar artículos sin enlaces</label>
 <details id="style"><summary>Estilo del gráfico</summary>
 <label>Título de la exportación<input id="title" type="text" placeholder="Gallium"></label>
-<label>Paleta<select id="palette"><option value="pastel">Pastel</option><option value="vivid">Viva</option><option value="ocean">Océano</option><option value="earth">Tierra</option><option value="gray">Grises (impresión)</option></select></label>
+<label>Paleta<select id="palette">
+<optgroup label="Aptas para daltonismo"><option value="wong">Wong · Nature Methods</option><option value="tolbright">Paul Tol · brillante</option><option value="tolmuted">Paul Tol · suave</option></optgroup>
+<optgroup label="Estilo revista"><option value="npg">NPG · estilo Nature</option></optgroup>
+<optgroup label="Otras"><option value="pastel" selected>Pastel</option><option value="vivid">Viva</option><option value="ocean">Océano</option><option value="earth">Tierra</option><option value="gray">Grises (impresión)</option></optgroup>
+</select></label>
+<label>Separación entre esferas<input id="spread" type="range" min="1" max="3" step="0.1" value="1.2"></label>
+<label>Tamaño de las esferas<select id="sizeby"><option value="links">Según número de enlaces</option><option value="same">Todas iguales</option></select></label>
 <label>Etiquetas<select id="labels"><option value="author">Autor y año</option><option value="year">Solo año</option><option value="none">Ninguna</option></select></label>
-<label>Tamaño de nodos<input id="snode" type="range" min="0.5" max="2.5" step="0.1" value="1"></label>
+<label>Escala de las esferas<input id="snode" type="range" min="0.2" max="3" step="0.1" value="1"></label>
 <label>Tamaño de texto<input id="stext" type="range" min="0.6" max="2.5" step="0.1" value="1"></label>
 <label>Grosor de enlaces<input id="sedge" type="range" min="0.3" max="3" step="0.1" value="1"></label>
 <label>Opacidad de enlaces<input id="salpha" type="range" min="0" max="1" step="0.05" value="0.45"></label>
 <label class="check"><input id="outline" type="checkbox"> Borde oscuro en los nodos</label>
+<label>Resolución del PNG<select id="res"><option value="2">Normal</option><option value="4" selected>Alta</option><option value="8">Máxima</option></select></label>
 <label>Nombres de los temas</label><div id="names"></div>
 </details>
 <div class="export"><button id="png" type="button">PNG</button><button id="pdf" type="button">PDF</button><button id="pptx" type="button">PPTX</button><button id="csv" type="button">CSV</button></div>
@@ -135,7 +144,7 @@ main.drop #empty{border-color:var(--accent)}
 <strong>Drop your paper here</strong>
 <span>PDF o RIS · o haz clic para elegir un archivo</span>
 </button>
-<div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" aria-label="Ajustar a la ventana">⤢</button></div>
+<div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" aria-label="Ajustar a la ventana">⤢</button><button id="wide" type="button" title="Ocultar o mostrar el panel lateral" aria-label="Vista amplia">⛶</button></div>
 <details id="key" open hidden><summary>Temas</summary><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
@@ -215,6 +224,10 @@ function groups(list,com){
 }
 
 const PALETTES={
+  wong:['#0072b2','#e69f00','#009e73','#cc79a7','#56b4e9','#d55e00','#f0e442','#000000'],
+  tolbright:['#4477aa','#ee6677','#228833','#ccbb44','#66ccee','#aa3377','#bbbbbb','#000000'],
+  tolmuted:['#332288','#cc6677','#117733','#ddcc77','#88ccee','#882255','#44aa99','#999933'],
+  npg:['#e64b35','#4dbbd5','#00a087','#3c5488','#f39b7f','#8491b4','#91d1c2','#7e6148'],
   pastel:['#b3c2fa','#fdc3ad','#b2e5cb','#dbc0f1','#fbdf9f','#aedfea','#f8c1d5','#d2e8a9'],
   vivid:['#4c6ef5','#e8590c','#0ca678','#ae3ec9','#f59f00','#1098ad','#d6336c','#74b816'],
   ocean:['#1d4e89','#00798c','#4aa8c9','#52b69a','#8ecae6','#335c81','#99d98c','#6a7fdb'],
@@ -226,11 +239,12 @@ let topics=[];
 const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const num=id=>+$(id).value;
 const labelOf=n=>({author:n.data('label'),year:n.data('year'),none:''})[$('labels').value];
+const sizeOf=n=>(n.hasClass('seed')?48:$('sizeby').value==='same'?20:n.data('size'))*num('snode');
 function netStyle(){
   const scale=num('snode');
-  return [{selector:'node',style:{width:n=>n.data('size')*scale,height:n=>n.data('size')*scale,'background-color':'data(color)',
+  return [{selector:'node',style:{width:sizeOf,height:sizeOf,'background-color':'data(color)',
       'border-width':$('outline').checked?1.5:2,'border-color':css($('outline').checked?'--ink':'--canvas'),
-      label:labelOf,'font-size':9*num('stext'),'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':7}},
+      label:labelOf,'font-size':9*num('stext'),'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':4}},
     {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:num('salpha'),'curve-style':'haystack'}},
     {selector:'node:selected',style:{'border-width':4,'border-color':css('--ink'),'min-zoomed-font-size':0}},
     {selector:'.seed',style:{shape:'star',width:48*scale,height:48*scale,'border-width':3,'border-color':css('--ink'),'min-zoomed-font-size':0,'font-size':12*num('stext')}},
@@ -282,6 +296,25 @@ function show(title,lines,url){
   if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Abrir artículo';box.append(a)}
 }
 
+// separa las esferas a partir de la disposición original y evita que se solapen
+function arrange(){
+  if(!cy)return;
+  const nodes=cy.nodes().toArray(),f=num('spread'),pad=$('labels').value==='none'?4:8+8*num('stext');
+  const p=nodes.map(n=>({x:n.scratch('base').x*f,y:n.scratch('base').y*f,r:sizeOf(n)/2}));
+  for(let it=0;it<80;it++){
+    let moved=false;
+    for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){
+      const a=p[i],b=p[j],min=a.r+b.r+pad;
+      let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+      if(d>=min-0.5)continue;
+      if(!d){dx=d=1}
+      const push=(min-d)/2/d;
+      a.x-=dx*push;a.y-=dy*push;b.x+=dx*push;b.y+=dy*push;moved=true;
+    }
+    if(!moved)break;
+  }
+  cy.batch(()=>nodes.forEach((n,i)=>n.position({x:p[i].x,y:p[i].y})));
+}
 function draw(){
   const e=edges(papers,+$('min').value);
   const deg={};e.forEach(x=>{deg[x.data.source]=(deg[x.data.source]||0)+1;deg[x.data.target]=(deg[x.data.target]||0)+1});
@@ -294,6 +327,8 @@ function draw(){
     style:netStyle(),
     layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   if(seed)cy.getElementById(seed).addClass('seed');
+  cy.nodes().forEach(n=>n.scratch('base',{...n.position()}));
+  arrange();
   legend(gs);
   cy.on('zoom',syncZoom);fitView();syncZoom();
   cy.on('tap','node',ev=>{const p=papers.find(x=>x.id===ev.target.id());
@@ -562,7 +597,13 @@ let saved=null;
 try{saved=localStorage.getItem('gallium-theme')}catch{}
 setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 
-['snode','stext','sedge','salpha','outline','labels'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
+['snode','stext','sedge','salpha','outline','labels','sizeby'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
+['spread','snode','stext','labels','sizeby'].forEach(id=>$(id).addEventListener('change',()=>{arrange();fitView()}));
+$('spread').addEventListener('input',()=>{arrange();fitView()});
+$('wide').onclick=()=>{
+  document.body.classList.toggle('wide');
+  cy?.resize();fitView();
+};
 $('palette').onchange=()=>{
   COLORS=PALETTES[$('palette').value];
   if(!cy)return;
@@ -596,7 +637,7 @@ function buildPdf(){
   doc.setGState(new doc.GState({'stroke-opacity':1}));
   cy.nodes().forEach(n=>{
     const c=pt(n.position()),isSeed=n.hasClass('seed');
-    const r=(isSeed?48:n.data('size'))*num('snode')*k/2;
+    const r=sizeOf(n)*k/2;
     doc.setFillColor(n.data('color'));
     doc.setDrawColor(css(isSeed||$('outline').checked?'--ink':'--canvas'));
     doc.setLineWidth(isSeed?0.6:0.2);
@@ -646,7 +687,7 @@ function buildPptx(){
       flipV:(b.x-a.x)*(b.y-a.y)<0,line:{color:css('--edge').slice(1),width:0.5*num('sedge'),transparency:Math.round((1-num('salpha'))*100)}});
   });
   cy.nodes().forEach(n=>{
-    const c=pt(n.position()),d=Math.max(n.data('size')*num('snode')*k,0.08);
+    const c=pt(n.position()),d=Math.max(sizeOf(n)*k,0.08);
     slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:n.data('color').slice(1)},line:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
     if(labelOf(n))slide.addText(labelOf(n),{x:c.x-0.6,y:c.y+d/2,w:1.2,h:0.15,fontSize:6*num('stext'),align:'center',margin:0,color:ink});
   });
@@ -667,7 +708,8 @@ $('pptx').onclick=async()=>{
 // PNG: la red y, si se pide, la leyenda a su derecha
 async function buildPng(){
   const img=new Image();
-  img.src=cy.png({full:true,scale:2,bg:css('--canvas')});
+  const box=cy.elements().boundingBox();
+  img.src=cy.png({full:true,scale:Math.min(num('res'),8000/box.w,8000/box.h),bg:css('--canvas')});
   await img.decode();
   const key=$('withkey').checked&&topics.length>0;
   const c=document.createElement('canvas'),g=c.getContext('2d');
