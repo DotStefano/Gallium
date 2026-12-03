@@ -182,7 +182,7 @@ function draw(){
   const gs=groups(papers,communities(papers,e)),color={};
   gs.forEach((g,i)=>g.ids.forEach(id=>color[id]=COLORS[i]));
   const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]);
-  cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,
+  cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,wheelSensitivity:0.2,
     elements:[...shown.map(p=>({data:{id:p.id,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||'#b6bdca',size:12+Math.sqrt(deg[p.id]||0)*4}})),...e],
     style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(color)','border-width':2,'border-color':'#fff',
         label:'data(label)','font-size':9,'font-family':'Inter, sans-serif',color:'#3a4354','text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':11}},
