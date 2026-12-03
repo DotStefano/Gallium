@@ -286,7 +286,7 @@ function prune(e,k){
 function clusters(gs,ids,deg){
   const grouped=new Set(gs.flatMap(g=>g.ids));
   const sets=[...gs.map(g=>g.ids.filter(id=>ids.has(id))),[...ids].filter(id=>!grouped.has(id))].filter(x=>x.length);
-  const discs=sets.map(x=>({ids:[...x].sort((a,b)=>(deg[b]||0)-(deg[a]||0)),r:34*Math.sqrt(x.length)+30})).sort((a,b)=>b.r-a.r);
+  const discs=sets.map(x=>({ids:[...x].sort((a,b)=>(deg[b]||0)-(deg[a]||0)),r:34*Math.sqrt(x.length)+30,rest:!grouped.has(x[0])})).sort((a,b)=>a.rest-b.rest||b.r-a.r);
   const placed=[],out=new Map();
   discs.forEach(d=>{
     for(let t=0;;t+=0.08){
@@ -300,6 +300,7 @@ function clusters(gs,ids,deg){
 }
 const separate=()=>!citeEdges&&$('bytopic').checked&&!$('rings').checked;
 // nombre de cada tema sobre su grupo
+const addTitle=(id,name,box)=>cy.add({data:{id,ring:true,label:name},position:{x:(box.x1+box.x2)/2,y:box.y1-6},classes:'topic',selectable:false,grabbable:false});
 function placeTitles(){
   if(!cy)return;
   cy.remove('.topic');
@@ -308,8 +309,10 @@ function placeTitles(){
     const members=dots().filter(n=>g.ids.includes(n.id())&&!loose.has(n.id()));
     if(!members.length)return;
     const box=members.boundingBox({includeLabels:false});
-    cy.add({data:{id:'topic'+i,ring:true,label:g.name},position:{x:(box.x1+box.x2)/2,y:box.y1-6},classes:'topic',selectable:false,grabbable:false});
+    addTitle('topic'+i,g.name,box);
   });
+  const grouped=new Set(topics.flatMap(g=>g.ids)),rest=dots().filter(n=>!grouped.has(n.id())&&!loose.has(n.id()));
+  if(topics.length&&rest.length>=3)addTitle('rest','sin tema',rest.boundingBox({includeLabels:false}));
 }
 
 // Grupos por modularidad (primera fase de Louvain)
@@ -620,10 +623,11 @@ function dragTopics(){
   cy.on('viewport',hideAnchor);
 }
 function draw(){
-  const e=citeEdges?citeEdges.map(x=>({data:{...x}})):prune(edges(papers,+$('min').value),+$('knn').value);
+  const all=citeEdges?citeEdges.map(x=>({data:{...x}})):edges(papers,+$('min').value);
+  const e=citeEdges?all:prune(all,+$('knn').value);
   const deg={};e.forEach(x=>{deg[x.data.source]=(deg[x.data.source]||0)+1;deg[x.data.target]=(deg[x.data.target]||0)+1});
   cy?.destroy();
-  const gs=groups(papers,communities(papers,e)),color={};
+  const gs=groups(papers,communities(papers,all)),color={};
   gs.forEach((g,i)=>g.ids.forEach(id=>color[id]=COLORS[i]));
   // etiquetas principales: los tres más conectados de cada tema (todos en mapas pequeños)
   const main=new Set(papers.length<=25?papers.map(p=>p.id):gs.flatMap(g=>[...g.ids].sort((a,b)=>(deg[b]||0)-(deg[a]||0)).slice(0,3)));
