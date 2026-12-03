@@ -76,6 +76,11 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 #status{position:absolute;z-index:2;font-size:13px;left:30px;top:30px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);max-width:calc(100% - 60px)}
 #info{position:absolute;z-index:4;left:30px;bottom:82px;width:min(360px,calc(100% - 60px));max-height:55%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
 #info:empty{display:none}
+#info a.ref{display:block;margin:0 0 8px;font-size:12.5px;line-height:1.35}
+#info h4{margin:10px 0 6px;font-size:13px}
+#tip{position:absolute;z-index:6;pointer-events:none;max-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;box-shadow:0 8px 30px rgba(20,26,36,.15)}
+#tip[hidden]{display:none}
+#tip b{display:block;margin-bottom:3px}
 #info b{display:block;font-size:15px;margin-bottom:6px;padding-right:28px}
 #info div{color:var(--mute);margin-bottom:6px}
 #info a{color:var(--link);font-weight:500}
@@ -221,6 +226,7 @@ body.wide #bar{display:none}
 <details id="key" open hidden><summary>Temas</summary><label id="seedrow" hidden title="Cambiar el color del artículo principal"><span id="seedicon"></span>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
+<div id="tip" role="tooltip" hidden></div>
 <button id="listbtn" type="button" hidden>Lista</button>
 <section id="list" hidden aria-label="Lista de artículos">
 <header><input id="filter" type="search" placeholder="Filtrar la lista" aria-label="Filtrar la lista"><button id="all" type="button">Marcar visibles</button><button id="ris" type="button">Exportar RIS</button><button id="closelist" type="button">Cerrar</button></header>
@@ -255,7 +261,7 @@ function edges(list,min){
   for(let i=0;i<list.length;i++){
     const set=new Set(list[i].terms);
     for(let j=i+1;j<list.length;j++){
-      const shared=list[j].terms.filter(t=>set.has(t)&&df[t]<=list.length*0.6);
+      const shared=list[j].terms.filter(t=>set.has(t)&&df[t]<=list.length*0.6).sort((a,b)=>df[a]-df[b]);
       if(shared.length>=min) out.push({data:{id:list[i].id+'-'+list[j].id,source:list[i].id,target:list[j].id,
         w:shared.reduce((s,t)=>s+Math.log(list.length/df[t]),0),shared:shared.join('; ')}});
     }
@@ -442,6 +448,54 @@ function show(title,lines,url){
   if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Abrir artículo';box.append(a)}
 }
 
+// detalle de un enlace: globo al pasar el mouse y lista completa al hacer clic
+const pairName=e=>e.source().data('label')+' ↔ '+e.target().data('label');
+function showTip(ev){
+  const e=ev.target,tip=$('tip'),head=document.createElement('b'),body=document.createElement('div');
+  head.textContent=pairName(e);
+  body.textContent=(citeEdges?'':'Comparten: ')+e.data('shared')+(citeEdges&&e.data('refs')?.length+e.data('cites')?.length?' (clic para ver cuáles)':'');
+  tip.replaceChildren(head,body);tip.hidden=false;
+  const at=ev.renderedPosition,box=$('net');
+  tip.style.left=Math.max(8,Math.min(box.offsetLeft+at.x+14,box.offsetLeft+box.clientWidth-tip.offsetWidth-8))+'px';
+  tip.style.top=Math.max(8,Math.min(box.offsetTop+at.y+14,box.offsetTop+box.clientHeight-tip.offsetHeight-8))+'px';
+}
+const hideTip=()=>{$('tip').hidden=true};
+const brief=new Map(); // títulos ya consultados
+async function titlesOf(ids){
+  const need=ids.filter(x=>!brief.has(x)),pmids=need.filter(x=>/^\d+$/.test(x)),dois=need.filter(x=>!/^\d+$/.test(x)&&!x.includes(','));
+  const put=(key,author,year,title,url)=>brief.set(key,{text:[author,year].filter(Boolean).join(' ')+' · '+title,url});
+  if(pmids.length)(await efetch(pmids)).forEach(p=>put(p.id,p.author,p.year,p.title,link(p)));
+  if(dois.length){
+    const json=await getJSON('https://api.crossref.org/works?rows=40&select=DOI,title,author,issued&filter='+dois.map(d=>'doi:'+encodeURIComponent(d)).join(','),job);
+    (json?.message.items||[]).forEach(w=>put(w.DOI.toLowerCase(),w.author?.[0]?.family,w.issued?.['date-parts']?.[0]?.[0],w.title?.[0]||w.DOI,'https://doi.org/'+encodeURI(w.DOI)));
+  }
+}
+async function showEdge(e){
+  hideTip();
+  const d=e.data(),papersOf=[e.source().id(),e.target().id()].map(id=>papers.find(p=>p.id===id));
+  show(citeEdges?'Similitud por citas':'Términos compartidos',[...papersOf.map(p=>p.author+' '+p.year+': '+p.title),d.shared]);
+  const groups=[['Referencias en común',d.refs,d.coupled],['Artículos que citan a ambos',d.cites,d.cocited]].filter(g=>citeEdges&&g[1]?.length);
+  if(!groups.length)return;
+  const box=$('info'),mark=box.firstChild,wait=document.createElement('div');
+  wait.textContent='Buscando títulos…';box.append(wait);
+  const open=()=>mark.isConnected; // el panel sigue mostrando este enlace
+  try{
+    for(const g of groups){
+      await titlesOf(g[1]);
+      if(!open())return;
+      const h=document.createElement('h4');h.textContent=g[0]+' ('+g[2]+')';box.append(h);
+      g[1].forEach(id=>{
+        const found=brief.get(id),a=document.createElement('a');a.className='ref';a.target='_blank';a.rel='noopener';
+        a.textContent=found?.text||id;
+        a.href=found?.url||(/^\d+$/.test(id)?'https://pubmed.ncbi.nlm.nih.gov/'+id+'/':'https://doi.org/'+encodeURI(id));
+        box.append(a);
+      });
+      if(g[2]>g[1].length){const more=document.createElement('div');more.textContent='Se muestran '+g[1].length+' de '+g[2]+'.';box.append(more)}
+    }
+    wait.remove();
+  }catch{if(open())wait.textContent='No se pudieron consultar los títulos.'}
+}
+
 // separa las esferas a partir de la disposición original y evita que se solapen
 function arrange(){
   if(!cy)return;
@@ -536,7 +590,11 @@ function draw(){
   cy.on('tap','node[^ring]',ev=>{const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
       link(p))});
-  cy.on('tap','edge',ev=>show(citeEdges?'Similitud por citas':'Términos compartidos',[ev.target.data('shared')]));
+  cy.on('tap','edge',ev=>showEdge(ev.target));
+  hideTip();
+  cy.on('mouseover mousemove','edge',showTip);
+  cy.on('mouseout','edge',hideTip);
+  cy.on('pan zoom grab',hideTip);
   // en el mapa de citas, resalta el camino más corto hasta la semilla
   cy.on('tap','node[^ring]',ev=>{
     cy.elements().removeClass('faded');
@@ -671,6 +729,7 @@ async function icite(ids,id){
   return out;
 }
 const common=(a,b)=>{if(a.size>b.size)[a,b]=[b,a];let n=0;a.forEach(x=>{if(b.has(x))n++});return n};
+const both=(a,b)=>[...a].filter(x=>b.has(x)).slice(0,20);
 // acoplamiento bibliográfico y co-citación, cada uno como coseno
 function similarity(a,b){
   const coupled=common(a.refs,b.refs),cocited=common(a.cited,b.cited);
@@ -705,13 +764,15 @@ function showCitations(list,data,name,query){
   list.forEach(a=>list.filter(b=>b!==a).map(b=>({b,...similarity(data.get(a.id),data.get(b.id))}))
     .filter(x=>x.sim>0).sort((x,y)=>y.sim-x.sim).slice(0,4).forEach(x=>{
       const [u,v]=[a.id,x.b.id].sort();
-      pairs.set(u+'-'+v,{id:u+'-'+v,source:u,target:v,sim:x.sim,coupled:x.coupled,cocited:x.cocited});
+      pairs.set(u+'-'+v,{id:u+'-'+v,source:u,target:v,sim:x.sim,coupled:x.coupled,cocited:x.cocited,
+        refs:both(data.get(a.id).refs,data.get(x.b.id).refs),cites:both(data.get(a.id).cited,data.get(x.b.id).cited)});
     }));
   const max=Math.max(...[...pairs.values()].map(p=>p.sim));
   label=name;
   $('q').value=query;
   seed=list[0].id;
   citeEdges=[...pairs.values()].map(p=>({id:p.id,source:p.source,target:p.target,sim:p.sim,w:10*p.sim/max,
+    coupled:p.coupled,cocited:p.cocited,refs:p.refs,cites:p.cites,
     shared:p.coupled+' referencias en común · citados juntos por '+p.cocited+' artículos'}));
   ready(list);
   show(list[0].title,['Artículo semilla · '+list[0].journal+' ('+list[0].year+')','Toca otro artículo para ver su camino hasta la semilla.'],link(list[0]));
@@ -954,7 +1015,8 @@ function restore(map){
   label=text(map.label);seed=map.seed==null?null:text(map.seed);
   const known=new Set(list.map(p=>p.id));
   citeEdges=Array.isArray(map.citeEdges)?map.citeEdges.filter(x=>known.has(x?.source)&&known.has(x?.target)&&Number.isFinite(x.w))
-    .map(x=>({id:x.source+'-'+x.target,source:x.source,target:x.target,w:x.w,sim:+x.sim||0,shared:text(x.shared)})):null;
+    .map(x=>({id:x.source+'-'+x.target,source:x.source,target:x.target,w:x.w,sim:+x.sim||0,shared:text(x.shared),
+      coupled:+x.coupled||0,cocited:+x.cocited||0,refs:texts(x.refs).slice(0,20),cites:texts(x.cites).slice(0,20)})):null;
   $('q').value='';
   seedColor=/^#[0-9a-f]{6}$/i.test(map.seedColor)?map.seedColor:'';
   loose=new Set(texts(map.loose));
