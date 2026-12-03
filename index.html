@@ -127,6 +127,8 @@ body.wide{grid-template-columns:1fr}
 <label>Opacidad de enlaces<input id="salpha" type="range" min="0" max="1" step="0.05" value="0.45"></label>
 <label class="check"><input id="outline" type="checkbox"> Borde oscuro en los nodos</label>
 <label>Resolución del PNG<select id="res"><option value="2">Normal</option><option value="4" selected>Alta</option><option value="8">Máxima</option></select></label>
+<label class="check"><input id="branch" type="checkbox" checked> Arrastrar mueve el tema completo</label>
+<label class="check"><input id="rings" type="checkbox"> Anillos de 50, 100 y 200 artículos</label>
 <label>Nombres de los temas</label><div id="names"></div>
 </details>
 <div class="export"><button id="png" type="button">PNG</button><button id="pdf" type="button">PDF</button><button id="pptx" type="button">PPTX</button><button id="csv" type="button">CSV</button></div>
@@ -248,6 +250,8 @@ function netStyle(){
     {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:num('salpha'),'curve-style':'haystack'}},
     {selector:'node:selected',style:{'border-width':4,'border-color':css('--ink'),'min-zoomed-font-size':0}},
     {selector:'.seed',style:{shape:'star',width:48*scale,height:48*scale,'border-width':3,'border-color':css('--ink'),'min-zoomed-font-size':0,'font-size':12*num('stext')}},
+    {selector:'.ring',style:{shape:'ellipse',width:'data(d)',height:'data(d)','background-opacity':0,'border-width':3,'border-style':'dashed','border-dash-pattern':[16,12],'border-color':css('--mute'),
+      label:'data(label)','font-size':18,color:css('--mute'),'text-valign':'top','text-margin-y':-3,'min-zoomed-font-size':0,events:'no','z-compound-depth':'bottom'}},
     {selector:'.faded',style:{opacity:0.08}}];
 }
 function setTheme(t){
@@ -281,8 +285,8 @@ function legend(gs){
       [...box.children].forEach((c,j)=>c.setAttribute('aria-pressed',j===active));
       cy.elements().removeClass('faded');
       if(active<0)return;
-      const keep=cy.nodes().filter(n=>g.ids.includes(n.id()));
-      cy.elements().difference(keep.union(keep.edgesWith(keep))).addClass('faded');
+      const keep=dots().filter(n=>g.ids.includes(n.id()));
+      cy.elements().difference(keep.union(keep.edgesWith(keep))).not('.ring').addClass('faded');
     };
     box.append(b);
   });
@@ -299,7 +303,9 @@ function show(title,lines,url){
 // separa las esferas a partir de la disposición original y evita que se solapen
 function arrange(){
   if(!cy)return;
-  const nodes=cy.nodes().toArray(),f=num('spread'),pad=$('labels').value==='none'?4:8+8*num('stext');
+  cy.remove('node[?ring]');
+  if($('rings').checked)return ringLayout();
+  const nodes=dots().toArray(),f=num('spread'),pad=$('labels').value==='none'?4:8+8*num('stext');
   const p=nodes.map(n=>({x:n.scratch('base').x*f,y:n.scratch('base').y*f,r:sizeOf(n)/2}));
   for(let it=0;it<80;it++){
     let moved=false;
@@ -315,6 +321,54 @@ function arrange(){
   }
   cy.batch(()=>nodes.forEach((n,i)=>n.position({x:p[i].x,y:p[i].y})));
 }
+const dots=()=>cy.nodes('[^ring]');
+// el orden de papers es el de relevancia: los primeros van al centro
+function ringLayout(){
+  const rank=new Map(papers.map((p,i)=>[p.id,i])),topic=new Map();
+  topics.forEach((g,i)=>g.ids.forEach(id=>topic.set(id,i)));
+  const nodes=dots().toArray();
+  const gap=($('labels').value==='none'?4:8+8*num('stext'))*num('spread');
+  const slot=Math.max(...nodes.map(sizeOf))+gap;
+  const limits=[50,100,200].filter(l=>l<papers.length);
+  limits.push(papers.length);
+  let from=0,edge=0;
+  cy.batch(()=>limits.forEach(limit=>{
+    const band=nodes.filter(n=>rank.get(n.id())>=from&&rank.get(n.id())<limit)
+      .sort((a,b)=>(topic.get(a.id())??99)-(topic.get(b.id())??99));
+    const first=Math.max(edge+slot*0.8,slot*0.8),radii=[];
+    let room=0;
+    while(room<band.length){const r=first+radii.length*slot;radii.push(r);room+=Math.floor(2*Math.PI*r/slot)}
+    // huecos repartidos según el perímetro y recorridos por ángulo, para que cada tema forme un sector
+    let done=0,sum=0;
+    const spots=radii.flatMap((r,j)=>{
+      sum+=Math.floor(2*Math.PI*r/slot);
+      const count=Math.round(band.length*sum/room)-done;done+=count;
+      return Array.from({length:count},(_,i)=>({r,a:(i+0.5)/count}));
+    }).sort((x,y)=>x.a-y.a);
+    band.forEach((n,i)=>{
+      const {r,a}=spots[i],angle=2*Math.PI*a-Math.PI/2;
+      n.position({x:r*Math.cos(angle),y:r*Math.sin(angle)});
+    });
+    edge=(radii.at(-1)??first)+slot*0.7;
+    cy.add({data:{id:'ring'+limit,ring:true,d:2*edge,label:String(limit)},position:{x:0,y:0},classes:'ring',selectable:false,grabbable:false});
+    from=limit;
+  }));
+}
+// arrastrar un nodo arrastra los demás de su tema
+function dragTopics(){
+  let drag=null;
+  cy.on('grab','node',ev=>{
+    const id=ev.target.id(),g=$('branch').checked&&topics.find(t=>t.ids.includes(id));
+    drag=g?{id,last:{...ev.target.position()},others:dots().filter(n=>n.id()!==id&&g.ids.includes(n.id()))}:null;
+  });
+  cy.on('drag','node',ev=>{
+    if(drag?.id!==ev.target.id())return;
+    const p=ev.target.position();
+    drag.others.shift({x:p.x-drag.last.x,y:p.y-drag.last.y});
+    drag.last={...p};
+  });
+  cy.on('free','node',()=>drag=null);
+}
 function draw(){
   const e=edges(papers,+$('min').value);
   const deg={};e.forEach(x=>{deg[x.data.source]=(deg[x.data.source]||0)+1;deg[x.data.target]=(deg[x.data.target]||0)+1});
@@ -328,10 +382,12 @@ function draw(){
     layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   if(seed)cy.getElementById(seed).addClass('seed');
   cy.nodes().forEach(n=>n.scratch('base',{...n.position()}));
+  topics=gs;
   arrange();
   legend(gs);
+  dragTopics();
   cy.on('zoom',syncZoom);fitView();syncZoom();
-  cy.on('tap','node',ev=>{const p=papers.find(x=>x.id===ev.target.id());
+  cy.on('tap','node[^ring]',ev=>{const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
       link(p))});
   cy.on('tap','edge',ev=>show('Términos compartidos',[ev.target.data('shared')]));
@@ -599,6 +655,7 @@ setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'ligh
 
 ['snode','stext','sedge','salpha','outline','labels','sizeby'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
 ['spread','snode','stext','labels','sizeby'].forEach(id=>$(id).addEventListener('change',()=>{arrange();fitView()}));
+$('rings').onchange=()=>{arrange();fitView()};
 $('spread').addEventListener('input',()=>{arrange();fitView()});
 $('wide').onclick=()=>{
   document.body.classList.toggle('wide');
@@ -607,7 +664,7 @@ $('wide').onclick=()=>{
 $('palette').onchange=()=>{
   COLORS=PALETTES[$('palette').value];
   if(!cy)return;
-  cy.nodes().forEach(n=>n.data('color',OTHER));
+  dots().forEach(n=>n.data('color',OTHER));
   topics.forEach((g,i)=>g.ids.forEach(id=>cy.getElementById(id).data('color',COLORS[i])));
   cy.elements().removeClass('faded');
   legend(topics);
@@ -627,6 +684,13 @@ function buildPdf(){
   const area={x:10,y:20,w:key?205:277,h:180};
   const k=Math.min(area.w/box.w,area.h/box.h);
   const pt=p=>({x:area.x+(area.w-box.w*k)/2+(p.x-box.x1)*k,y:area.y+(area.h-box.h*k)/2+(p.y-box.y1)*k});
+  cy.nodes('.ring').forEach(n=>{
+    const c=pt(n.position()),r=n.data('d')/2*k;
+    doc.setDrawColor(css('--mute'));doc.setLineWidth(0.25);doc.setLineDashPattern([2,1.5],0);
+    doc.circle(c.x,c.y,r,'S');doc.setLineDashPattern([],0);
+    doc.setTextColor(css('--mute'));doc.setFontSize(8);doc.text(n.data('label'),c.x,c.y-r-1,{align:'center'});
+  });
+  doc.setTextColor(css('--ink'));
   doc.setDrawColor(css('--edge'));
   doc.setGState(new doc.GState({'stroke-opacity':num('salpha')}));
   cy.edges().forEach(e=>{
@@ -635,7 +699,7 @@ function buildPdf(){
     doc.line(a.x,a.y,b.x,b.y);
   });
   doc.setGState(new doc.GState({'stroke-opacity':1}));
-  cy.nodes().forEach(n=>{
+  dots().forEach(n=>{
     const c=pt(n.position()),isSeed=n.hasClass('seed');
     const r=sizeOf(n)*k/2;
     doc.setFillColor(n.data('color'));
@@ -681,12 +745,17 @@ function buildPptx(){
   const area={x:0.3,y:0.8,w:key?9.4:12.7,h:6.4};
   const k=Math.min(area.w/box.w,area.h/box.h);
   const pt=p=>({x:area.x+(area.w-box.w*k)/2+(p.x-box.x1)*k,y:area.y+(area.h-box.h*k)/2+(p.y-box.y1)*k});
+  cy.nodes('.ring').forEach(n=>{
+    const c=pt(n.position()),d=n.data('d')*k,mute=css('--mute').slice(1);
+    slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:css('--canvas').slice(1),transparency:100},line:{color:mute,width:0.75,dashType:'dash'}});
+    slide.addText(n.data('label'),{x:c.x-0.4,y:c.y-d/2-0.18,w:0.8,h:0.18,fontSize:8,align:'center',margin:0,color:mute});
+  });
   cy.edges().forEach(e=>{
     const a=pt(e.source().position()),b=pt(e.target().position());
     slide.addShape('line',{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y),
       flipV:(b.x-a.x)*(b.y-a.y)<0,line:{color:css('--edge').slice(1),width:0.5*num('sedge'),transparency:Math.round((1-num('salpha'))*100)}});
   });
-  cy.nodes().forEach(n=>{
+  dots().forEach(n=>{
     const c=pt(n.position()),d=Math.max(sizeOf(n)*k,0.08);
     slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:n.data('color').slice(1)},line:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
     if(labelOf(n))slide.addText(labelOf(n),{x:c.x-0.6,y:c.y+d/2,w:1.2,h:0.15,fontSize:6*num('stext'),align:'center',margin:0,color:ink});
