@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gallium</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.31.0/dist/cytoscape.min.js"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
 <style>
@@ -48,6 +48,12 @@ main{flex:1;min-height:0;position:relative;min-width:0;background-color:var(--bg
 #topicpop .drawerhead{gap:8px;font-size:13px}
 #topicpop label{margin-top:8px;font-size:13px}
 #topicpop select{margin-top:4px}
+#topicpop input[type=range]{width:100%;margin-top:4px}
+#topicpop h4{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+#topicpop .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px;color:var(--mute)}
+#topicpop .row label{margin:0}
+#topicpop input[type=color]{width:40px;height:24px;padding:0}
+#topicpop #tcolorreset{width:100%;margin-top:10px;font-size:13px}
 #seedcolor{margin-left:auto;width:28px;height:20px;padding:0;border:1px solid var(--line);border-radius:4px;background:none}
 #drawer{position:absolute;z-index:6;top:16px;bottom:16px;right:16px;width:290px;overflow-y:auto;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.16)}
 #drawer[hidden]{display:none}
@@ -207,16 +213,6 @@ body.wide #bar{display:none}
 <label class="check"><input id="outline" type="checkbox"> Borde oscuro en los nodos</label>
 <label>Nombres de los temas</label><div id="names"></div>
 </details>
-<details class="group"><summary>Cada tema: anillo y esferas</summary>
-<div id="topicslot"><div id="topicctl">
-<label>Aplicar a<select id="tsel"></select></label>
-<label>Anillo<select id="tring"><option value="none">Sin anillo</option><option value="dashed">Discontinuo</option><option value="dotted">Punteado</option><option value="solid">Continuo</option><option value="fill">Relleno suave</option></select></label>
-<label class="check"><input id="ttitle" type="checkbox" checked> Mostrar título</label>
-<label>Color del anillo y sus esferas<input id="tcolor" type="color"></label>
-<button id="tcolorreset" type="button">Volver al color de la paleta</button>
-<label>Forma de las esferas<select id="tshape"><option value="ellipse">Círculo</option><option value="rectangle">Cuadrado</option><option value="diamond">Rombo</option><option value="triangle">Triángulo</option><option value="hexagon">Hexágono</option><option value="star">Estrella</option></select></label>
-</div></div>
-</details>
 <details class="group"><summary>Esferas y enlaces</summary>
 <label>Tamaño de las esferas<select id="sizeby"><option value="links">Según número de enlaces</option><option value="same">Todas iguales</option></select></label>
 <label>Escala de las esferas<input id="snode" type="range" min="0.2" max="3" step="0.1" value="1"></label>
@@ -251,7 +247,20 @@ body.wide #bar{display:none}
 <details id="key" open hidden><summary>Temas</summary><label id="seedrow" for="seedcolor" hidden title="Toca el símbolo para cambiar el icono; la muestra, para el color"><button id="seedicon" type="button" aria-label="Cambiar el icono del artículo principal" aria-expanded="false"></button>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><div id="seedpick" hidden role="group" aria-label="Icono del artículo principal"></div><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
-<div id="topicpop" hidden role="dialog" aria-label="Opciones del tema"><div class="drawerhead"><b></b><button id="topicclose" type="button" aria-label="Cerrar">×</button></div></div>
+<div id="topicpop" hidden role="dialog" aria-label="Opciones del tema"><div class="drawerhead"><b></b><button id="topicclose" type="button" aria-label="Cerrar">×</button></div>
+<label>Aplicar a<select id="tsel"></select></label>
+<label class="check"><input id="ttitle" type="checkbox" checked> Mostrar título</label>
+<h4>Anillo</h4>
+<div class="row"><label class="check"><input id="tring" type="checkbox"> Mostrar anillo</label><input id="tringcolor" type="color" aria-label="Color del anillo" title="Color del anillo"></div>
+<label>Punteado: de continuo a puntos<input id="tdash" type="range" min="0" max="100" step="5"></label>
+<h4>Fondo translúcido</h4>
+<div class="row"><span>Color del fondo</span><input id="tbgcolor" type="color" aria-label="Color del fondo"></div>
+<label>Opacidad (0 = sin fondo)<input id="tbg" type="range" min="0" max="60" step="2"></label>
+<h4>Esferas</h4>
+<div class="row"><span>Color de las esferas</span><input id="tcolor" type="color" aria-label="Color de las esferas"></div>
+<label>Forma<select id="tshape"><option value="ellipse">Círculo</option><option value="rectangle">Cuadrado</option><option value="diamond">Rombo</option><option value="triangle">Triángulo</option><option value="hexagon">Hexágono</option><option value="star">Estrella</option></select></label>
+<button id="tcolorreset" type="button">Volver a los colores de la paleta</button>
+</div>
 <button id="listbtn" type="button" hidden>Lista</button>
 <section id="list" hidden aria-label="Lista de artículos">
 <header><input id="filter" type="search" placeholder="Filtrar la lista" aria-label="Filtrar la lista"><button id="all" type="button">Marcar visibles</button><button id="ris" type="button">Exportar RIS</button><button id="closelist" type="button">Cerrar</button></header>
@@ -330,14 +339,13 @@ function placeTitles(){
   topicSets().forEach(({key,name,members})=>{
     const free=members.filter(n=>!loose.has(n.id()));
     if(!free.length)return;
-    const box=free.boundingBox({includeLabels:false}),x=(box.x1+box.x2)/2,y=(box.y1+box.y2)/2,line=ringOf(key);
-    let top=box.y1-6;
-    if(line!=='none'){
-      const r=Math.max(...free.map(n=>Math.hypot(n.position('x')-x,n.position('y')-y)+n.width()/2))+14;
-      cy.add({data:{id:'halo-'+key,ring:true,d:2*r,color:topicColor(key),line},position:{x,y},classes:'halo',selectable:false,grabbable:false,pannable:true});
-      top=y-r-6;
-    }
-    if(titleOf(key))addTitle('topic-'+key,line==='none'?name:name+'\n'+free.length+' artículos',x,top);
+    const box=free.boundingBox({includeLabels:false}),x=(box.x1+box.x2)/2,y=(box.y1+box.y2)/2;
+    const ring=ringOf(key),bg=bgOf(key),seen=ring||bg>0;
+    const r=Math.max(...free.map(n=>Math.hypot(n.position('x')-x,n.position('y')-y)+n.width()/2))+14;
+    cy.add({data:{id:'halo-'+key,ring:true,d:2*r,on:ring?1:0,color:ringColorOf(key),dash:dashOf(key),bg:bg/100,bgColor:bgColorOf(key)},
+      position:{x,y},classes:'halo',selectable:false,grabbable:false,pannable:true});
+    const top=seen?y-r-6:box.y1-6;
+    if(titleOf(key))addTitle('topic-'+key,seen?name+'\n'+free.length+' artículos':name,x,top);
   });
 }
 
@@ -387,9 +395,16 @@ const PALETTES={
 let COLORS=PALETTES.pastel;
 // ajustes propios de cada tema (índice, o 'rest' para los artículos sin tema)
 let topicStyle={};
-const topicColor=i=>topicStyle[i]?.color||(i==='rest'?OTHER:COLORS[i]);
-const ringOf=i=>topicStyle[i]?.ring??($('halo').checked?'dashed':'none');
+const baseColor=i=>i==='rest'?OTHER:COLORS[i];
+const topicColor=i=>topicStyle[i]?.color||baseColor(i);
+const ringColorOf=i=>topicStyle[i]?.ringColor||baseColor(i);
+const bgColorOf=i=>topicStyle[i]?.bgColor||baseColor(i);
+const ringOf=i=>topicStyle[i]?.ring??$('halo').checked;
+const dashOf=i=>topicStyle[i]?.dash??40;
+const bgOf=i=>topicStyle[i]?.bg??0;
 const titleOf=i=>topicStyle[i]?.title??true;
+// 0 = continuo; al subir, trazos cada vez más cortos hasta puntos
+const dashPattern=v=>[30-0.28*v,3+0.1*v];
 function topicSets(){
   const grouped=new Set(topics.flatMap(g=>g.ids));
   const sets=topics.map((g,i)=>({key:String(i),name:g.name,members:dots().filter(n=>g.ids.includes(n.id()))}));
@@ -412,21 +427,15 @@ function topicPanel(){
   sel.replaceChildren(new Option('Todos los temas','all'),...sets.map(x=>new Option(x.name,x.key)));
   sel.value=[...sel.options].some(o=>o.value===was)?was:'all';
   const key=sel.value==='all'?sets[0]?.key??'0':sel.value;
-  $('tring').value=ringOf(key);$('ttitle').checked=titleOf(key);
-  $('tcolor').value=topicColor(key)||OTHER;$('tshape').value=topicStyle[key]?.shape||'ellipse';
-  $('tring').disabled=$('ttitle').disabled=!!citeEdges;
+  $('tring').checked=ringOf(key);$('ttitle').checked=titleOf(key);$('tdash').value=dashOf(key);$('tbg').value=bgOf(key);
+  $('tcolor').value=topicColor(key)||OTHER;$('tringcolor').value=ringColorOf(key)||OTHER;$('tbgcolor').value=bgColorOf(key)||OTHER;
+  $('tshape').value=topicStyle[key]?.shape||'ellipse';
   $('topicpop').querySelector('b').textContent=sel.selectedOptions[0].text;
 }
 // las mismas opciones, junto al anillo que se toca
 function openTopicPop(key,at){
   const box=$('topicpop'),area=box.parentElement,net=$('net');
   closeEdge();
-  // con el panel Estilo abierto, se elige ahí mismo
-  if(!$('drawer').hidden){
-    const group=$('topicslot').closest('details');
-    group.open=true;$('tsel').value=key;topicPanel();group.scrollIntoView({block:'nearest'});return;
-  }
-  box.append($('topicctl'));
   topicPanel();$('tsel').value=key;topicPanel();
   box.hidden=false;
   const x=net.offsetLeft+at.x,right=x+24+box.offsetWidth<net.offsetLeft+net.clientWidth;
@@ -434,11 +443,7 @@ function openTopicPop(key,at){
   box.style.maxHeight=(area.clientHeight-16)+'px';
   box.style.top=Math.max(8,Math.min(net.offsetTop+at.y-40,area.clientHeight-box.offsetHeight-8))+'px';
 }
-function closeTopicPop(){
-  if($('topicpop').hidden)return;
-  $('topicpop').hidden=true;
-  $('topicslot').append($('topicctl'));
-}
+function closeTopicPop(){$('topicpop').hidden=true}
 function setTopics(prop,value){
   if(!cy)return;
   const sel=$('tsel').value,keys=sel==='all'?topicSets().map(x=>x.key):[sel];
@@ -446,8 +451,6 @@ function setTopics(prop,value){
     const own=topicStyle[k]=topicStyle[k]||{};
     if(value===undefined)delete own[prop];else own[prop]=value;
   });
-  // anillos y títulos necesitan los temas separados
-  if((prop==='ring'||prop==='title')&&!citeEdges&&!separate()){$('bytopic').checked=true;$('rings').checked=false;return draw()}
   paintTopics();legend(topics);placeTitles();
 }
 let mode='terms',citeEdges=null;
@@ -460,7 +463,7 @@ const num=id=>+$(id).value;
 // en "solo los principales" el resto aparece al acercar el zoom o al pasar el mouse
 const labelOf=n=>({author:n.data('label'),year:n.data('year'),none:'',
   main:n.data('main')||n.hasClass('seed')||n.hasClass('hl')||n.hasClass('zoomed')?n.data('label'):''})[$('labels').value];
-const colorOf=n=>n.hasClass('seed')&&seedColor?seedColor:n.data('color');
+const colorOf=n=>n.hasClass('seed')&&seedColor?seedColor:n.data('color')||OTHER;
 const sizeOf=n=>(n.hasClass('seed')?48:$('sizeby').value==='same'?20:n.data('size'))*num('snode');
 function netStyle(){
   const scale=num('snode');
@@ -479,11 +482,9 @@ function netStyle(){
       label:'data(label)','font-size':18,color:css('--mute'),'text-valign':'top','text-margin-y':-3,'min-zoomed-font-size':0,events:'no','z-compound-depth':'bottom'}},
     {selector:'.topic',style:{width:1,height:1,'background-opacity':0,'border-width':0,label:'data(label)','font-size':22,'font-weight':700,color:css('--ink'),
       'text-wrap':'wrap','text-max-width':260,'text-valign':'top','text-margin-y':0,'min-zoomed-font-size':0,'text-events':'yes'}},
-    {selector:'.halo',style:{shape:'ellipse',width:'data(d)',height:'data(d)','background-opacity':0,'border-width':5,'border-style':'dashed','border-dash-pattern':[20,13],
+    {selector:'.halo',style:{shape:'ellipse',width:'data(d)',height:'data(d)','background-color':'data(bgColor)','background-opacity':'data(bg)',
+      'border-width':n=>n.data('on')?5:0,'border-style':n=>n.data('dash')?'dashed':'solid','border-dash-pattern':n=>dashPattern(n.data('dash')),
       'border-color':'data(color)',label:'','z-compound-depth':'bottom'}},
-    {selector:'.halo[line="dotted"]',style:{'border-dash-pattern':[5,11]}},
-    {selector:'.halo[line="solid"]',style:{'border-style':'solid'}},
-    {selector:'.halo[line="fill"]',style:{'border-style':'solid','border-width':2,'background-color':'data(color)','background-opacity':0.14}},
     {selector:'.faded',style:{opacity:0.08}}];
 }
 function setTheme(t){
@@ -1236,7 +1237,12 @@ function restore(map){
   Object.entries(map.topicStyle||{}).forEach(([k,v])=>{
     if(!/^(\d|rest)$/.test(k))return;
     const own=topicStyle[k]={};
-    if(['none','dashed','dotted','solid','fill'].includes(v?.ring))own.ring=v.ring;
+    const hex=x=>/^#[0-9a-f]{6}$/i.test(x),old={none:{ring:false},dashed:{ring:true,dash:40},dotted:{ring:true,dash:100},solid:{ring:true,dash:0},fill:{ring:true,dash:0,bg:14}}[v?.ring];
+    if(old){Object.assign(own,old);if(hex(v.color))own.ringColor=own.bgColor=v.color}
+    if(typeof v?.ring==='boolean')own.ring=v.ring;
+    if(Number.isFinite(v?.dash))own.dash=Math.min(100,Math.max(0,v.dash));
+    if(Number.isFinite(v?.bg))own.bg=Math.min(60,Math.max(0,v.bg));
+    ['ringColor','bgColor'].forEach(x=>{if(hex(v?.[x]))own[x]=v[x]});
     if(typeof v?.title==='boolean')own.title=v.title;
     if(/^#[0-9a-f]{6}$/i.test(v?.color))own.color=v.color;
     if(['ellipse','rectangle','diamond','triangle','hexagon','star'].includes(v?.shape))own.shape=v.shape;
@@ -1348,10 +1354,15 @@ setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'ligh
 $('rings').onchange=()=>{if($('rings').checked)$('halo').checked=false;arrange();fitView()};
 $('tsel').onchange=topicPanel;
 $('topicclose').onclick=closeTopicPop;
-$('tring').onchange=()=>setTopics('ring',$('tring').value);
+$('tring').onchange=()=>setTopics('ring',$('tring').checked);
 $('ttitle').onchange=()=>setTopics('title',$('ttitle').checked);
-$('tcolor').addEventListener('input',()=>setTopics('color',$('tcolor').value));
-$('tcolorreset').onclick=()=>setTopics('color');
+// mover el punteado o elegir su color muestra el anillo
+$('tdash').oninput=()=>{const v=+$('tdash').value;setTopics('ring',true);setTopics('dash',v)};
+$('tringcolor').oninput=()=>{const v=$('tringcolor').value;setTopics('ring',true);setTopics('ringColor',v)};
+$('tbg').oninput=()=>setTopics('bg',+$('tbg').value);
+$('tbgcolor').oninput=()=>{const v=$('tbgcolor').value;if(!+$('tbg').value)setTopics('bg',14);setTopics('bgColor',v)};
+$('tcolor').oninput=()=>setTopics('color',$('tcolor').value);
+$('tcolorreset').onclick=()=>['color','ringColor','bgColor'].forEach(x=>setTopics(x));
 $('tshape').onchange=()=>setTopics('shape',$('tshape').value);
 $('halo').onchange=()=>{Object.values(topicStyle).forEach(own=>delete own.ring);topicPanel();if($('halo').checked){$('rings').checked=false;$('bytopic').checked=true}if(papers.length)draw()};
 ['knn','bytopic'].forEach(id=>$(id).addEventListener('change',()=>{if(papers.length)draw()}));
@@ -1383,7 +1394,7 @@ $('wide').onclick=()=>{
 $('palette').onchange=()=>{
   COLORS=PALETTES[$('palette').value];
   if(!cy)return;
-  Object.values(topicStyle).forEach(own=>delete own.color);
+  Object.values(topicStyle).forEach(own=>{delete own.color;delete own.ringColor;delete own.bgColor});
   cy.elements().removeClass('faded');
   paintTopics();legend(topics);placeTitles();
 };
@@ -1424,11 +1435,11 @@ function buildPdf(){
     doc.setTextColor(css('--mute'));doc.setFontSize(8);doc.text(n.data('label'),c.x,c.y-r-1,{align:'center'});
   });
   cy.nodes('.halo').forEach(n=>{
-    const c=pt(n.position());
-    const line=n.data('line'),r=n.data('d')/2*k;
-    if(line==='fill'){doc.setFillColor(n.data('color'));doc.setGState(new doc.GState({opacity:0.14}));doc.circle(c.x,c.y,r,'F');doc.setGState(new doc.GState({opacity:1}))}
-    doc.setDrawColor(n.data('color'));doc.setLineWidth(line==='fill'?0.3:0.5);
-    doc.setLineDashPattern({dashed:[2,1.4],dotted:[0.5,1]}[line]||[],0);
+    const c=pt(n.position()),r=n.data('d')/2*k,bg=n.data('bg'),dash=n.data('dash');
+    if(bg){doc.setFillColor(n.data('bgColor'));doc.setGState(new doc.GState({opacity:bg}));doc.circle(c.x,c.y,r,'F');doc.setGState(new doc.GState({opacity:1}))}
+    if(!n.data('on'))return;
+    doc.setDrawColor(n.data('color'));doc.setLineWidth(0.5);
+    doc.setLineDashPattern(dash?dashPattern(dash).map(v=>v*0.09):[],0);
     doc.circle(c.x,c.y,r,'S');doc.setLineDashPattern([],0);
   });
   doc.setTextColor(css('--ink'));
@@ -1502,9 +1513,11 @@ function buildPptx(){
     slide.addText(n.data('label'),{x:c.x-0.4,y:c.y-d/2-0.18,w:0.8,h:0.18,fontSize:8,align:'center',margin:0,color:mute});
   });
   cy.nodes('.halo').forEach(n=>{
-    const c=pt(n.position()),d=n.data('d')*k,line=n.data('line'),own=n.data('color').slice(1);
-    slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:line==='fill'?{color:own,transparency:86}:{color:css('--canvas').slice(1),transparency:100},
-      line:{color:own,width:1.25,dashType:{dashed:'dash',dotted:'sysDot'}[line]||'solid'}});
+    const c=pt(n.position()),d=n.data('d')*k,bg=n.data('bg'),on=n.data('on'),dash=n.data('dash');
+    if(!on&&!bg)return;
+    slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,
+      fill:bg?{color:n.data('bgColor').slice(1),transparency:Math.round(100-bg*100)}:{color:css('--canvas').slice(1),transparency:100},
+      line:on?{color:n.data('color').slice(1),width:1.25,dashType:!dash?'solid':dash<35?'lgDash':dash<70?'dash':'sysDot'}:{type:'none'}});
   });
   cy.nodes('.topic').forEach(n=>{
     const c=pt(n.position());
