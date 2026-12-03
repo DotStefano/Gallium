@@ -209,6 +209,7 @@ body.wide #bar{display:none}
 <details class="group"><summary>Disposición</summary>
 <label>Separación entre esferas<input id="spread" type="range" min="1" max="3" step="0.1" value="1.2"></label>
 <label class="check"><input id="bytopic" type="checkbox" checked> Separar por temas</label>
+<label class="check"><input id="halo" type="checkbox"> Anillo por tema</label>
 <label class="check"><input id="branch" type="checkbox" checked> Arrastrar mueve el tema completo</label>
 <label class="check"><input id="rings" type="checkbox"> Anillos de 50, 100 y 200 artículos</label>
 </details>
@@ -291,7 +292,7 @@ function clusters(gs,ids,deg){
   discs.forEach(d=>{
     for(let t=0;;t+=0.08){
       const x=6*t*Math.cos(t)*1.4,y=6*t*Math.sin(t);
-      if(placed.every(o=>Math.hypot(o.x-x,o.y-y)>=o.r+d.r+55)){placed.push({x,y,r:d.r});
+      if(placed.every(o=>Math.hypot(o.x-x,o.y-y)>=o.r+d.r+($('halo').checked?110:55))){placed.push({x,y,r:d.r});
         d.ids.forEach((id,i)=>{const a=i*2.39996,q=34*Math.sqrt(i+0.3);out.set(id,{x:x+q*Math.cos(a),y:y+q*Math.sin(a)})});
         break}
     }
@@ -300,19 +301,23 @@ function clusters(gs,ids,deg){
 }
 const separate=()=>!citeEdges&&$('bytopic').checked&&!$('rings').checked;
 // nombre de cada tema sobre su grupo
-const addTitle=(id,name,box)=>cy.add({data:{id,ring:true,label:name},position:{x:(box.x1+box.x2)/2,y:box.y1-6},classes:'topic',selectable:false,grabbable:false});
+const addTitle=(id,name,x,y)=>cy.add({data:{id,ring:true,label:name},position:{x,y},classes:'topic',selectable:false,grabbable:false});
 function placeTitles(){
   if(!cy)return;
-  cy.remove('.topic');
+  cy.remove('.topic,.halo');
   if(!separate())return;
-  topics.forEach((g,i)=>{
-    const members=dots().filter(n=>g.ids.includes(n.id())&&!loose.has(n.id()));
+  const halo=$('halo').checked,grouped=new Set(topics.flatMap(g=>g.ids));
+  const sets=topics.map((g,i)=>({id:'topic'+i,name:g.name,color:COLORS[i],members:dots().filter(n=>g.ids.includes(n.id())&&!loose.has(n.id()))}));
+  const rest=dots().filter(n=>!grouped.has(n.id())&&!loose.has(n.id()));
+  if(topics.length&&rest.length>=3)sets.push({id:'rest',name:'sin tema',color:OTHER,members:rest});
+  sets.forEach(({id,name,color,members})=>{
     if(!members.length)return;
-    const box=members.boundingBox({includeLabels:false});
-    addTitle('topic'+i,g.name,box);
+    const box=members.boundingBox({includeLabels:false}),x=(box.x1+box.x2)/2,y=(box.y1+box.y2)/2;
+    if(!halo)return addTitle(id,name,x,box.y1-6);
+    const r=Math.max(...members.map(n=>Math.hypot(n.position('x')-x,n.position('y')-y)+n.width()/2))+14;
+    cy.add({data:{id:'halo-'+id,ring:true,d:2*r,color},position:{x,y},classes:'halo',selectable:false,grabbable:false});
+    addTitle(id,name+'\n'+members.length+' artículos',x,y-r-6);
   });
-  const grouped=new Set(topics.flatMap(g=>g.ids)),rest=dots().filter(n=>!grouped.has(n.id())&&!loose.has(n.id()));
-  if(topics.length&&rest.length>=3)addTitle('rest','sin tema',rest.boundingBox({includeLabels:false}));
 }
 
 // Grupos por modularidad (primera fase de Louvain)
@@ -387,6 +392,8 @@ function netStyle(){
       label:'data(label)','font-size':18,color:css('--mute'),'text-valign':'top','text-margin-y':-3,'min-zoomed-font-size':0,events:'no','z-compound-depth':'bottom'}},
     {selector:'.topic',style:{width:1,height:1,'background-opacity':0,'border-width':0,label:'data(label)','font-size':22,'font-weight':700,color:css('--ink'),
       'text-wrap':'wrap','text-max-width':260,'text-valign':'top','text-margin-y':0,'min-zoomed-font-size':0,events:'no'}},
+    {selector:'.halo',style:{shape:'ellipse',width:'data(d)',height:'data(d)','background-opacity':0,'border-width':5,'border-style':'dashed','border-dash-pattern':[20,13],
+      'border-color':'data(color)',label:'',events:'no','z-compound-depth':'bottom'}},
     {selector:'.faded',style:{opacity:0.08}}];
 }
 function setTheme(t){
@@ -487,7 +494,7 @@ function legend(gs){
       cy.elements().removeClass('faded');
       if(active<0)return;
       const keep=dots().filter(n=>g.ids.includes(n.id()));
-      cy.elements().difference(keep.union(keep.edgesWith(keep))).not('.ring,.topic').addClass('faded');
+      cy.elements().difference(keep.union(keep.edgesWith(keep))).not('.ring,.topic,.halo').addClass('faded');
     };
     box.append(b);
   });
@@ -684,6 +691,8 @@ function draw(){
   cy.on('mouseover','node[^ring]',ev=>ev.target.addClass('hl'));
   cy.on('mouseout','node[^ring]',ev=>ev.target.removeClass('hl'));
   cy.on('free','node[^ring]',placeTitles);
+  let pending=false;
+  cy.on('drag','node[^ring]',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;placeTitles()})});
   cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
       link(p))});
@@ -1079,7 +1088,7 @@ async function openFile(file){
   else $('status').textContent='Formato no admitido: usa un PDF, un RIS o un mapa guardado.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['source','min','knn','bytopic','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
@@ -1219,7 +1228,8 @@ setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'ligh
 
 ['snode','stext','sedge','salpha','outline','labels','sizeby','seedshape'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
 ['spread','snode','stext','labels','sizeby'].forEach(id=>$(id).addEventListener('change',()=>{arrange();fitView()}));
-$('rings').onchange=()=>{arrange();fitView()};
+$('rings').onchange=()=>{if($('rings').checked)$('halo').checked=false;arrange();fitView()};
+$('halo').onchange=()=>{if($('halo').checked){$('rings').checked=false;$('bytopic').checked=true}if(papers.length)draw()};
 ['knn','bytopic'].forEach(id=>$(id).addEventListener('change',()=>{if(papers.length)draw()}));
 $('spread').addEventListener('input',()=>{arrange();fitView()});
 function drawer(open){
@@ -1289,11 +1299,16 @@ function buildPdf(){
     doc.circle(c.x,c.y,r,'S');doc.setLineDashPattern([],0);
     doc.setTextColor(css('--mute'));doc.setFontSize(8);doc.text(n.data('label'),c.x,c.y-r-1,{align:'center'});
   });
+  cy.nodes('.halo').forEach(n=>{
+    const c=pt(n.position());
+    doc.setDrawColor(n.data('color'));doc.setLineWidth(0.5);doc.setLineDashPattern([2,1.4],0);
+    doc.circle(c.x,c.y,n.data('d')/2*k,'S');doc.setLineDashPattern([],0);
+  });
   doc.setTextColor(css('--ink'));
   cy.nodes('.topic').forEach(n=>{
     const c=pt(n.position()),size=Math.max(7,22*k*2.835);
     doc.setFontSize(size);doc.setFont(undefined,'bold');
-    const lines=doc.splitTextToSize(plain(n.data('label')),Math.max(40,260*k));
+    const lines=String(n.data('label')).split('\n').flatMap(t=>doc.splitTextToSize(plain(t),Math.max(40,260*k)));
     doc.text(lines,c.x,c.y-(lines.length-1)*size*0.4,{align:'center'});
     doc.setFont(undefined,'normal');
   });
@@ -1358,6 +1373,10 @@ function buildPptx(){
     const c=pt(n.position()),d=n.data('d')*k,mute=css('--mute').slice(1);
     slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:css('--canvas').slice(1),transparency:100},line:{color:mute,width:0.75,dashType:'dash'}});
     slide.addText(n.data('label'),{x:c.x-0.4,y:c.y-d/2-0.18,w:0.8,h:0.18,fontSize:8,align:'center',margin:0,color:mute});
+  });
+  cy.nodes('.halo').forEach(n=>{
+    const c=pt(n.position()),d=n.data('d')*k;
+    slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:css('--canvas').slice(1),transparency:100},line:{color:n.data('color').slice(1),width:1.25,dashType:'dash'}});
   });
   cy.nodes('.topic').forEach(n=>{
     const c=pt(n.position());
