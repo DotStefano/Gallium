@@ -552,7 +552,7 @@ async function s2(ids,fields,id){
   const batch=async part=>{
     for(let attempt=1;id===job;attempt++){
       let r=null;
-      try{r=await fetch('https://api.semanticscholar.org/graph/v1/paper/batch?fields='+fields,{method:'POST',body:JSON.stringify({ids:part})})}catch{}
+      try{r=await fetch('https://api.semanticscholar.org/graph/v1/paper/batch?fields='+fields,{method:'POST',body:JSON.stringify({ids:part}),signal:AbortSignal.timeout(45000)})}catch{}
       if(r?.ok){out.push(...await r.json());return}
       // respuesta demasiado grande: se parte el lote
       if(r?.status===400&&part.length>1){const half=Math.ceil(part.length/2);await batch(part.slice(0,half));await wait(1100);await batch(part.slice(half));return}
@@ -563,11 +563,15 @@ async function s2(ids,fields,id){
     }
   };
   for(let i=0;i<ids.length&&id===job;i+=50){
+    if(ids.length>50)$('status').textContent='Semantic Scholar: lote '+(i/50+1)+' de '+Math.ceil(ids.length/50)+'…';
     if(i)await wait(1100);
     await batch(ids.slice(i,i+50));
   }
   return out;
 }
+// sin términos MeSH ni palabras clave, los temas se nombran con palabras del título
+const STOP=new Set('with from that this using based toward towards their into between through study analysis approach new via for and the are can how its our over under about'.split(' '));
+const titleWords=t=>[...new Set(t.toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter(w=>w.length>2&&!STOP.has(w)))];
 const S2LINK=/(?:semanticscholar\.org\/paper\/(?:[^\s?#]*\/)?|^)([0-9a-f]{40})(?:[?#/]|$)/i;
 async function fromSemantic(input){
   const id=start('Consultando Semantic Scholar…');
@@ -611,7 +615,8 @@ async function fromSemantic(input){
       const pmid=String(p.externalIds?.PubMed||''),found=pubmed.find(x=>x.id===pmid);
       const names=(p.authors||[]).map(a=>a.name);
       const paper=found||{id:pmid||p.paperId,pmid,doi:p.externalIds?.DOI||'',title:p.title||'(sin título)',journal:p.venue||'',year:String(p.year||''),
-        abstract:p.abstract||'',authors:names,author:names[0]?.split(' ').at(-1)||'',terms:[]};
+        abstract:p.abstract||'',authors:names,author:names[0]?.split(' ').at(-1)||'',terms:titleWords(p.title||'')};
+      if(!paper.terms.length)paper.terms=titleWords(paper.title);
       if(byKey.has(paper.id))return;
       byKey.set(paper.id,data.get(p.paperId));
       list.push(paper);
