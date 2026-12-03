@@ -12,11 +12,11 @@
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;display:grid;grid-template-columns:320px 1fr}
 aside{background:var(--panel);border-right:1px solid var(--line);padding:22px 20px;overflow-y:auto;min-height:0}
-main{position:relative;min-width:0;min-height:0}
-#net{position:absolute;inset:16px;overflow:hidden;border:1px solid #d5dae3;border-radius:16px;box-shadow:0 4px 20px rgba(20,26,36,.06);
-  background-color:#fff;
-  background-image:linear-gradient(#e9ecf2 1px,transparent 1px),linear-gradient(90deg,#e9ecf2 1px,transparent 1px);
-  background-size:32px 32px}
+main{position:relative;min-width:0;min-height:0;background-color:#f6f7f9;
+  background-image:linear-gradient(#dfe3ea 1px,transparent 1px),linear-gradient(90deg,#dfe3ea 1px,transparent 1px);background-size:28px 28px}
+#net{position:absolute;inset:32px;overflow:hidden;background:#fff;border:1px solid #d5dae3;border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
+#zoom{position:absolute;z-index:2;left:46px;bottom:46px;display:flex;flex-direction:column;gap:4px}
+#zoom button{width:38px;height:38px;padding:0;font-size:18px;box-shadow:0 2px 8px rgba(20,26,36,.08)}
 h1{font:600 26px "Space Grotesk",Inter,sans-serif;margin:0;letter-spacing:-.02em}
 .sub{color:var(--mute);margin:2px 0 20px}
 h2{font-size:12px;font-weight:600;color:var(--mute);margin:24px 0 8px}
@@ -36,8 +36,8 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 #legend span{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px}
 #legend em{margin-left:auto;font-style:normal;color:var(--mute)}
 .export{display:flex;gap:8px;margin-top:24px}
-#status{position:absolute;z-index:2;left:30px;top:30px;margin:0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);max-width:calc(100% - 60px)}
-#info{position:absolute;z-index:2;right:30px;bottom:30px;width:min(380px,calc(100% - 60px));max-height:60%;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
+#status{position:absolute;z-index:2;left:46px;top:46px;margin:0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);max-width:calc(100% - 92px)}
+#info{position:absolute;z-index:2;right:46px;bottom:46px;width:min(380px,calc(100% - 130px));max-height:60%;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
 #info:empty{display:none}
 #info b{display:block;font-size:15px;margin-bottom:6px;padding-right:28px}
 #info div{color:var(--mute);margin-bottom:6px}
@@ -49,6 +49,7 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
   main{height:65dvh;flex:none}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 </head>
 <body>
 <aside>
@@ -68,10 +69,11 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 <label class="check"><input id="iso" type="checkbox"> Mostrar artículos sin enlaces</label>
 <h2>Temas</h2>
 <div id="legend"></div>
-<div class="export"><button id="png" type="button">Descargar PNG</button><button id="csv" type="button">CSV</button></div>
+<div class="export"><button id="png" type="button">PNG</button><button id="pptx" type="button">PPTX</button><button id="csv" type="button">CSV</button></div>
 </aside>
 <main>
 <div id="net"></div>
+<div id="zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zout" type="button" aria-label="Alejar">−</button><button id="zfit" type="button" aria-label="Ajustar a la ventana">⤢</button></div>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
 </main>
@@ -180,7 +182,7 @@ function draw(){
   const gs=groups(papers,communities(papers,e)),color={};
   gs.forEach((g,i)=>g.ids.forEach(id=>color[id]=COLORS[i]));
   const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]);
-  cy=cytoscape({container:$('net'),
+  cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,
     elements:[...shown.map(p=>({data:{id:p.id,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||'#b6bdca',size:12+Math.sqrt(deg[p.id]||0)*4}})),...e],
     style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(color)','border-width':2,'border-color':'#fff',
         label:'data(label)','font-size':9,'font-family':'Inter, sans-serif',color:'#3a4354','text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':11}},
@@ -188,15 +190,6 @@ function draw(){
       {selector:'node:selected',style:{'border-width':4,'border-color':'#141a24','min-zoomed-font-size':0}},
       {selector:'.faded',style:{opacity:0.08}}],
     layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
-  const grid=()=>{
-    let step=32*cy.zoom();
-    while(step<20)step*=2;
-    while(step>64)step/=2;
-    const pan=cy.pan();
-    $('net').style.backgroundSize=step+'px '+step+'px';
-    $('net').style.backgroundPosition=pan.x+'px '+pan.y+'px';
-  };
-  cy.on('viewport',grid);grid();
   legend(gs);
   cy.on('tap','node',ev=>{const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
@@ -234,6 +227,47 @@ $('min').addEventListener('input',()=>{$('minv').textContent=$('min').value;if(p
 
 function save(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
 $('iso').onchange=()=>{if(papers.length)draw()};
+function zoomBy(f){
+  if(cy)cy.zoom({level:cy.zoom()*f,renderedPosition:{x:cy.width()/2,y:cy.height()/2}});
+}
+$('zin').onclick=()=>zoomBy(1.3);
+$('zout').onclick=()=>zoomBy(1/1.3);
+$('zfit').onclick=()=>cy?.fit(undefined,60);
+
+// PPTX con formas nativas, editables en PowerPoint
+function buildPptx(){
+  const pptx=new PptxGenJS();
+  pptx.layout='LAYOUT_WIDE';
+  const slide=pptx.addSlide();
+  slide.addText('Gallium · '+$('q').value,{x:0.3,y:0.15,w:12.7,h:0.5,fontSize:20,bold:true,color:'141A24'});
+  const box=cy.elements().boundingBox();
+  const area={x:0.3,y:0.8,w:9.4,h:6.4};
+  const k=Math.min(area.w/box.w,area.h/box.h);
+  const pt=p=>({x:area.x+(area.w-box.w*k)/2+(p.x-box.x1)*k,y:area.y+(area.h-box.h*k)/2+(p.y-box.y1)*k});
+  cy.edges().forEach(e=>{
+    const a=pt(e.source().position()),b=pt(e.target().position());
+    slide.addShape('line',{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y),
+      flipV:(b.x-a.x)*(b.y-a.y)<0,line:{color:'C3C9D4',width:0.5,transparency:40}});
+  });
+  cy.nodes().forEach(n=>{
+    const c=pt(n.position()),d=Math.max(n.data('size')*k,0.08);
+    slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:n.data('color').slice(1)},line:{color:'FFFFFF',width:0.75}});
+    slide.addText(n.data('label'),{x:c.x-0.6,y:c.y+d/2,w:1.2,h:0.15,fontSize:6,align:'center',margin:0,color:'3A4354'});
+  });
+  [...$('legend').children].forEach((b,i)=>{
+    const y=0.9+i*0.7,color=COLORS[i].slice(1);
+    slide.addShape('ellipse',{x:9.95,y:y+0.08,w:0.14,h:0.14,fill:{color}});
+    slide.addText(b.children[1]?b.textContent.replace(/\d+$/,''):b.textContent,{x:10.15,y,w:2.9,h:0.65,fontSize:10,valign:'top',margin:0,color:'141A24'});
+  });
+  return pptx;
+}
+$('pptx').onclick=async()=>{
+  if(!cy)return;
+  try{
+    if(typeof PptxGenJS==='undefined')throw new Error('no se cargó la librería');
+    await buildPptx().writeFile({fileName:'gallium.pptx'});
+  }catch(err){$('status').textContent='No se pudo crear el PPTX: '+err.message}
+};
 $('png').onclick=()=>{if(cy)save(cy.png({full:true,scale:2,bg:'#fff'}),'red.png')};
 $('csv').onclick=()=>{
   if(!papers.length)return;
