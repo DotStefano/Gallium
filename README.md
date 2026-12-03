@@ -8,7 +8,7 @@ https://dotstefano.github.io/Gallium/
 - Busca por palabras clave, o pega un DOI o PMID para usarlo como semilla (PubMed "similar articles").
 - Opcional: marca "Incluir preprints" para sumar hasta 25 preprints recientes de Europe PMC (borde punteado).
 - Arrastra al lienzo un PDF (se lee su DOI en tu navegador) o un archivo RIS.
-- Pasa el mouse por un enlace para ver qué une a los dos artículos; en el mapa por citas, al hacer clic se listan las referencias y los artículos citantes en común (hasta 20 de cada uno).
+- Haz clic en un enlace para ver qué une a los dos artículos: términos compartidos y citas en común (hasta 20 referencias y 20 artículos citantes; en el mapa por temas se consultan en iCite).
 - Abre la lista para leer abstracts y exportar la selección en RIS.
 - Ajusta colores, esferas y disposición en "Estilo del gráfico".
 - Guarda el mapa (artículos, estilo, nombres y posiciones) en un archivo y reábrelo después.

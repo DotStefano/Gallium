@@ -78,9 +78,10 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 #info:empty{display:none}
 #info a.ref{display:block;margin:0 0 8px;font-size:12.5px;line-height:1.35}
 #info h4{margin:10px 0 6px;font-size:13px}
-#tip{position:absolute;z-index:6;pointer-events:none;max-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;box-shadow:0 8px 30px rgba(20,26,36,.15)}
-#tip[hidden]{display:none}
-#tip b{display:block;margin-bottom:3px}
+#info details{border-top:1px solid var(--line);padding:8px 0}
+#info summary{cursor:pointer;font-weight:600;font-size:13px}
+#info details>div{margin:8px 0 0;color:var(--ink)}
+#info ul{margin:8px 0 0;padding-left:18px;font-size:12.5px}
 #info b{display:block;font-size:15px;margin-bottom:6px;padding-right:28px}
 #info div{color:var(--mute);margin-bottom:6px}
 #info a{color:var(--link);font-weight:500}
@@ -229,7 +230,6 @@ body.wide #bar{display:none}
 <details id="key" open hidden><summary>Temas</summary><label id="seedrow" hidden title="Cambiar el color del artículo principal"><span id="seedicon"></span>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
-<div id="tip" role="tooltip" hidden></div>
 <button id="listbtn" type="button" hidden>Lista</button>
 <section id="list" hidden aria-label="Lista de artículos">
 <header><input id="filter" type="search" placeholder="Filtrar la lista" aria-label="Filtrar la lista"><button id="all" type="button">Marcar visibles</button><button id="ris" type="button">Exportar RIS</button><button id="closelist" type="button">Cerrar</button></header>
@@ -378,6 +378,7 @@ function netStyle(){
       label:labelOf,'font-size':9*num('stext'),'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':4}},
     {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:num('salpha'),'curve-style':'haystack'}},
     {selector:'edge[?cross]',style:{opacity:num('salpha')*0.35}},
+    {selector:'edge.hov, edge.sel',style:{'line-color':css('--ink'),opacity:1,width:e=>(2.5+Math.min(e.data('w'),20)*0.13)*num('sedge'),'z-index':30}},
     {selector:'node[?main]',style:{'font-size':13*num('stext'),'font-weight':600,'z-index':20,'text-background-color':css('--canvas'),'text-background-opacity':0.8,'text-background-padding':1}},
     {selector:'node[?pre]',style:{'border-width':2.5,'border-style':'dashed','border-color':css('--ink')}},
     {selector:'node:selected',style:{'border-width':4,'border-color':css('--ink'),'min-zoomed-font-size':0}},
@@ -493,25 +494,15 @@ function legend(gs){
 }
 
 function show(title,lines,url){
-  const box=$('info');box.replaceChildren();
+  const box=$('info');box.replaceChildren();placeInfo();
   const h=document.createElement('b');h.textContent=title;box.append(h);
-  const x=document.createElement('button');x.type='button';x.className='close';x.textContent='✕';x.setAttribute('aria-label','Cerrar');x.onclick=()=>box.replaceChildren();box.append(x);
+  const x=document.createElement('button');x.type='button';x.className='close';x.textContent='✕';x.setAttribute('aria-label','Cerrar');x.onclick=()=>{box.replaceChildren();cy?.edges().removeClass('sel')};box.append(x);
   lines.forEach(l=>{const d=document.createElement('div');d.textContent=l;box.append(d)});
   if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Abrir artículo';box.append(a)}
 }
 
-// detalle de un enlace: globo al pasar el mouse y lista completa al hacer clic
+// enlaces: al pasar el mouse solo se resalta; al hacer clic sale una viñeta con términos y citas
 const pairName=e=>e.source().data('label')+' ↔ '+e.target().data('label');
-function showTip(ev){
-  const e=ev.target,tip=$('tip'),head=document.createElement('b'),body=document.createElement('div');
-  head.textContent=pairName(e);
-  body.textContent=(citeEdges?'':'Comparten: ')+e.data('shared')+(citeEdges&&e.data('refs')?.length+e.data('cites')?.length?' (clic para ver cuáles)':'');
-  tip.replaceChildren(head,body);tip.hidden=false;
-  const at=ev.renderedPosition,box=$('net');
-  tip.style.left=Math.max(8,Math.min(box.offsetLeft+at.x+14,box.offsetLeft+box.clientWidth-tip.offsetWidth-8))+'px';
-  tip.style.top=Math.max(8,Math.min(box.offsetTop+at.y+14,box.offsetTop+box.clientHeight-tip.offsetHeight-8))+'px';
-}
-const hideTip=()=>{$('tip').hidden=true};
 const brief=new Map(); // títulos ya consultados
 async function titlesOf(ids){
   const need=ids.filter(x=>!brief.has(x)),pmids=need.filter(x=>/^\d+$/.test(x)),dois=need.filter(x=>!/^\d+$/.test(x)&&!x.includes(','));
@@ -522,30 +513,68 @@ async function titlesOf(ids){
     (json?.message.items||[]).forEach(w=>put(w.DOI.toLowerCase(),w.author?.[0]?.family,w.issued?.['date-parts']?.[0]?.[0],w.title?.[0]||w.DOI,'https://doi.org/'+encodeURI(w.DOI)));
   }
 }
-async function showEdge(e){
-  hideTip();
-  const d=e.data(),papersOf=[e.source().id(),e.target().id()].map(id=>papers.find(p=>p.id===id));
-  show(citeEdges?'Similitud por citas':'Términos compartidos',[...papersOf.map(p=>p.author+' '+p.year+': '+p.title),d.shared]);
-  const groups=[['Referencias en común',d.refs,d.coupled],['Artículos que citan a ambos',d.cites,d.cocited]].filter(g=>citeEdges&&g[1]?.length);
-  if(!groups.length)return;
-  const box=$('info'),mark=box.firstChild,wait=document.createElement('div');
-  wait.textContent='Buscando títulos…';box.append(wait);
-  const open=()=>mark.isConnected; // el panel sigue mostrando este enlace
+function paperLinks(box,title,ids,total){
+  const h=document.createElement('h4');h.textContent=title+' ('+total+')';box.append(h);
+  ids.forEach(id=>{
+    const found=brief.get(id),a=document.createElement('a');a.className='ref';a.target='_blank';a.rel='noopener';
+    a.textContent=found?.text||id;
+    a.href=found?.url||(/^\d+$/.test(id)?'https://pubmed.ncbi.nlm.nih.gov/'+id+'/':'https://doi.org/'+encodeURI(id));
+    box.append(a);
+  });
+  if(total>ids.length){const more=document.createElement('div');more.textContent='Se muestran '+ids.length+' de '+total+'.';box.append(more)}
+}
+// citas en común: las del mapa por citas o, en el mapa por temas, consultadas en iCite al abrir
+async function loadCitations(d,pair,box){
+  const alive=()=>box.isConnected;
+  box.textContent='Consultando…';
   try{
-    for(const g of groups){
-      await titlesOf(g[1]);
-      if(!open())return;
-      const h=document.createElement('h4');h.textContent=g[0]+' ('+g[2]+')';box.append(h);
-      g[1].forEach(id=>{
-        const found=brief.get(id),a=document.createElement('a');a.className='ref';a.target='_blank';a.rel='noopener';
-        a.textContent=found?.text||id;
-        a.href=found?.url||(/^\d+$/.test(id)?'https://pubmed.ncbi.nlm.nih.gov/'+id+'/':'https://doi.org/'+encodeURI(id));
-        box.append(a);
-      });
-      if(g[2]>g[1].length){const more=document.createElement('div');more.textContent='Se muestran '+g[1].length+' de '+g[2]+'.';box.append(more)}
+    let refs=d.refs,cites=d.cites,coupled=d.coupled,cocited=d.cocited;
+    if(!citeEdges){
+      if(!pair.every(p=>p.pmid)){box.textContent='Sin datos: uno de los dos artículos no tiene PMID.';return}
+      const data=await icite(pair.map(p=>p.pmid),job),[a,b]=pair.map(p=>data.get(p.pmid));
+      if(!a||!b){box.textContent='iCite no tiene datos de uno de los dos artículos.';return}
+      refs=both(a.refs,b.refs);cites=both(a.cited,b.cited);coupled=common(a.refs,b.refs);cocited=common(a.cited,b.cited);
     }
-    wait.remove();
-  }catch{if(open())wait.textContent='No se pudieron consultar los títulos.'}
+    await titlesOf([...refs||[],...cites||[]].slice(0,40));
+    if(!alive())return;
+    box.replaceChildren();
+    paperLinks(box,'Referencias en común',refs||[],coupled||0);
+    paperLinks(box,'Artículos que citan a ambos',cites||[],cocited||0);
+  }catch{if(alive())box.textContent='No se pudieron consultar las citas.'}
+}
+function closeEdge(){
+  cy?.edges().removeClass('sel');
+  if($('info').classList.contains('bubble')){$('info').replaceChildren();placeInfo()}
+}
+// la viñeta junto al enlace; sin posición, el panel vuelve a su esquina
+function placeInfo(at){
+  const box=$('info'),area=box.parentElement;
+  box.classList.toggle('bubble',!!at);
+  box.style.left=box.style.top=box.style.bottom=box.style.maxHeight='';
+  if(!at||innerWidth<=760)return;
+  const net=$('net'),top=Math.max(8,Math.min(net.offsetTop+at.y+14,area.clientHeight-340));
+  box.style.left=Math.max(8,Math.min(net.offsetLeft+at.x+14,net.offsetLeft+net.clientWidth-box.offsetWidth-8))+'px';
+  box.style.top=top+'px';box.style.bottom='auto';box.style.maxHeight=(area.clientHeight-top-12)+'px';
+}
+function showEdge(e,at){
+  const d=e.data(),pair=[e.source().id(),e.target().id()].map(id=>papers.find(p=>p.id===id));
+  cy.edges().removeClass('sel');e.addClass('sel');
+  show(pairName(e),pair.map(p=>p.author+' '+p.year+': '+p.title));
+  const box=$('info'),other=new Set(pair[1].terms);
+  const terms=citeEdges?pair[0].terms.filter(t=>other.has(t)):d.shared.split('; ');
+  const section=name=>{
+    const el=document.createElement('details'),sum=document.createElement('summary'),body=document.createElement('div');
+    sum.textContent=name;el.append(sum,body);box.append(el);return [el,body];
+  };
+  const [,list]=section('Términos compartidos ('+terms.length+')');
+  if(terms.length){
+    const ul=document.createElement('ul');
+    terms.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.append(li)});
+    list.append(ul);
+  }else list.textContent='No comparten términos.';
+  const [menu,cites]=section('Citas en común'+(citeEdges?' ('+d.coupled+' ref. · '+d.cocited+' citantes)':''));
+  menu.addEventListener('toggle',()=>{if(menu.open&&!cites.hasChildNodes())loadCitations(d,pair,cites)});
+  placeInfo(at);
 }
 
 // separa las esferas a partir de la disposición original y evita que se solapen
@@ -653,14 +682,12 @@ function draw(){
   cy.on('mouseover','node[^ring]',ev=>ev.target.addClass('hl'));
   cy.on('mouseout','node[^ring]',ev=>ev.target.removeClass('hl'));
   cy.on('free','node[^ring]',placeTitles);
-  cy.on('tap','node[^ring]',ev=>{const p=papers.find(x=>x.id===ev.target.id());
+  cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
       link(p))});
-  cy.on('tap','edge',ev=>showEdge(ev.target));
-  hideTip();
-  cy.on('mouseover mousemove','edge',showTip);
-  cy.on('mouseout','edge',hideTip);
-  cy.on('pan zoom grab',hideTip);
+  cy.on('tap','edge',ev=>showEdge(ev.target,ev.renderedPosition));
+  cy.on('mouseover','edge',ev=>{ev.target.addClass('hov');$('net').style.cursor='pointer'});
+  cy.on('mouseout','edge',ev=>{ev.target.removeClass('hov');$('net').style.cursor=''});
   // en el mapa de citas, resalta el camino más corto hasta la semilla
   cy.on('tap','node[^ring]',ev=>{
     cy.elements().removeClass('faded');
@@ -668,7 +695,7 @@ function draw(){
     const found=cy.elements().not('.ring').aStar({root:ev.target,goal:cy.getElementById(seed),weight:x=>1/x.data('w'),directed:false});
     if(found.found)cy.elements().not(found.path).not('.ring').addClass('faded');
   });
-  cy.on('tap',ev=>{if(ev.target===cy)cy.elements().removeClass('faded')});
+  cy.on('tap',ev=>{if(ev.target===cy){cy.elements().removeClass('faded');closeEdge()}});
   const hidden=papers.length-shown.length;
   $('status').textContent=papers.length+' artículos, '+e.length+(citeEdges?' conexiones por citas':' enlaces')+(hidden?', '+hidden+' sin enlaces ocultos':'')+'.';
 }
