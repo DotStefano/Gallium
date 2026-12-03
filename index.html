@@ -553,7 +553,9 @@ function placeInfo(at){
   box.style.left=box.style.top=box.style.bottom=box.style.maxHeight='';
   if(!at||innerWidth<=760)return;
   const net=$('net'),top=Math.max(8,Math.min(net.offsetTop+at.y+14,area.clientHeight-340));
-  box.style.left=Math.max(8,Math.min(net.offsetLeft+at.x+14,net.offsetLeft+net.clientWidth-box.offsetWidth-8))+'px';
+  // a un lado del clic, para no tapar el enlace
+  const x=net.offsetLeft+at.x,right=x+70+box.offsetWidth<net.offsetLeft+net.clientWidth;
+  box.style.left=Math.max(8,right?x+70:x-70-box.offsetWidth)+'px';
   box.style.top=top+'px';box.style.bottom='auto';box.style.maxHeight=(area.clientHeight-top-12)+'px';
 }
 function showEdge(e,at){
