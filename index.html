@@ -120,6 +120,7 @@ body.wide{grid-template-columns:1fr}
 </select></label>
 <label>Separación entre esferas<input id="spread" type="range" min="1" max="3" step="0.1" value="1.2"></label>
 <label>Tamaño de las esferas<select id="sizeby"><option value="links">Según número de enlaces</option><option value="same">Todas iguales</option></select></label>
+<label>Forma del artículo semilla<select id="seedshape"><option value="star">Estrella</option><option value="ellipse">Círculo</option><option value="rectangle">Cuadrado</option><option value="diamond">Rombo</option><option value="triangle">Triángulo</option><option value="hexagon">Hexágono</option></select></label>
 <label>Etiquetas<select id="labels"><option value="author">Autor y año</option><option value="year">Solo año</option><option value="none">Ninguna</option></select></label>
 <label>Escala de las esferas<input id="snode" type="range" min="0.2" max="3" step="0.1" value="1"></label>
 <label>Tamaño de texto<input id="stext" type="range" min="0.6" max="2.5" step="0.1" value="1"></label>
@@ -249,7 +250,7 @@ function netStyle(){
       label:labelOf,'font-size':9*num('stext'),'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':4}},
     {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:num('salpha'),'curve-style':'haystack'}},
     {selector:'node:selected',style:{'border-width':4,'border-color':css('--ink'),'min-zoomed-font-size':0}},
-    {selector:'.seed',style:{shape:'star',width:48*scale,height:48*scale,'border-width':3,'border-color':css('--ink'),'min-zoomed-font-size':0,'font-size':12*num('stext')}},
+    {selector:'.seed',style:{shape:$('seedshape').value,width:48*scale,height:48*scale,'border-width':3,'border-color':css('--ink'),'min-zoomed-font-size':0,'font-size':12*num('stext')}},
     {selector:'.ring',style:{shape:'ellipse',width:'data(d)',height:'data(d)','background-opacity':0,'border-width':3,'border-style':'dashed','border-dash-pattern':[16,12],'border-color':css('--mute'),
       label:'data(label)','font-size':18,color:css('--mute'),'text-valign':'top','text-margin-y':-3,'min-zoomed-font-size':0,events:'no','z-compound-depth':'bottom'}},
     {selector:'.faded',style:{opacity:0.08}}];
@@ -653,7 +654,7 @@ let saved=null;
 try{saved=localStorage.getItem('gallium-theme')}catch{}
 setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 
-['snode','stext','sedge','salpha','outline','labels','sizeby'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
+['snode','stext','sedge','salpha','outline','labels','sizeby','seedshape'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
 ['spread','snode','stext','labels','sizeby'].forEach(id=>$(id).addEventListener('change',()=>{arrange();fitView()}));
 $('rings').onchange=()=>{arrange();fitView()};
 $('spread').addEventListener('input',()=>{arrange();fitView()});
@@ -705,7 +706,15 @@ function buildPdf(){
     doc.setFillColor(n.data('color'));
     doc.setDrawColor(css(isSeed||$('outline').checked?'--ink':'--canvas'));
     doc.setLineWidth(isSeed?0.6:0.2);
-    doc.circle(c.x,c.y,r,'FD');
+    const shape=isSeed?$('seedshape').value:'ellipse';
+    if(shape==='ellipse')doc.circle(c.x,c.y,r,'FD');
+    else{
+      const turn=(count,radius,start)=>Array.from({length:count},(_,i)=>{
+        const a=start+2*Math.PI*i/count,d=radius(i);return [c.x+d*Math.cos(a),c.y+d*Math.sin(a)]});
+      const v={star:()=>turn(10,i=>i%2?r*0.45:r*1.1,-Math.PI/2),rectangle:()=>turn(4,()=>r*Math.SQRT2,-Math.PI*3/4),
+        diamond:()=>turn(4,()=>r,-Math.PI/2),triangle:()=>[[c.x,c.y-r],[c.x+r,c.y+r],[c.x-r,c.y+r]],hexagon:()=>turn(6,()=>r,0)}[shape]();
+      doc.lines(v.slice(1).map((p,i)=>[p[0]-v[i][0],p[1]-v[i][1]]),v[0][0],v[0][1],[1,1],'FD',true);
+    }
     const text=labelOf(n);
     if(text){
       const size=Math.max(3.5,9*num('stext')*k*2.835);
@@ -757,7 +766,8 @@ function buildPptx(){
   });
   dots().forEach(n=>{
     const c=pt(n.position()),d=Math.max(sizeOf(n)*k,0.08);
-    slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:n.data('color').slice(1)},line:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
+    const shape=n.hasClass('seed')?{star:'star5',rectangle:'rect'}[$('seedshape').value]||$('seedshape').value:'ellipse';
+    slide.addShape(shape,{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:n.data('color').slice(1)},line:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
     if(labelOf(n))slide.addText(labelOf(n),{x:c.x-0.6,y:c.y+d/2,w:1.2,h:0.15,fontSize:6*num('stext'),align:'center',margin:0,color:ink});
   });
   if(key)topics.forEach((g,i)=>{
