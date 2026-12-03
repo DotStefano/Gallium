@@ -12,6 +12,8 @@ input,select,button{font:inherit;padding:8px;margin:0 6px 6px 0}
 #net{height:65vh;border:1px solid #ddd;border-radius:8px;background:#fff}
 #info{padding:8px 0;line-height:1.5}
 small{color:#667}
+#legend button{font-size:13px;padding:4px 8px;border:1px solid #ddd;border-radius:6px;background:#fff}
+#legend span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 </style>
 </head>
 <body>
@@ -20,11 +22,14 @@ small{color:#667}
 <form id="f">
 <input id="q" placeholder="pancreatic cancer AND copper" required>
 <select id="n"><option>50</option><option selected>100</option><option>200</option></select>
+<input id="y1" type="number" placeholder="Desde (año)" min="1800" max="2100" style="width:8em">
+<input id="y2" type="number" placeholder="Hasta (año)" min="1800" max="2100" style="width:8em">
 <button id="go" type="button">Buscar</button>
 </form>
 <label>Términos compartidos mínimos: <input id="min" type="range" min="1" max="6" value="2"> <b id="minv">2</b></label>
 <button id="png" type="button">PNG</button><button id="csv" type="button">CSV</button>
 <p id="status"><small>Escribe términos en inglés. Puedes usar AND, OR y comillas.</small></p>
+<div id="legend"></div>
 <div id="net"></div>
 <div id="info"></div>
 <script>
@@ -61,6 +66,59 @@ function edges(list,min){
   return out;
 }
 
+// Grupos por modularidad (primera fase de Louvain)
+function communities(list,e){
+  const adj=new Map(list.map(p=>[p.id,new Map()]));
+  e.forEach(x=>{const{source:a,target:b,w}=x.data;adj.get(a).set(b,w);adj.get(b).set(a,w)});
+  const k={},com={},tot={};let m2=0;
+  list.forEach(p=>{k[p.id]=[...adj.get(p.id).values()].reduce((a,b)=>a+b,0);com[p.id]=p.id;tot[p.id]=k[p.id];m2+=k[p.id]});
+  for(let it=0,moved=true;moved&&it<30;it++){
+    moved=false;
+    for(const p of list){
+      const id=p.id,old=com[id],links={};
+      if(!k[id])continue;
+      adj.get(id).forEach((w,n)=>links[com[n]]=(links[com[n]]||0)+w);
+      tot[old]-=k[id];
+      let best=old,score=(links[old]||0)-tot[old]*k[id]/m2;
+      for(const c in links){const g=links[c]-tot[c]*k[id]/m2;if(g>score+1e-9){best=c;score=g}}
+      tot[best]+=k[id];
+      if(best!==old){com[id]=best;moved=true}
+    }
+  }
+  return com;
+}
+
+// Nombre de cada grupo: términos frecuentes dentro y poco frecuentes fuera
+function groups(list,com){
+  const df={},by={};
+  list.forEach(p=>{p.terms.forEach(t=>df[t]=(df[t]||0)+1);(by[com[p.id]]=by[com[p.id]]||[]).push(p)});
+  return Object.values(by).filter(g=>g.length>=3).sort((a,b)=>b.length-a.length).slice(0,8).map(g=>{
+    const n={};g.forEach(p=>p.terms.forEach(t=>n[t]=(n[t]||0)+1));
+    const score=t=>(n[t]/g.length)*(n[t]/df[t])*Math.log(1+list.length/df[t]);
+    return {ids:g.map(p=>p.id),name:Object.keys(n).filter(t=>n[t]>1).sort((a,b)=>score(b)-score(a)).slice(0,3).join(' · ')||'sin nombre'};
+  });
+}
+
+const COLORS=['#4c6ef5','#e8590c','#0ca678','#ae3ec9','#f59f00','#1098ad','#d6336c','#74b816'];
+
+function legend(gs){
+  const box=$('legend');box.replaceChildren();
+  let active=-1;
+  gs.forEach((g,i)=>{
+    const b=document.createElement('button');b.type='button';
+    const dot=document.createElement('span');dot.style.background=COLORS[i];
+    b.append(dot,g.name+' ('+g.ids.length+')');
+    b.onclick=()=>{
+      active=active===i?-1:i;
+      cy.elements().removeClass('faded');
+      if(active<0)return;
+      const keep=cy.nodes().filter(n=>g.ids.includes(n.id()));
+      cy.elements().difference(keep.union(keep.edgesWith(keep))).addClass('faded');
+    };
+    box.append(b);
+  });
+}
+
 function show(title,lines,url){
   const box=$('info');box.replaceChildren();
   const h=document.createElement('b');h.textContent=title;box.append(h);
@@ -72,12 +130,16 @@ function draw(){
   const e=edges(papers,+$('min').value);
   const deg={};e.forEach(x=>{deg[x.data.source]=(deg[x.data.source]||0)+1;deg[x.data.target]=(deg[x.data.target]||0)+1});
   cy?.destroy();
+  const gs=groups(papers,communities(papers,e)),color={};
+  gs.forEach((g,i)=>g.ids.forEach(id=>color[id]=COLORS[i]));
   cy=cytoscape({container:$('net'),
-    elements:[...papers.map(p=>({data:{id:p.id,label:p.year,size:14+Math.sqrt(deg[p.id]||0)*5}})),...e],
-    style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'#4c6ef5',label:'data(label)','font-size':8}},
+    elements:[...papers.map(p=>({data:{id:p.id,label:p.year,color:color[p.id]||'#adb5bd',size:14+Math.sqrt(deg[p.id]||0)*5}})),...e],
+    style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(color)',label:'data(label)','font-size':8}},
       {selector:'edge',style:{width:'mapData(w, 0, 20, 0.5, 5)','line-color':'#adb5bd',opacity:0.6}},
-      {selector:'node:selected',style:{'background-color':'#f08c00'}}],
+      {selector:'node:selected',style:{'border-width':3,'border-color':'#17202a'}},
+      {selector:'.faded',style:{opacity:0.08}}],
     layout:{name:'cose',animate:false,nodeRepulsion:8000}});
+  legend(gs);
   cy.on('tap','node',ev=>{const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
       p.doi?'https://doi.org/'+encodeURI(p.doi):'https://pubmed.ncbi.nlm.nih.gov/'+p.id+'/')});
@@ -93,9 +155,13 @@ async function get(path,params){
 
 async function search(){
   if(!$('q').value.trim()){$('status').textContent='Escribe al menos una palabra.';return}
+  const y1=$('y1').value,y2=$('y2').value;
+  if(y1&&y2&&+y1>+y2){$('status').textContent='El año inicial es posterior al final.';return}
+  const dates=y1||y2?{datetype:'pdat',mindate:y1||'1800',maxdate:y2||'2100'}:{};
+  $('legend').replaceChildren();
   $('status').textContent='Buscando…';$('info').replaceChildren();
   try{
-    const s=await (await get('esearch.fcgi',{db:'pubmed',retmode:'json',sort:'relevance',retmax:$('n').value,term:$('q').value})).json();
+    const s=await (await get('esearch.fcgi',{db:'pubmed',retmode:'json',sort:'relevance',retmax:$('n').value,term:$('q').value,...dates})).json();
     const ids=s.esearchresult.idlist;
     if(!ids.length){papers=[];cy?.destroy();cy=null;$('status').textContent='Sin resultados.';return}
     papers=parse(await (await get('efetch.fcgi',{db:'pubmed',retmode:'xml',id:ids.join(',')})).text());
