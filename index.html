@@ -159,7 +159,7 @@ let topics=[];
 const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 function netStyle(){
   return [{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(color)','border-width':2,'border-color':css('--canvas'),
-      label:'data(label)','font-size':9,'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':11}},
+      label:'data(label)','font-size':9,'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':7}},
     {selector:'edge',style:{width:'mapData(w, 0, 20, 0.4, 3)','line-color':css('--edge'),opacity:0.45,'curve-style':'haystack'}},
     {selector:'node:selected',style:{'border-width':4,'border-color':css('--ink'),'min-zoomed-font-size':0}},
     {selector:'.faded',style:{opacity:0.08}}];
@@ -331,16 +331,18 @@ async function buildPng(){
     return {lines,color:COLORS[i]};
   }):[];
   const keyHeight=items.reduce((h,it)=>h+it.lines.length*line+18,80);
-  c.width=img.width+(key?wide:0);
-  c.height=Math.max(img.height,key?keyHeight:0);
+  const k=Math.max(1,img.width/1800); // la leyenda crece con la imagen
+  c.width=img.width+(key?wide*k:0);
+  c.height=Math.max(img.height,key?keyHeight*k:0);
   g.fillStyle=css('--canvas');g.fillRect(0,0,c.width,c.height);
   g.drawImage(img,0,0);
+  g.translate(img.width,0);g.scale(k,k);
   g.font=font;g.textBaseline='middle';
   let y=60;
   items.forEach(it=>{
-    g.fillStyle=it.color;g.beginPath();g.arc(img.width+40,y,10,0,2*Math.PI);g.fill();
+    g.fillStyle=it.color;g.beginPath();g.arc(40,y,10,0,2*Math.PI);g.fill();
     g.fillStyle=css('--ink');
-    it.lines.forEach((l,j)=>g.fillText(l,img.width+64,y+j*line));
+    it.lines.forEach((l,j)=>g.fillText(l,64,y+j*line));
     y+=it.lines.length*line+18;
   });
   return c;
