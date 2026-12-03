@@ -29,6 +29,16 @@ nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .menu .pop{right:0;width:260px}
 main{flex:1;min-height:0;position:relative;min-width:0;background-color:var(--bg);
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+#anchor{position:absolute;z-index:4;width:28px;height:28px;padding:4px;border-radius:50%;box-shadow:0 3px 10px rgba(20,26,36,.2)}
+#anchor[hidden]{display:none}
+#anchor svg{width:100%;height:100%;display:block}
+#anchor[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#anchor[aria-pressed=false]{color:var(--mute);border-style:dashed}
+#key summary{cursor:move;touch-action:none;user-select:none}
+#key #seedrow{border:0;margin:2px 0;padding:5px 8px;color:var(--ink);cursor:pointer;position:relative}
+#key #seedrow[hidden]{display:none}
+#seedicon{font-size:15px;line-height:1;width:12px;text-align:center}
+#seedcolor{margin-left:auto;width:28px;height:20px;padding:0;border:1px solid var(--line);border-radius:4px;background:none}
 #drawer{position:absolute;z-index:6;top:16px;bottom:16px;right:16px;width:290px;overflow-y:auto;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.16)}
 #drawer[hidden]{display:none}
 .drawerhead{display:flex;justify-content:space-between;align-items:center}
@@ -46,7 +56,7 @@ main.styling #empty{left:calc(50% - 153px)}
 #key label{display:flex;gap:8px;align-items:center;padding:6px 8px 2px;font-size:12px;border-top:1px solid var(--line);margin-top:4px}
 h1{font:600 22px "Space Grotesk",Inter,sans-serif;margin:0;letter-spacing:-.02em}
 input,select,button{font:inherit;color:inherit}
-input:not([type=range]):not([type=checkbox]),select{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+input:not([type=range]):not([type=checkbox]):not([type=color]),select{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}
 button{cursor:pointer;border:1px solid var(--line);background:var(--canvas);border-radius:10px;height:36px;padding:0 14px}
@@ -164,6 +174,7 @@ body.wide #bar{display:none}
 </header>
 <main>
 <div id="net"></div>
+<button id="anchor" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M8 11h8M4 14c0 4 3.5 7 8 7s8-3 8-7M4 14l-1.5 2M4 14l2.5 1M20 14l1.5 2M20 14l-2.5 1"/></svg></button>
 <aside id="drawer" hidden aria-label="Estilo del gráfico">
 <div class="drawerhead"><b>Estilo del gráfico</b><button id="styleclose" type="button" aria-label="Cerrar">×</button></div>
 <div id="style">
@@ -205,7 +216,7 @@ body.wide #bar{display:none}
 <span>El PDF no se sube: solo se usa su DOI.</span>
 </button>
 <div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" aria-label="Ajustar a la ventana">⤢</button><button id="wide" type="button" title="Ocultar o mostrar la barra superior" aria-label="Vista amplia">⛶</button></div>
-<details id="key" open hidden><summary>Temas</summary><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
+<details id="key" open hidden><summary>Temas</summary><label id="seedrow" hidden title="Cambiar el color del artículo principal"><span id="seedicon"></span>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
 <button id="listbtn" type="button" hidden>Lista</button>
@@ -295,15 +306,18 @@ const PALETTES={
   gray:['#222222','#4d4d4d','#6e6e6e','#8a8a8a','#a3a3a3','#bababa','#cfcfcf','#e0e0e0']};
 let COLORS=PALETTES.pastel;
 let mode='terms',citeEdges=null;
+// color propio de la estrella, esferas sueltas y posición de la leyenda
+let seedColor='',loose=new Set(),keyPos=null;
 const OTHER='#d8d9e2';
 let topics=[];
 const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const num=id=>+$(id).value;
 const labelOf=n=>({author:n.data('label'),year:n.data('year'),none:''})[$('labels').value];
+const colorOf=n=>n.hasClass('seed')&&seedColor?seedColor:n.data('color');
 const sizeOf=n=>(n.hasClass('seed')?48:$('sizeby').value==='same'?20:n.data('size'))*num('snode');
 function netStyle(){
   const scale=num('snode');
-  return [{selector:'node',style:{width:sizeOf,height:sizeOf,'background-color':'data(color)',
+  return [{selector:'node',style:{width:sizeOf,height:sizeOf,'background-color':colorOf,
       'border-width':$('outline').checked?1.5:2,'border-color':css($('outline').checked?'--ink':'--canvas'),
       label:labelOf,'font-size':9*num('stext'),'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':4}},
     {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:num('salpha'),'curve-style':'haystack'}},
@@ -328,9 +342,75 @@ function nameFields(){
     box.append(input);
   });
 }
+const GLYPHS={star:'★',ellipse:'●',rectangle:'■',diamond:'◆',triangle:'▲',hexagon:'⬢'};
+function seedNode(){const n=seed&&cy?cy.getElementById(seed):null;return n&&n.length?n:null}
+function seedRow(){
+  const n=seedNode();
+  $('seedrow').hidden=!n;
+  if(!n)return;
+  const color=colorOf(n);
+  $('seedicon').textContent=GLYPHS[$('seedshape').value];
+  $('seedicon').style.color=color;
+  $('seedcolor').value=color;
+}
+$('seedcolor').addEventListener('input',()=>{seedColor=$('seedcolor').value;cy?.style(netStyle());seedRow()});
+$('seedshape').addEventListener('input',seedRow);
+
+// leyenda libre: se arrastra por su título
+function placeKey(pos){
+  keyPos=pos;
+  const key=$('key'),main=key.parentElement;
+  if(!pos){key.style.left=key.style.top=key.style.right=key.style.bottom='';return}
+  const x=Math.max(0,Math.min(pos.x,main.clientWidth-(key.offsetWidth||200))),y=Math.max(0,Math.min(pos.y,main.clientHeight-40));
+  Object.assign(key.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'});
+}
+{
+  const handle=$('key').querySelector('summary');
+  let from=null,moved=false;
+  handle.addEventListener('pointerdown',ev=>{
+    const key=$('key');
+    from={x:ev.clientX,y:ev.clientY,left:key.offsetLeft,top:key.offsetTop};moved=false;
+    handle.setPointerCapture(ev.pointerId);
+  });
+  handle.addEventListener('pointermove',ev=>{
+    if(!from)return;
+    const dx=ev.clientX-from.x,dy=ev.clientY-from.y;
+    if(!moved&&Math.hypot(dx,dy)<5)return;
+    moved=true;placeKey({x:from.left+dx,y:from.top+dy});
+  });
+  handle.addEventListener('pointerup',()=>from=null);
+  handle.addEventListener('pointercancel',()=>from=null);
+  // soltar después de arrastrar no debe plegar la leyenda
+  handle.addEventListener('click',ev=>{if(moved){ev.preventDefault();moved=false}});
+}
+addEventListener('resize',()=>{if(keyPos)placeKey(keyPos)});
+
+// ancla: decide si una esfera arrastra su tema o se mueve sola
+let anchorId=null,anchorTimer=0;
+function hideAnchor(){clearTimeout(anchorTimer);$('anchor').hidden=true;anchorId=null}
+function paintAnchor(){
+  const on=!loose.has(anchorId),b=$('anchor');
+  b.setAttribute('aria-pressed',on);
+  b.title=on?'Anclada a su tema: al arrastrarla se mueve todo. Clic para soltarla.':'Suelta: se mueve sola. Clic para anclarla a su tema.';
+  b.setAttribute('aria-label',b.title);
+}
+function showAnchor(n){
+  if(!$('branch').checked||!topics.some(t=>t.ids.includes(n.id())))return hideAnchor();
+  clearTimeout(anchorTimer);
+  anchorId=n.id();paintAnchor();
+  const b=$('anchor'),net=$('net'),p=n.renderedPosition(),r=n.renderedWidth()/2;
+  b.hidden=false;
+  b.style.left=net.offsetLeft+p.x+r*0.5+'px';
+  b.style.top=net.offsetTop+p.y-r*0.5-26+'px';
+}
+const hideAnchorSoon=()=>{clearTimeout(anchorTimer);anchorTimer=setTimeout(hideAnchor,900)};
+$('anchor').onclick=()=>{loose.has(anchorId)?loose.delete(anchorId):loose.add(anchorId);paintAnchor()};
+$('anchor').onpointerenter=()=>clearTimeout(anchorTimer);
+$('anchor').onpointerleave=hideAnchorSoon;
+
 function legend(gs){
   topics=gs;
-  nameFields();$('key').hidden=!gs.length;
+  nameFields();seedRow();$('key').hidden=!gs.length&&!seed;
   const box=$('legend');box.replaceChildren();
   let active=-1;
   gs.forEach((g,i)=>{
@@ -417,8 +497,9 @@ function ringLayout(){
 function dragTopics(){
   let drag=null;
   cy.on('grab','node',ev=>{
-    const id=ev.target.id(),g=$('branch').checked&&topics.find(t=>t.ids.includes(id));
-    drag=g?{id,last:{...ev.target.position()},others:dots().filter(n=>n.id()!==id&&g.ids.includes(n.id()))}:null;
+    hideAnchor();
+    const id=ev.target.id(),g=$('branch').checked&&!loose.has(id)&&topics.find(t=>t.ids.includes(id));
+    drag=g?{id,last:{...ev.target.position()},others:dots().filter(n=>n.id()!==id&&g.ids.includes(n.id())&&!loose.has(n.id()))}:null;
   });
   cy.on('drag','node',ev=>{
     if(drag?.id!==ev.target.id())return;
@@ -426,7 +507,10 @@ function dragTopics(){
     drag.others.shift({x:p.x-drag.last.x,y:p.y-drag.last.y});
     drag.last={...p};
   });
-  cy.on('free','node',()=>drag=null);
+  cy.on('free','node',ev=>{drag=null;if(!ev.target.hasClass('ring'))showAnchor(ev.target)});
+  cy.on('mouseover tap','node[^ring]',ev=>showAnchor(ev.target));
+  cy.on('mouseout','node[^ring]',hideAnchorSoon);
+  cy.on('viewport',hideAnchor);
 }
 function draw(){
   const e=citeEdges?citeEdges.map(x=>({data:{...x}})):edges(papers,+$('min').value);
@@ -477,7 +561,7 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   $('list').hidden=true;$('listbtn').hidden=true;
-  papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();cy?.destroy();cy=null;
+  papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();seedColor='';loose=new Set();placeKey(null);hideAnchor();cy?.destroy();cy=null;
   $('status').textContent=message;
   $('empty').hidden=true;
   return ++job;
@@ -795,7 +879,7 @@ const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,label,seed,citeEdges,settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,label,seed,citeEdges,seedColor,keyPos,loose:[...loose],settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='Aún no hay un mapa que guardar.';return}
@@ -823,7 +907,10 @@ function restore(map){
   citeEdges=Array.isArray(map.citeEdges)?map.citeEdges.filter(x=>known.has(x?.source)&&known.has(x?.target)&&Number.isFinite(x.w))
     .map(x=>({id:x.source+'-'+x.target,source:x.source,target:x.target,w:x.w,sim:+x.sim||0,shared:text(x.shared)})):null;
   $('q').value='';
+  seedColor=/^#[0-9a-f]{6}$/i.test(map.seedColor)?map.seedColor:'';
+  loose=new Set(texts(map.loose));
   ready(list);
+  placeKey(point(map.keyPos));
   topics.forEach((t,i)=>{if(map.names?.[i])t.name=text(map.names[i])});
   legend(topics);
   cy.batch(()=>dots().forEach(n=>{
@@ -908,7 +995,7 @@ $('zout').onclick=()=>zoomBy(1/1.3);
 // ajusta la red al espacio que deja libre la leyenda
 function fitView(){
   if(!cy||!cy.nodes().length)return;
-  const key=$('key'),side=!key.hidden&&key.open&&cy.width()>600?key.offsetWidth+20:0;
+  const key=$('key'),side=!keyPos&&!key.hidden&&key.open&&cy.width()>600?key.offsetWidth+20:0;
   const box=cy.elements().boundingBox(),w=cy.width()-side-60,h=cy.height()-140;
   const z=Math.max(ZMIN,Math.min(1.5,w/box.w,h/box.h));
   cy.viewport({zoom:z,pan:{x:30+(w-box.w*z)/2-box.x1*z,y:70+(h-box.h*z)/2-box.y1*z}});
@@ -961,12 +1048,26 @@ $('palette').onchange=()=>{
 };
 const title=()=>$('title').value.trim()||'Gallium'+(label?' · '+label:'');
 
+function pdfShape(doc,shape,c,r){
+  if(shape==='ellipse')return doc.circle(c.x,c.y,r,'FD');
+  const turn=(count,radius,start)=>Array.from({length:count},(_,i)=>{
+    const a=start+2*Math.PI*i/count,d=radius(i);return [c.x+d*Math.cos(a),c.y+d*Math.sin(a)]});
+  const v={star:()=>turn(10,i=>i%2?r*0.45:r*1.1,-Math.PI/2),rectangle:()=>turn(4,()=>r*Math.SQRT2,-Math.PI*3/4),
+    diamond:()=>turn(4,()=>r,-Math.PI/2),triangle:()=>[[c.x,c.y-r],[c.x+r,c.y+r],[c.x-r,c.y+r]],hexagon:()=>turn(6,()=>r,0)}[shape]();
+  doc.lines(v.slice(1).map((p,i)=>[p[0]-v[i][0],p[1]-v[i][1]]),v[0][0],v[0][1],[1,1],'FD',true);
+}
+// entradas de la leyenda exportada
+function keyEntries(){
+  const main=seedNode();
+  return [...(main?[{name:'Artículo principal',color:colorOf(main),shape:$('seedshape').value}]:[]),
+    ...topics.map((t,i)=>({name:t.name+' ('+t.ids.length+')',color:COLORS[i],shape:'ellipse'}))];
+}
 // PDF vectorial en A4 apaisado
 function buildPdf(){
   const doc=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   // la fuente estándar solo cubre Latin-1
   const plain=t=>String(t).replace(/ł/g,'l').replace(/Ł/g,'L').replace(/[^\x20-\xff]/g,c=>c.normalize('NFD').replace(/[^\x20-\x7e]/g,'')||'?');
-  const key=$('withkey').checked&&topics.length>0;
+  const entries=keyEntries(),key=$('withkey').checked&&entries.length>0;
   doc.setFillColor(css('--canvas'));doc.rect(0,0,297,210,'F');
   doc.setTextColor(css('--ink'));doc.setFontSize(14);
   doc.text(doc.splitTextToSize(plain(title()),277)[0],10,13);
@@ -992,18 +1093,10 @@ function buildPdf(){
   dots().forEach(n=>{
     const c=pt(n.position()),isSeed=n.hasClass('seed');
     const r=sizeOf(n)*k/2;
-    doc.setFillColor(n.data('color'));
+    doc.setFillColor(colorOf(n));
     doc.setDrawColor(css(isSeed||$('outline').checked?'--ink':'--canvas'));
     doc.setLineWidth(isSeed?0.6:0.2);
-    const shape=isSeed?$('seedshape').value:'ellipse';
-    if(shape==='ellipse')doc.circle(c.x,c.y,r,'FD');
-    else{
-      const turn=(count,radius,start)=>Array.from({length:count},(_,i)=>{
-        const a=start+2*Math.PI*i/count,d=radius(i);return [c.x+d*Math.cos(a),c.y+d*Math.sin(a)]});
-      const v={star:()=>turn(10,i=>i%2?r*0.45:r*1.1,-Math.PI/2),rectangle:()=>turn(4,()=>r*Math.SQRT2,-Math.PI*3/4),
-        diamond:()=>turn(4,()=>r,-Math.PI/2),triangle:()=>[[c.x,c.y-r],[c.x+r,c.y+r],[c.x-r,c.y+r]],hexagon:()=>turn(6,()=>r,0)}[shape]();
-      doc.lines(v.slice(1).map((p,i)=>[p[0]-v[i][0],p[1]-v[i][1]]),v[0][0],v[0][1],[1,1],'FD',true);
-    }
+    pdfShape(doc,isSeed?$('seedshape').value:'ellipse',c,r);
     const text=labelOf(n);
     if(text){
       const size=Math.max(3.5,9*num('stext')*k*2.835);
@@ -1014,9 +1107,9 @@ function buildPdf(){
   if(key){
     let y=26;
     doc.setFontSize(9);
-    topics.forEach((g,i)=>{
-      const lines=doc.splitTextToSize(plain(g.name+' ('+g.ids.length+')'),65);
-      doc.setFillColor(COLORS[i]);doc.circle(221,y-1.2,1.6,'F');
+    entries.forEach(g=>{
+      const lines=doc.splitTextToSize(plain(g.name),65);
+      doc.setFillColor(g.color);doc.setDrawColor(g.color);doc.setLineWidth(0.1);pdfShape(doc,g.shape,{x:221,y:y-1.2},1.6);
       doc.text(lines,225,y);
       y+=lines.length*4+3;
     });
@@ -1036,7 +1129,7 @@ function buildPptx(){
   const pptx=new PptxGenJS();
   pptx.layout='LAYOUT_WIDE';
   const slide=pptx.addSlide();
-  const ink=css('--ink').slice(1),key=$('withkey').checked&&topics.length>0;
+  const ink=css('--ink').slice(1),entries=keyEntries(),key=$('withkey').checked&&entries.length>0;
   slide.background={color:css('--canvas').slice(1)};
   slide.addText(title(),{x:0.3,y:0.15,w:12.7,h:0.5,fontSize:20,bold:true,color:ink});
   const box=cy.elements().boundingBox();
@@ -1056,13 +1149,13 @@ function buildPptx(){
   dots().forEach(n=>{
     const c=pt(n.position()),d=Math.max(sizeOf(n)*k,0.08);
     const shape=n.hasClass('seed')?{star:'star5',rectangle:'rect'}[$('seedshape').value]||$('seedshape').value:'ellipse';
-    slide.addShape(shape,{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:n.data('color').slice(1)},line:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
+    slide.addShape(shape,{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:colorOf(n).slice(1)},line:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
     if(labelOf(n))slide.addText(labelOf(n),{x:c.x-0.6,y:c.y+d/2,w:1.2,h:0.15,fontSize:6*num('stext'),align:'center',margin:0,color:ink});
   });
-  if(key)topics.forEach((g,i)=>{
-    const y=0.9+i*0.7;
-    slide.addShape('ellipse',{x:9.95,y:y+0.05,w:0.14,h:0.14,fill:{color:COLORS[i].slice(1)}});
-    slide.addText(g.name+' ('+g.ids.length+')',{x:10.15,y,w:2.9,h:0.65,fontSize:10,valign:'top',margin:0,color:ink});
+  if(key)entries.forEach((g,i)=>{
+    const y=0.9+i*0.65;
+    slide.addShape({star:'star5',rectangle:'rect'}[g.shape]||g.shape,{x:9.95,y:y+0.05,w:0.14,h:0.14,fill:{color:g.color.slice(1)}});
+    slide.addText(g.name,{x:10.15,y,w:2.9,h:0.65,fontSize:10,valign:'top',margin:0,color:ink});
   });
   return pptx;
 }
@@ -1079,17 +1172,17 @@ async function buildPng(){
   const box=cy.elements().boundingBox();
   img.src=cy.png({full:true,scale:Math.min(num('res'),8000/box.w,8000/box.h),bg:css('--canvas')});
   await img.decode();
-  const key=$('withkey').checked&&topics.length>0;
+  const entries=keyEntries(),key=$('withkey').checked&&entries.length>0;
   const c=document.createElement('canvas'),g=c.getContext('2d');
   const font='24px Inter, system-ui, sans-serif',wide=620,line=32;
   g.font=font;
-  const items=key?topics.map((t,i)=>{
+  const items=key?entries.map(t=>{
     const lines=[''];
-    (t.name+' ('+t.ids.length+')').split(' ').forEach(word=>{
+    t.name.split(' ').forEach(word=>{
       const next=(lines.at(-1)+' '+word).trim();
       if(g.measureText(next).width>wide-100&&lines.at(-1))lines.push(word);else lines[lines.length-1]=next;
     });
-    return {lines,color:COLORS[i]};
+    return {lines,color:t.color,shape:t.shape};
   }):[];
   const keyHeight=items.reduce((h,it)=>h+it.lines.length*line+18,80);
   const k=Math.max(1,img.width/1800); // la leyenda crece con la imagen
@@ -1101,7 +1194,9 @@ async function buildPng(){
   g.font=font;g.textBaseline='middle';
   let y=60;
   items.forEach(it=>{
-    g.fillStyle=it.color;g.beginPath();g.arc(40,y,10,0,2*Math.PI);g.fill();
+    g.fillStyle=it.color;
+    if(it.shape==='ellipse'){g.beginPath();g.arc(40,y,10,0,2*Math.PI);g.fill()}
+    else{g.save();g.textAlign='center';g.font='28px Inter, system-ui, sans-serif';g.fillText(GLYPHS[it.shape],40,y);g.restore()}
     g.fillStyle=css('--ink');
     it.lines.forEach((l,j)=>g.fillText(l,64,y+j*line));
     y+=it.lines.length*line+18;
