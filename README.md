@@ -14,6 +14,9 @@ https://dotstefano.github.io/Gallium/
 - Guarda el mapa (artículos, estilo, nombres y posiciones) en un archivo y reábrelo después.
 - Exporta la red en PNG, PDF o PPTX, o los datos en CSV.
 
+- **Filtros**: un deslizador ajusta el alcance (título → título o resumen → todo PubMed → cualquiera de las palabras) y muestra cuántos artículos hay. En Incluir y Excluir, separadas por comas, van palabras o artículos (DOI o PMID). La ficha de cada artículo permite excluirlo del mapa.
+- **Exportar**: junto a cada resolución del PNG aparecen su peso y sus píxeles. Las opciones de cada grupo descargan un CSV con sus artículos.
+
 ## Método
 Modo "Por citas": parte de un artículo y mide la similitud como el promedio de acoplamiento bibliográfico y co-citación (coseno), con datos de iCite (NIH). Muestra los 39 más similares entre una muestra de referencias, citantes y co-citados. Opcionalmente, para cualquier DOI, usa [Crossref](https://www.crossref.org/) y [OpenCitations](https://opencitations.net/) (sin clave); la co-citación se estima con una muestra de citantes.
 
