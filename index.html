@@ -116,6 +116,23 @@ main.styling #empty{left:calc(50% - 153px)}
 #zoom input{width:150px}
 #key{position:absolute;z-index:3;left:0;top:0;width:270px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px}
 #key[hidden]{display:none}
+#key.styled{border-color:transparent;background-color:var(--canvas);background-repeat:no-repeat;background-origin:border-box;background-size:100% 100%}
+#key.styled.filled{background-color:transparent}
+#key.styled .presets button:not([aria-pressed=true]){background:transparent;border-color:var(--mute)}
+#keyedge{position:absolute;z-index:3;pointer-events:none}
+#keyedge[hidden]{display:none}
+#keyedge button{position:absolute;pointer-events:auto;cursor:pointer;padding:0;border:0;border-radius:6px;background:transparent;min-width:0;min-height:0;box-shadow:none}
+#keyedge button:hover,#keyedge button:focus-visible{background:var(--accent);opacity:.45}
+#keyedge .t,#keyedge .b{left:-6px;right:-6px;height:12px;width:auto}
+#keyedge .l,#keyedge .r{top:6px;bottom:6px;width:12px;height:auto}
+#keyedge .t{top:-6px}#keyedge .b{bottom:-6px}#keyedge .l{left:-6px}#keyedge .r{right:-6px}
+#keystyle{position:absolute;z-index:6;width:230px;max-height:calc(100% - 16px);overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(20,26,36,.25);font-size:13px}
+#keystyle[hidden]{display:none}
+#keystyle .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+#keystyle select{width:120px}
+#keystyle input[type=range]{width:120px}
+#keystyle input[type=color]{width:48px;height:28px;padding:2px}
+#ksreset{width:100%;margin-top:10px}
 #key.free{box-shadow:0 8px 24px rgba(20,26,36,.2)}
 #key.band #legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));align-items:start}
 #keytools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px}
@@ -391,6 +408,16 @@ body.wide #bar{display:none}
 <details id="key" open hidden><summary>Topics</summary><div id="keytools"><label title="Lets the legend sit on top of the network"><input id="freemode" type="checkbox"> Free mode</label><div class="presets" id="keypresets" role="group" aria-label="Align the legend"></div></div><label id="seedrow" for="seedcolor" hidden title="Click the symbol to change the icon, the swatch to change the color"><button id="seedicon" type="button" aria-label="Change the main paper icon" aria-expanded="false"></button>Main paper<input id="seedcolor" type="color" aria-label="Main paper color"></label><div id="seedpick" hidden role="group" aria-label="Main paper icon"></div><div id="legend"></div><label><input id="withkey" class="inc" type="checkbox" checked> Include legend in exports</label></details>
 <p id="status" role="status">Type search terms in English. You can use AND, OR and quotes.</p>
 <div id="info"></div>
+<div id="keyedge" hidden><button type="button" class="t" title="Legend box style" aria-label="Legend box style"></button><button type="button" class="r" tabindex="-1" title="Legend box style" aria-label="Legend box style"></button><button type="button" class="b" tabindex="-1" title="Legend box style" aria-label="Legend box style"></button><button type="button" class="l" tabindex="-1" title="Legend box style" aria-label="Legend box style"></button></div>
+<div id="keystyle" role="dialog" aria-label="Legend box style" hidden><div class="drawerhead"><b>Legend box</b><button id="ksclose" type="button" aria-label="Close">×</button></div>
+<div class="row"><label for="ksbg">Background color</label><input id="ksbg" type="color"></div>
+<div class="row"><label for="ksbga">Opacity</label><input id="ksbga" type="range" min="0" max="100" step="1"></div>
+<div class="row"><label for="ksline">Border style</label><select id="ksline"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="none">No border</option></select></div>
+<div class="row"><label for="kswidth">Thickness</label><input id="kswidth" type="range" min="1" max="16" step="1"></div>
+<div class="row"><label for="ksstroke">Border color</label><input id="ksstroke" type="color"></div>
+<div class="row"><label for="ksshape">Corners</label><select id="ksshape"><option value="round">Rounded</option><option value="square">Square</option></select></div>
+<button id="ksreset" type="button">Reset style</button>
+</div>
 <div id="edgetip" class="exc" hidden></div>
 <dialog id="preview" aria-label="Export preview">
 <div class="drawerhead"><b>Export preview</b><button id="pvclose" type="button" aria-label="Close">×</button></div>
@@ -420,7 +447,7 @@ body.wide #bar{display:none}
 <div class="presets" id="pvpresets" role="group" aria-label="Align the legend"></div>
 <p class="hint">Same position as on screen. You can also drag it on the preview.</p>
 <label>Shape<select id="lgshape"><option value="none">No box</option><option value="square">Square corners</option><option value="round">Rounded corners</option><option value="circle">Circle</option></select></label>
-<label>Border<select id="lgline"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="none">No border</option></select></label>
+<label>Border<select id="lgline"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="none">No border</option></select></label>
 <div class="row"><span>Dashes</span><input id="lgdashn" type="number" min="0" max="100" step="1" aria-label="Dashes, as a number"></div>
 <input id="lgdash" type="range" min="0" max="100" step="1" value="40" aria-label="Border dashes">
 <div class="row"><span>Border width</span><input id="lgwidthn" type="number" min="1" max="16" step="1" aria-label="Border width, as a number"></div>
@@ -916,6 +943,64 @@ function layoutStage(){
     key.style.maxHeight=(b.H-parseFloat(key.style.top)-8)+'px';
   }
   if(before!==net.offsetLeft+','+net.offsetTop+','+net.offsetWidth+','+net.offsetHeight){cy?.resize();syncAids()}
+  paintKeyStyle();
+}
+// estilo del cuadro en pantalla (mismo dibujo que al exportar, a media escala) y borde que abre su menú
+// letra legible sobre el fondo elegido
+function keyInk(){
+  const l=exportStyle.legend;
+  if(l.shape==='none'||l.fill==='none'||l.filla<50)return css('--ink');
+  const [r,g,b]=[1,3,5].map(i=>parseInt(l.color1.slice(i,i+2),16));
+  return 0.299*r+0.587*g+0.114*b>140?'#1f2233':'#f2f3f7';
+}
+function paintKeyStyle(){
+  const key=$('key'),edge=$('keyedge'),st=exportStyle.legend,shown=!!cy&&!key.hidden;
+  edge.hidden=!shown;
+  if(!shown&&!applying)$('keystyle').hidden=true;
+  const styled=st.shape!=='none';
+  key.classList.toggle('styled',styled);
+  key.classList.toggle('filled',styled&&st.fill!=='none');
+  const ink=styled&&st.fill!=='none'&&st.filla>=50?keyInk():'';
+  ['--ink','--mute'].forEach(v=>ink?key.style.setProperty(v,ink):key.style.removeProperty(v));
+  key.style.color=ink;
+  key.style.borderRadius=!styled?'':st.shape==='square'?'0':'16px';
+  key.style.padding=styled&&st.line!=='none'?8+Math.round(st.width/2)+'px':'';
+  if(!shown){key.style.backgroundImage='';return}
+  const w=key.offsetWidth,h=key.offsetHeight;
+  Object.assign(edge.style,{left:key.offsetLeft+'px',top:key.offsetTop+'px',width:w+'px',height:h+'px'});
+  const box=styled?legendBox({w:w*2,h:h*2},0.5*(devicePixelRatio||1),st.shape==='square'?'square':'round'):null;
+  key.style.backgroundImage=box?'url('+box.toDataURL()+')':'';
+}
+function paintKeyMenu(){
+  const l=exportStyle.legend,plain=l.shape==='none';
+  const hex=name=>{const v=css(name);return /^#[0-9a-f]{6}$/i.test(v)?v:'#ffffff'};
+  $('ksbg').value=plain||l.fill==='none'?hex(plain?'--panel':'--canvas'):l.color1;
+  $('ksbga').value=l.filla;$('ksline').value=l.line;$('kswidth').value=l.width;
+  $('ksstroke').value=plain?hex('--line'):l.stroke;
+  $('ksshape').value=l.shape==='square'?'square':'round';
+  $('ksbga').disabled=plain||l.fill==='none';
+  $('kswidth').disabled=$('ksstroke').disabled=l.line==='none';
+}
+function styleKey(changes){
+  const l=exportStyle.legend;
+  if(l.shape==='none'){
+    // primer cambio: se parte del aspecto que tiene en pantalla
+    Object.assign(l,{shape:'round',fill:'solid',color1:$('ksbg').value,stroke:$('ksstroke').value,filla:100,strokea:100});
+  }
+  Object.assign(l,changes);
+  layoutStage();paintKeyMenu();
+  if($('preview').open)changed();
+}
+function openKeyMenu(){
+  const menu=$('keystyle'),main=menu.parentElement,key=$('key');
+  menu.hidden=false;paintKeyMenu();
+  const w=menu.offsetWidth,h=menu.offsetHeight,gap=10,k={l:key.offsetLeft,t:key.offsetTop,r:key.offsetLeft+key.offsetWidth,b:key.offsetTop+key.offsetHeight};
+  const fitX=v=>clamp(v,8,Math.max(8,main.clientWidth-w-8)),fitY=v=>clamp(v,8,Math.max(8,main.clientHeight-h-8));
+  let x,y;
+  if(k.l-gap-w>=8){x=k.l-gap-w;y=fitY(k.t)}
+  else if(k.r+gap+w<=main.clientWidth-8){x=k.r+gap;y=fitY(k.t)}
+  else{x=fitX(k.l);y=fitY(k.t-gap-h>=8?k.t-gap-h:k.b+gap)}
+  menu.style.left=x+'px';menu.style.top=y+'px';
 }
 function activePreset(){
   const l=exportStyle.legend,near=(a,b)=>Math.abs(a-b)<0.01;
@@ -991,6 +1076,21 @@ function setFree(free){
 $('freemode').onchange=()=>setFree($('freemode').checked);
 $('pvfree').onchange=()=>setFree($('pvfree').checked);
 addEventListener('resize',()=>layoutStage());
+new ResizeObserver(()=>paintKeyStyle()).observe($('key'));
+$('keyedge').querySelectorAll('button').forEach(b=>b.onclick=openKeyMenu);
+$('ksbg').oninput=()=>styleKey({color1:$('ksbg').value,fill:'solid'});
+$('ksbga').oninput=()=>styleKey({filla:+$('ksbga').value});
+$('ksline').oninput=()=>{const line=$('ksline').value;styleKey({line})};
+$('kswidth').oninput=()=>styleKey({width:+$('kswidth').value});
+$('ksstroke').oninput=()=>styleKey({stroke:$('ksstroke').value});
+$('ksshape').oninput=()=>{const shape=$('ksshape').value;styleKey({shape})};
+$('ksreset').onclick=()=>{
+  ['shape','line','dash','width','stroke','strokea','fill','color1','color2','filla'].forEach(x=>exportStyle.legend[x]=LEGEND[x]);
+  layoutStage();paintKeyMenu();
+};
+$('ksclose').onclick=()=>$('keystyle').hidden=true;
+addEventListener('keydown',ev=>{if(ev.key==='Escape')$('keystyle').hidden=true});
+addEventListener('pointerdown',ev=>{if(!ev.target.closest('#keystyle,#keyedge,#undo,#redo'))$('keystyle').hidden=true},true);
 
 // ancla: decide si una esfera arrastra su tema o se mueve sola
 let anchorId=null,anchorKey=null,anchorTimer=0;
@@ -2278,7 +2378,7 @@ function restore(map){
   });
   quick=!!map.nodes;
   try{ready(list)}finally{quick=false}
-  paintPresets();
+  paintPresets();paintKeyMenu();
   guides=(Array.isArray(map.guides)?map.guides:[]).filter(g=>(g?.axis==='x'||g?.axis==='y')&&Number.isFinite(g.at)).slice(0,40).map(g=>({axis:g.axis,at:g.at}));
   syncAids();
   fixed=new Set(texts(map.fixed).filter(k=>/^(\d|rest)$/.test(k)));
@@ -2512,7 +2612,7 @@ function readExportStyle(v){
   const out={legend:{...LEGEND},margin:{...MARGIN},pages:newPages()},l=out.legend,m=out.margin;
   const within=(x,min,max,def)=>Number.isFinite(x)?Math.min(max,Math.max(min,x)):def;
   if(['none','square','round','circle'].includes(v?.legend?.shape))l.shape=v.legend.shape;
-  if(['solid','dashed','none'].includes(v?.legend?.line))l.line=v.legend.line;
+  if(['solid','dashed','dotted','none'].includes(v?.legend?.line))l.line=v.legend.line;
   if(['none','solid','linear','radial'].includes(v?.legend?.fill))l.fill=v.legend.fill;
   ['stroke','color1','color2'].forEach(x=>{if(/^#[0-9a-f]{6}$/i.test(v?.legend?.[x]))l[x]=v.legend[x]});
   l.free=v?.legend?.free===true||v?.legend?.pos==='free';
@@ -2560,8 +2660,8 @@ function legendLayout(){
   return {items,w,h,ox:(w-cw)/2,oy:(h-ch)/2};
 }
 // el cuadro se dibuja como imagen para que degradados y transparencias salgan igual en los tres formatos
-function legendBox(L,scale){
-  const st=exportStyle.legend;
+function legendBox(L,scale,shape){
+  const st=shape?{...exportStyle.legend,shape}:exportStyle.legend;
   if(st.shape==='none'||(st.line==='none'&&st.fill==='none'))return null;
   const c=document.createElement('canvas'),g=c.getContext('2d'),{w,h}=L;
   c.width=Math.ceil(w*scale);c.height=Math.ceil(h*scale);g.scale(c.width/w,c.height/h);
@@ -2582,6 +2682,7 @@ function legendBox(L,scale){
     g.strokeStyle=st.stroke;g.lineWidth=bw;g.globalAlpha=st.strokea/100;
     // 0 = trazos largos; 100 = puntos
     if(st.line==='dashed'){g.lineCap='round';g.setLineDash([Math.max(0.1,(100-st.dash)*0.3),bw+6+st.dash*0.08])}
+    if(st.line==='dotted'){g.lineCap='round';g.setLineDash([0.1,Math.max(8,bw*2.2)])}
     g.stroke();
   }
   return c;
@@ -2682,7 +2783,7 @@ function buildPdf(format='pdf'){
   if(L){
     const {x:x0,y:y0,u}=page.key,box=legendBox(L,u*12);
     if(box)doc.addImage(box.toDataURL('image/png'),'PNG',x0,y0,L.w*u,L.h*u,undefined,'FAST');
-    doc.setTextColor(css('--ink'));doc.setFontSize(24*u*2.835);
+    doc.setTextColor(keyInk());doc.setFontSize(24*u*2.835);
     L.items.forEach(g=>{
       const y=y0+(L.oy+g.y)*u;
       doc.setFillColor(g.color);doc.setDrawColor(g.pre?css('--ink'):g.color);doc.setLineWidth(g.pre?0.25:0.1);
@@ -2755,7 +2856,7 @@ function buildPptx(){
     L.items.forEach(g=>{
       const y=y0+(L.oy+g.y)*u,d=22*u;
       slide.addShape({star:'star5',rectangle:'rect'}[g.shape]||g.shape,{x:x0+(L.ox+10)*u-d/2,y:y-d/2,w:d,h:d,fill:{color:g.color.slice(1)},...(g.pre?{line:{color:ink,width:0.75,dashType:'dash'}}:{})});
-      slide.addText(g.lines.map(plainName).join('\n'),{x:x0+(L.ox+34)*u,y:y-16*u,w:(L.w-L.ox-34)*u+0.5,h:g.lines.length*32*u,fontSize:24*u*72,lineSpacing:32*u*72,valign:'top',margin:0,color:ink});
+      slide.addText(g.lines.map(plainName).join('\n'),{x:x0+(L.ox+34)*u,y:y-16*u,w:(L.w-L.ox-34)*u+0.5,h:g.lines.length*32*u,fontSize:24*u*72,lineSpacing:32*u*72,valign:'top',margin:0,color:keyInk().slice(1)});
     });
   }
   return pptx;
@@ -2802,7 +2903,7 @@ async function buildPng(res=num('res')){
       if(it.shape==='ellipse'){g.beginPath();g.arc(x,y,10,0,2*Math.PI);g.fill();
         if(it.pre){g.strokeStyle=css('--ink');g.lineWidth=2;g.setLineDash([5,3]);g.stroke();g.setLineDash([])}}
       else{g.save();g.textAlign='center';g.font='28px Inter, system-ui, sans-serif';g.fillText(GLYPHS[it.shape],x,y);g.restore()}
-      g.fillStyle=css('--ink');
+      g.fillStyle=keyInk();
       it.lines.forEach((l,j)=>g.fillText(l,L.ox+34,y+j*32));
     });
   }
