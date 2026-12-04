@@ -652,7 +652,7 @@ function parse(xml){
       .map(e=>e.textContent.trim().toLowerCase()).filter(x=>x&&!GENERIC.has(x));
     const authors=[...a.querySelectorAll('AuthorList > Author')].map(x=>[x.querySelector('LastName')?.textContent,x.querySelector('ForeName')?.textContent].filter(Boolean).join(', ')).filter(Boolean);
     const abstract=[...a.querySelectorAll('Abstract > AbstractText')].map(x=>(x.getAttribute('Label')?x.getAttribute('Label')+': ':'')+x.textContent.trim()).join(' ');
-    return {authors,abstract,pmid:t('MedlineCitation > PMID'),id:t('MedlineCitation > PMID'),author:t('AuthorList > Author > LastName'),title:t('ArticleTitle'),journal:t('Journal > Title'),
+    return {source:'PubMed',authors,abstract,pmid:t('MedlineCitation > PMID'),id:t('MedlineCitation > PMID'),author:t('AuthorList > Author > LastName'),title:t('ArticleTitle'),journal:t('Journal > Title'),
       year:t('JournalIssue Year')||t('JournalIssue MedlineDate').slice(0,4),
       doi:t('PubmedData > ArticleIdList > ArticleId[IdType="doi"]'),terms:[...new Set(terms)]};
   });
@@ -1612,6 +1612,8 @@ function legend(gs){
   });
 }
 
+// de dónde salieron los datos del artículo y, en mapas de citas, sus conexiones
+const sourceLine=p=>p.source?'Source: '+p.source+(p.via&&citeEdges?' · citation links: '+p.via:''):'';
 function show(title,lines,url){
   const box=$('info');showHidden(null);box.replaceChildren();placeInfo();hideTip();
   const h=document.createElement('b');h.textContent=title;box.append(h);
@@ -2103,7 +2105,7 @@ function draw(){
   let pending=false;
   cy.on('drag','node[^ring]',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;placeTitles()})});
   cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');const p=papers.find(x=>x.id===ev.target.id());
-    show(p.title,[p.journal+' ('+p.year+')','Terms: '+(p.terms.join('; ')||'no terms')],
+    show(p.title,[p.journal+' ('+p.year+')',sourceLine(p),'Terms: '+(p.terms.join('; ')||'no terms')].filter(Boolean),
       link(p));
     paperTools(p);
     if(p.id===seed||!(p.pmid||p.doi))return;
@@ -2205,7 +2207,7 @@ async function preprints(text,y1,y2,found){
     const own=(x.keywordList?.keyword||[]).map(k=>unmark(k).toLowerCase()).filter(k=>k&&!GENERIC.has(k));
     const matched=found.length?vocabulary.filter(v=>v[1].test(body)).map(v=>v[0]):titleWords(title);
     const authors=(x.authorList?.author||[]).map(a=>[a.lastName,a.firstName].filter(Boolean).join(', ')||a.collectiveName).filter(Boolean);
-    out.push({pre:true,id:String(x.id),pmid:'',doi,title,abstract,authors,author:authors[0]?.split(',')[0]||'',
+    out.push({source:'Europe PMC',pre:true,id:String(x.id),pmid:'',doi,title,abstract,authors,author:authors[0]?.split(',')[0]||'',
       year:String(x.pubYear||''),journal:'Preprint'+(x.bookOrReportDetails?.publisher?' · '+x.bookOrReportDetails.publisher:''),terms:[...new Set([...own,...matched])]});
   }
   return out;
@@ -2407,6 +2409,7 @@ async function fromCitations(id,pmid,doi){
   if(id!==job)return;
   const order=[pmid,...top.map(c=>c.x)],list=order.map(x=>found.find(p=>p.id===x)).filter(Boolean);
   if(list[0]?.id!==pmid)throw new Error('PMID not found: '+pmid);
+  list.forEach(p=>p.via='iCite');
   showCitations(list,data,'Citations · seed PMID '+pmid,doi||pmid);
 }
 // cada artículo conserva sus 4 vecinos más parecidos
@@ -2433,7 +2436,7 @@ function showCitations(list,data,name,query){
       shared:x.coupled+' shared references · cited together by '+x.cocited+' papers'});
   }));
   ready(list);
-  show(list[0].title,['Seed paper · '+list[0].journal+' ('+list[0].year+')','Tap another paper to see its path to the seed.'],link(list[0]));
+  show(list[0].title,['Seed paper · '+list[0].journal+' ('+list[0].year+')',sourceLine(list[0]),'Tap another paper to see its path to the seed.'].filter(Boolean),link(list[0]));
 }
 
 // sin términos MeSH ni palabras clave, los temas se nombran con palabras del título
@@ -2501,7 +2504,7 @@ async function fromOpen(input){
     if(!top.length)throw new Error('no papers share references or citations');
     const list=[doi,...top.map(c=>c.d)].map(d=>{
       const w=works.get(d),names=(w.author||[]).map(a=>[a.family||a.name,a.given].filter(Boolean).join(', '));
-      return {id:d,pmid:'',doi:d,title:w.title?.[0]||'(untitled)',journal:w['container-title']?.[0]||'',year:String(w.issued?.['date-parts']?.[0]?.[0]||''),
+      return {source:'Crossref',via:'OpenCitations',id:d,pmid:'',doi:d,title:w.title?.[0]||'(untitled)',journal:w['container-title']?.[0]||'',year:String(w.issued?.['date-parts']?.[0]?.[0]||''),
         abstract:(w.abstract||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),authors:names,author:w.author?.[0]?.family||'',terms:[]};
     });
     try{await enrich(list,id)}catch{}
@@ -2545,7 +2548,7 @@ async function fromSeed(text){
     const keep=seed;
     ready(list);
     const p=list.find(x=>x.id===keep);
-    show(p.title,['Seed paper (star) · '+p.journal+' ('+p.year+')'],link(p));
+    show(p.title,['Seed paper (star) · '+p.journal+' ('+p.year+')',sourceLine(p)].filter(Boolean),link(p));
     $('status').textContent+=wanted.note;
   }catch(err){fail(id,err)}
 }
@@ -2578,25 +2581,25 @@ const lowerAll=list=>[...new Set(list.map(t=>String(t||'').toLowerCase().trim())
 function record(x){
   const authors=(x.authors||[]).filter(Boolean),doi=cleanDoi(x.doi),pmid=/^\d+$/.test(x.pmid||'')?String(x.pmid):'';
   return {id:pmid||doi.toLowerCase()||x.key,pmid,doi,title:unmark(x.title)||'(untitled)',authors,author:lastName(authors[0]),journal:unmark(x.journal),
-    year:String(x.year||''),abstract:unmark(x.abstract),terms:lowerAll(x.terms||[]),url:x.url||'',pre:!!x.pre};
+    year:String(x.year||''),abstract:unmark(x.abstract),terms:lowerAll(x.terms||[]),url:x.url||'',pre:!!x.pre,source:x.source||''};
 }
 const OA_FIELDS='id,doi,title,publication_year,authorships,primary_location,abstract_inverted_index,keywords,mesh,ids,referenced_works,cited_by_count';
 function fromOA(w){
   const words=[];
   Object.entries(w.abstract_inverted_index||{}).forEach(([word,at])=>at.forEach(i=>words[i]=word));
-  return record({key:w.id.split('/').pop(),doi:w.doi,pmid:w.ids?.pmid?.split('/').pop(),title:w.title,year:w.publication_year,
+  return record({source:'OpenAlex',key:w.id.split('/').pop(),doi:w.doi,pmid:w.ids?.pmid?.split('/').pop(),title:w.title,year:w.publication_year,
     authors:(w.authorships||[]).map(a=>a.author?.display_name),journal:w.primary_location?.source?.display_name,abstract:words.join(' '),
     terms:[...(w.keywords||[]).map(k=>k.display_name),...(w.mesh||[]).map(m=>m.descriptor_name)],url:w.id});
 }
 const S2_FIELDS='title,year,venue,abstract,authors,externalIds,url';
-const fromS2=w=>record({key:w.paperId,doi:w.externalIds?.DOI,pmid:w.externalIds?.PubMed,title:w.title,year:w.year,journal:w.venue,abstract:w.abstract,
+const fromS2=w=>record({source:'Semantic Scholar',key:w.paperId,doi:w.externalIds?.DOI,pmid:w.externalIds?.PubMed,title:w.title,year:w.year,journal:w.venue,abstract:w.abstract,
   authors:(w.authors||[]).map(a=>a.name),url:w.url||'https://www.semanticscholar.org/paper/'+w.paperId});
 
 const SEARCH={
   epmc:{name:'Europe PMC',run:async(q,y1,y2,n)=>{
     const query='('+q+')'+(y1||y2?' AND PUB_YEAR:['+(y1||'1800')+' TO '+(y2||'2100')+']':'')+($('pre').checked?'':' NOT SRC:PPR');
     const json=await ask('Europe PMC',EPMC+new URLSearchParams({query,format:'json',resultType:'core',pageSize:n}));
-    return (json?.resultList?.result||[]).map(x=>record({key:x.id,doi:x.doi,pmid:x.pmid,title:x.title,year:x.pubYear,abstract:x.abstractText,
+    return (json?.resultList?.result||[]).map(x=>record({source:'Europe PMC',key:x.id,doi:x.doi,pmid:x.pmid,title:x.title,year:x.pubYear,abstract:x.abstractText,
       journal:x.journalInfo?.journal?.title||x.bookOrReportDetails?.publisher,pre:x.source==='PPR',
       authors:(x.authorList?.author||[]).map(a=>[a.lastName,a.firstName].filter(Boolean).join(', ')||a.collectiveName),
       terms:[...(x.keywordList?.keyword||[]).map(unmark),...(x.meshHeadingList?.meshHeading||[]).map(m=>m.descriptorName)],
@@ -2622,14 +2625,14 @@ const SEARCH={
   crossref:{name:'Crossref',run:async(q,y1,y2,n)=>{
     const filter=['type:journal-article',y1&&'from-pub-date:'+y1,y2&&'until-pub-date:'+y2].filter(Boolean).join(',');
     const json=await ask('Crossref','https://api.crossref.org/works?'+new URLSearchParams({query:q,rows:n,filter,select:'DOI,title,author,issued,container-title,abstract,subject'}));
-    return (json?.message?.items||[]).map(w=>record({key:w.DOI,doi:w.DOI,title:w.title?.[0],year:w.issued?.['date-parts']?.[0]?.[0],journal:w['container-title']?.[0],
+    return (json?.message?.items||[]).map(w=>record({source:'Crossref',key:w.DOI,doi:w.DOI,title:w.title?.[0],year:w.issued?.['date-parts']?.[0]?.[0],journal:w['container-title']?.[0],
       abstract:w.abstract,authors:(w.author||[]).map(a=>[a.family||a.name,a.given].filter(Boolean).join(', ')),terms:w.subject}));
   }},
   arxiv:{name:'arXiv',run:async(q,y1,y2,n)=>{
     const words=q.replace(/[^\p{L}\p{N}\s"-]/gu,' ').trim().split(/\s+/).filter(w=>!/^(and|or|not)$/i.test(w));
     const query=words.join(' AND ')+(y1||y2?' AND publicationYear:['+(y1||'1990')+' TO '+(y2||'2100')+']':'');
     const json=await ask('DataCite','https://api.datacite.org/dois?'+new URLSearchParams({'client-id':'arxiv.content',query,'page[size]':n,sort:'relevance'}));
-    return (json?.data||[]).map(({id,attributes:a})=>record({key:id,doi:a.doi,title:a.titles?.[0]?.title,year:a.publicationYear,journal:'arXiv',pre:true,
+    return (json?.data||[]).map(({id,attributes:a})=>record({source:'arXiv (via DataCite)',key:id,doi:a.doi,title:a.titles?.[0]?.title,year:a.publicationYear,journal:'arXiv',pre:true,
       abstract:a.descriptions?.find(d=>d.descriptionType==='Abstract')?.description,authors:(a.creators||[]).map(c=>c.name),
       terms:(a.subjects||[]).map(x=>String(x.subject||'').replace(/\s*\([^)]*\)$/,'')).filter(t=>!/^FOS:|^\d/.test(t))}));
   }},
@@ -2643,7 +2646,7 @@ const SEARCH={
       +'?p dblp:yearOfPublication ?y . '+years+'OPTIONAL { ?p dblp:doi ?d } OPTIONAL { ?p dblp:publishedIn ?v } OPTIONAL { ?p dblp:hasSignature ?s . ?s dblp:signatureDblpName ?name } } '
       +'GROUP BY ?p ORDER BY DESC(?year) LIMIT '+(+n);
     const json=await ask('DBLP','https://sparql.dblp.org/sparql?query='+encodeURIComponent(query),{headers:{Accept:'application/sparql-results+json'}});
-    return (json?.results?.bindings||[]).map(x=>record({key:x.p.value.split('/rec/')[1]||x.p.value,doi:x.doi?.value,title:x.title?.value?.replace(/\.$/,''),year:x.year?.value,
+    return (json?.results?.bindings||[]).map(x=>record({source:'DBLP',key:x.p.value.split('/rec/')[1]||x.p.value,doi:x.doi?.value,title:x.title?.value?.replace(/\.$/,''),year:x.year?.value,
       journal:x.venue?.value,authors:(x.authors?.value||'').split('|'),url:x.p.value}));
   }}
 };
@@ -2841,7 +2844,7 @@ function parseRIS(text){
     const one=(...k)=>k.map(x=>r[x]?.[0]).find(Boolean)||'';
     const authors=r.AU||r.A1||[];
     const an=one('AN');
-    return {id:'ris'+i,pmid:/^\d{1,9}$/.test(an)&&/pubmed|medline|nlm/i.test(one('DB','DP','UR'))?an:'',
+    return {source:'RIS file',id:'ris'+i,pmid:/^\d{1,9}$/.test(an)&&/pubmed|medline|nlm/i.test(one('DB','DP','UR'))?an:'',
       title:one('TI','T1','CT')||'(untitled)',authors,author:(authors[0]||'').split(',')[0],
       journal:one('JO','T2','JF','JA'),year:one('PY','Y1','DA').match(/\d{4}/)?.[0]||'',
       doi:cleanDoi(one('DO')||(r.UR||[]).find(u=>u.includes('doi.org'))),abstract:one('AB','N2'),
@@ -2920,7 +2923,7 @@ const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null;
 function restore(map){
   if(map?.app!=='gallium'||!Array.isArray(map.papers)||!map.papers.length||map.papers.length>500)throw new Error('not a valid Gallium map');
   const list=map.papers.map(p=>({pre:p.pre===true,added:p.added===true,id:text(p.id),pmid:/^\d*$/.test(p.pmid)?text(p.pmid):'',doi:text(p.doi),year:text(p.year),author:text(p.author),
-    title:text(p.title),journal:text(p.journal),abstract:text(p.abstract),authors:texts(p.authors),terms:texts(p.terms),url:/^https:\/\//.test(p.url)?text(p.url):''}));
+    title:text(p.title),journal:text(p.journal),abstract:text(p.abstract),authors:texts(p.authors),terms:texts(p.terms),url:/^https:\/\//.test(p.url)?text(p.url):'',source:text(p.source).slice(0,40),via:text(p.via).slice(0,40)}));
   start('Opening the map…');
   SETTINGS.forEach(id=>{
     const el=$(id),v=map.settings?.[id];
@@ -3036,7 +3039,7 @@ function renderList(){
     check.onchange=()=>{check.checked?selected.add(p.id):selected.delete(p.id);count()};
     const d=document.createElement('details'),sum=document.createElement('summary');
     sum.textContent=p.title;
-    const meta=document.createElement('small');meta.textContent=[p.author,p.journal,p.year].filter(Boolean).join(' · ');
+    const meta=document.createElement('small');meta.textContent=[p.author,p.journal,p.year,p.source].filter(Boolean).join(' · ');
     const abs=document.createElement('p');abs.textContent=p.abstract||'No abstract.';
     const acts=document.createElement('div');acts.className='acts';
     if(link(p)){const a=document.createElement('a');a.href=link(p);a.target='_blank';a.rel='noopener';a.textContent='Open paper';acts.append(a)}

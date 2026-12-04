@@ -158,7 +158,7 @@ Gallium is meant for exploring a field. It does not replace a systematic search.
 | [Unpaywall](https://unpaywall.org/) | Free PDF of a paper (asks for your email) |
 | [CORE](https://core.ac.uk/) | Link to search each paper |
 
-Choose the source next to the search box. Where a source gives no keywords, Gallium takes terms from titles and abstracts.
+Choose the source next to the search box. Each paper’s card shows the source it came from. Where a source gives no keywords, Gallium takes terms from titles and abstracts.
 
 arXiv and CORE do not accept requests from a web page, which is why arXiv is read through DataCite and CORE is only a link.
 
