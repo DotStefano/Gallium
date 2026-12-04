@@ -95,11 +95,15 @@ Click a group's name or area to change it, one group or all at once.
 
 ## Years and timeline
 
+![Citation map shaded by year, with the timeline and round buttons](docs/img/timeline.jpg)
+
 - **Shading:** darker circles are newer papers, lighter ones older, keeping each topic color. In Settings → Node shading by year you can choose year only or topic color only.
 - **Timeline:** a bar per year with a two-handle slider. Papers outside the range are hidden on screen and in exports.
 - **Round buttons** (bottom left): **?** explains how to read the map, the target centers on the seed paper, and the bars show or hide the timeline.
 
 ## List, prior and derivative works
+
+![Prior works of a citation map](docs/img/prior-works.jpg)
 
 - **List view:** the papers of the map with abstract, sorting, text filter and RIS export.
 - **Prior works:** the papers most cited by those in the map.
