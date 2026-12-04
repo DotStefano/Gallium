@@ -260,10 +260,10 @@ main.drop #empty{border-color:var(--accent)}
 #mode{display:flex;flex:none;gap:2px;padding:2px;border-radius:10px;background:var(--bg)}
 #mode button{border:0;height:32px;padding:0 10px;background:transparent}
 #mode button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-#sourcerow{flex:none;font-size:0}
-#sourcerow select{width:170px;height:36px;font-size:13px}
-#sourcerow[hidden]{display:none}
-.searchwrap:has(#sourcerow:not([hidden])){flex-basis:900px}
+#sourcerow,#dbrow{flex:none;font-size:0}
+#sourcerow select,#dbrow select{width:170px;height:36px;font-size:13px}
+#sourcerow[hidden],#dbrow[hidden]{display:none}
+.searchwrap:has(#sourcerow:not([hidden])),.searchwrap:has(#dbrow:not([hidden])){flex-basis:900px}
 body.wide #bar{display:none}
 #style summary{cursor:pointer;font-weight:600;font-size:13px}
 #style label{margin-top:10px;font-size:13px}
@@ -283,7 +283,7 @@ body.wide #bar{display:none}
   nav{gap:3px}
   nav button,nav .menu summary{padding:0 6px}
   nav .step,nav #theme{width:30px;padding:0}
-  #sourcerow select{width:140px}
+  #sourcerow select,#dbrow select{width:140px}
   nav{margin-left:auto}
   nav button,.menu summary{padding:0 9px;font-size:13px}
   .menu{position:static}
@@ -367,12 +367,17 @@ main.ruled #corner{left:calc(var(--nl,16px) + 28px)}
 .item .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .item .acts button{height:26px;padding:0 9px;font-size:12px}
 @media(max-width:900px){#timeline{right:auto;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 102px);width:min(250px,calc(100% - 28px))}#views button{font-size:12px;padding:0 9px}}
-#views #hiddenbtn[aria-pressed=true]{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d,0 0 10px 1px rgba(229,72,77,.55)}
-#views #hiddenwhy{width:32px;padding:0;border-radius:50%;font-weight:700}
-#views button[hidden],#why[hidden]{display:none}
-#why{position:absolute;z-index:6;left:calc(var(--nl,16px) + 14px);width:min(320px,calc(100% - 28px));max-height:60%;overflow:auto;padding:12px 14px;font-size:12.5px;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(20,26,36,.2)}
-#why p{margin:0 0 7px}
-#why button{height:30px;font-size:12.5px}
+.related{display:flex;gap:6px;flex-wrap:wrap}
+.related button{flex:1;height:32px;font-size:13px}
+.tabs[hidden]{display:none}
+#info .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+#info .tools button{height:30px;padding:0 10px;font-size:12.5px}
+#info .tools button[hidden],#info .note[hidden]{display:none}
+#info .tools .round{width:30px;padding:0;border-radius:50%;font-weight:700}
+#info .tools button[aria-pressed=true]{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d,0 0 10px 1px rgba(229,72,77,.55)}
+#info .note{margin-top:6px;font-size:12px;color:var(--mute)}
+#info .tools a{font-size:12.5px}
+#filters h4:first-child{border:0;margin-top:0;padding-top:0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -380,16 +385,20 @@ main.ruled #corner{left:calc(var(--nl,16px) + 28px)}
 </head>
 <body>
 <header id="bar">
-<div class="brand"><h1>Gallium</h1><span>PubMed · iCite · Crossref · OpenCitations</span></div>
+<div class="brand"><h1>Gallium</h1><span>PubMed · OpenAlex · Semantic Scholar · and more</span></div>
 <div class="searchwrap">
 <form id="f">
 <div id="mode" role="group" aria-label="Map type"><button type="button" data-mode="terms" aria-pressed="true">By topics</button><button type="button" data-mode="cites" aria-pressed="false">By citations</button></div>
 <input id="q" aria-label="Search" placeholder="MeSH term, Keyword, PMID, DOI">
-<label id="sourcerow" hidden>Citation source<select id="source"><option value="icite">iCite (PubMed only)</option><option value="open">Crossref + OpenCitations (any DOI)</option></select></label>
+<label id="dbrow">Search in<select id="db"><option value="pubmed">PubMed</option><option value="epmc">Europe PMC</option><option value="openalex">OpenAlex</option><option value="s2">Semantic Scholar</option><option value="crossref">Crossref</option><option value="arxiv">arXiv (via DataCite)</option><option value="dblp">DBLP</option></select></label>
+<label id="sourcerow" hidden>Citation source<select id="source"><option value="icite">iCite (PubMed only)</option><option value="open">Crossref + OpenCitations</option><option value="openalex">OpenAlex</option><option value="s2">Semantic Scholar</option></select></label>
 <button id="go" type="button">Search</button>
 <button id="filtbtn" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
 </form>
 <div id="filters" class="pop" hidden>
+<h4>Related works</h4>
+<div class="related"><button id="priorbtn" type="button" title="Papers most cited by the papers in the map">Prior works</button><button id="derivbtn" type="button" title="Papers that cite the most papers in the map">Derivative works</button></div>
+<h4>Search</h4>
 <div class="line"><label for="scope">Search scope (1–4)</label><input id="scopen" type="number" min="1" max="4" step="1" value="3" aria-label="Scope, as a number"></div>
 <input id="scope" type="range" min="1" max="4" step="1" value="3" aria-describedby="scopetext">
 <div class="ends"><span>1 · Narrow</span><span>4 · Broad</span></div>
@@ -466,6 +475,12 @@ main.ruled #corner{left:calc(var(--nl,16px) + 28px)}
 <label>Text size<input id="stext" type="range" min="0.6" max="2.5" step="0.1" value="1"></label>
 <label>Link width<input id="sedge" type="range" min="0.3" max="3" step="0.1" value="1"></label>
 <label>Link opacity<input id="salpha" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+</details>
+<details class="group"><summary>Data sources</summary>
+<label>OpenAlex API key (optional)<input id="key_openalex" type="password" autocomplete="off"></label>
+<label>Semantic Scholar API key (optional)<input id="key_s2" type="password" autocomplete="off"></label>
+<label>Your email, for Unpaywall (free PDF)<input id="key_mail" type="email" autocomplete="email"></label>
+<p class="hint">These stay in this browser. They are not saved in map files and are only sent to the service they belong to.</p>
 </details>
 <details class="group"><summary>Layout</summary>
 <label class="check"><input id="center" type="checkbox" disabled> Center on the seed paper</label>
@@ -607,10 +622,10 @@ main.ruled #corner{left:calc(var(--nl,16px) + 28px)}
 <button id="tcsv" type="button"></button>
 <button id="tcolorreset" type="button">Back to palette colors</button>
 </div>
-<div id="views" hidden><button id="listbtn" type="button">List view</button><button id="priorbtn" type="button" title="Papers most cited by the papers in the map">Prior works</button><button id="derivbtn" type="button" title="Papers that cite the most papers in the map">Derivative works</button><button id="hiddenbtn" type="button" aria-pressed="false">Hidden links</button><button id="hiddenwhy" type="button" title="Why are some links hidden?" aria-label="Why are some links hidden?" aria-expanded="false">?</button><button id="hiddencsv" type="button" hidden>Download CSV</button></div>
-<div id="why" hidden role="dialog" aria-label="Hidden links"></div>
+<div id="views" hidden><button id="listbtn" type="button">List view</button></div>
+
 <section id="list" hidden aria-label="Paper list">
-<header><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="map">In the map</button><button type="button" role="tab" data-tab="prior">Prior works</button><button type="button" role="tab" data-tab="deriv">Derivative works</button></div><p id="listnote" class="hint"></p><select id="sort" aria-label="Sort"><option value="rank">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title</option></select><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button><button id="closelist" type="button">Close</button></header>
+<header><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="prior">Prior works</button><button type="button" role="tab" data-tab="deriv">Derivative works</button></div><p id="listnote" class="hint"></p><select id="sort" aria-label="Sort"><option value="rank">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title</option></select><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button><button id="closelist" type="button">Close</button></header>
 <div id="items"></div>
 </section>
 </main>
@@ -979,7 +994,6 @@ function netStyle(){
       'border-width':n=>n.data('on')?5:0,'border-style':n=>n.data('dash')?'dashed':'solid','border-dash-pattern':n=>dashPattern(n.data('dash')),
       'border-color':'data(color)',label:'','z-compound-depth':'bottom'}},
     {selector:'edge.ghost',style:{'line-color':'#e5484d',width:1.2,opacity:0.85,'underlay-color':'#ff4d55','underlay-opacity':0.2,'underlay-padding':3,'z-index':0}},
-    {selector:'edge.ghost[?dense]',style:{width:0.8,opacity:0.5,'underlay-opacity':0.09,'underlay-padding':2}},
     {selector:'.faded',style:{opacity:0.08}},
     {selector:'.out',style:{display:'none'}}];
 }
@@ -1590,9 +1604,9 @@ function legend(gs){
 }
 
 function show(title,lines,url){
-  const box=$('info');box.replaceChildren();placeInfo();hideTip();
+  const box=$('info');showHidden(null);box.replaceChildren();placeInfo();hideTip();
   const h=document.createElement('b');h.textContent=title;box.append(h);
-  const x=document.createElement('button');x.type='button';x.className='close';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=()=>{box.replaceChildren();cy?.edges().removeClass('sel');hideTip()};box.append(x);
+  const x=document.createElement('button');x.type='button';x.className='close';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=()=>{showHidden(null);box.replaceChildren();cy?.edges().removeClass('sel');hideTip()};box.append(x);
   lines.forEach(l=>{const d=document.createElement('div');d.textContent=l;box.append(d)});
   if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Open paper';box.append(a)}
 }
@@ -1686,68 +1700,75 @@ function cutLink(e,terms){
   });
 }
 // ---------- enlaces ocultos ----------
-let citeExtra=null,showingHidden=false;
+let citeExtra=null,hiddenFor=null;
 const WHY={limit:()=>citeEdges?'Not among the 4 most similar of either paper':'Not among the '+$('knn').value+' strongest of either paper',
   cut:()=>'Cut by you',terms:()=>'Their shared terms were excluded'};
-function hiddenLinks(){
+function hiddenLinks(id){
   if(!cy)return [];
   const all=citeEdges?[...citeEdges,...(citeExtra||[])]:edges(papers,+$('min').value).map(x=>x.data);
   const there=new Set(cy.edges().not('.ghost').map(e=>e.id())),df=frequencies(),known=new Set(papers.map(p=>p.id));
   const kept=new Set((citeEdges||prune(all.map(d=>({data:d})),+$('knn').value).map(x=>x.data)).map(d=>d.id));
-  return all.filter(d=>!there.has(d.id)&&known.has(d.source)&&known.has(d.target))
+  return all.filter(d=>(!id||d.source===id||d.target===id)&&!there.has(d.id)&&known.has(d.source)&&known.has(d.target))
     .map(d=>({...d,why:cuts.has(d.id)?'cut':kept.has(d.id)||!linkData(d,df)?'terms':'limit'}));
 }
+// solo se dibujan los del artículo elegido
 function paintHidden(){
   if(!cy)return;
   cy.$('edge.ghost').remove();
-  const list=hiddenLinks();
-  if(!list.length)showingHidden=false;
-  $('hiddenbtn').textContent='Hidden links ('+list.length+')';
-  $('hiddenbtn').disabled=!list.length;
-  $('hiddenbtn').setAttribute('aria-pressed',showingHidden);
-  $('hiddencsv').hidden=!showingHidden;
-  if(showingHidden)cy.add(list.filter(d=>cy.getElementById(d.source).length&&cy.getElementById(d.target).length)
-    .map(d=>({group:'edges',classes:'ghost',data:{id:'hidden:'+d.id,source:d.source,target:d.target,w:d.w,why:d.why,shared:d.shared,dense:list.length>200?1:0}})));
-  if(!$('why').hidden)paintWhy();
+  if(hiddenFor&&!cy.getElementById(hiddenFor).length)hiddenFor=null;
+  if(hiddenFor)cy.add(hiddenLinks(hiddenFor).filter(d=>cy.getElementById(d.source).length&&cy.getElementById(d.target).length)
+    .map(d=>({group:'edges',classes:'ghost',data:{id:'hidden:'+d.id,source:d.source,target:d.target,w:d.w,why:d.why,shared:d.shared}})));
+  const btn=$('hiddenbtn');
+  if(!btn)return;
+  const n=hiddenLinks(btn.dataset.paper).length;
+  btn.textContent='Hidden links ('+n+')';btn.disabled=!n;
+  btn.setAttribute('aria-pressed',hiddenFor===btn.dataset.paper&&n>0);
+  $('hiddencsv').hidden=!(hiddenFor===btn.dataset.paper&&n);
+  if(!hiddenFor)$('ghostinfo')?.replaceChildren();
 }
-function showHidden(on){showingHidden=on;hideTip();closeEdge();paintHidden()}
-function hiddenCsv(){
+function showHidden(id){
+  if(hiddenFor===id)return;
+  hiddenFor=id;
+  if(id){cy.elements().removeClass('faded');hideTip();closeEdge()}
+  paintHidden();
+}
+function hiddenCsv(id){
   const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
   const byId=new Map(papers.map(p=>[p.id,p]));
   const paper=p=>[p.pmid,p.doi,p.title,p.author,p.year];
   const head=n=>['PMID','DOI','Title','First author','Year'].map(x=>x+' '+n);
   const rows=[[...head('A'),...head('B'),'Why hidden',citeEdges?'Shared citations':'Shared terms','Strength'],
-    ...hiddenLinks().sort((a,b)=>b.w-a.w).map(d=>[...paper(byId.get(d.source)),...paper(byId.get(d.target)),WHY[d.why](),d.shared,(+d.w).toFixed(2)])];
+    ...hiddenLinks(id).sort((a,b)=>b.w-a.w).map(d=>[...paper(byId.get(d.source)),...paper(byId.get(d.target)),WHY[d.why](),d.shared,(+d.w).toFixed(2)])];
   save(URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv;charset=utf-8'})),'gallium-hidden-links.csv');
 }
-function paintWhy(){
-  const box=$('why'),list=hiddenLinks();
-  const count=why=>list.filter(d=>d.why===why).length;
-  const lines=['A map with every link would be unreadable, so Gallium only draws the strongest ones. No paper is removed from your search.',
-    citeEdges?'Each paper keeps its 4 most similar papers (shared references and citations). A link stays if either paper picks it.'
-      :$('knn').value==='0'?'Links per paper is set to All, so none are hidden by that limit.'
-      :'Each paper keeps its '+$('knn').value+' strongest links; a link stays if either paper picks it. Change it in Settings → Links per paper.',
-    citeEdges?'':'Papers sharing fewer than '+$('min').value+' terms are not linked at all, so they are not listed here.',
-    citeEdges&&!citeExtra?'This map was saved before hidden links were recorded: search the seed again to see them.':'',
-    ...['limit','cut','terms'].filter(count).map(why=>WHY[why]()+': '+count(why)),
-    list.length?'':'There are no hidden links in this map.'].filter(Boolean);
-  box.replaceChildren(...lines.map(t=>{const el=document.createElement('p');el.textContent=t;return el}));
-  if(list.length){const b=document.createElement('button');b.type='button';b.textContent='Download CSV';b.onclick=hiddenCsv;box.append(b)}
+function whyHidden(id){
+  const list=hiddenLinks(id),count=why=>list.filter(d=>d.why===why).length;
+  return ['Only the strongest links are drawn so the map stays readable.',
+    citeEdges?'Each paper keeps its 4 most similar papers.':$('knn').value==='0'?'Links per paper is set to All.'
+      :'Each paper keeps its '+$('knn').value+' strongest links (Filters → Links per paper).',
+    citeEdges?'':'Papers sharing fewer than '+$('min').value+' terms are not linked at all.',
+    citeEdges&&!citeExtra?'This map was saved before hidden links were recorded: search the seed again.':'',
+    ...['limit','cut','terms'].filter(count).map(why=>WHY[why]()+': '+count(why)+'.')].filter(Boolean).join(' ');
 }
-function openWhy(open){
-  const box=$('why');box.hidden=!open;$('hiddenwhy').setAttribute('aria-expanded',open);
-  if(!open)return;
-  $('help').hidden=true;
-  box.style.top=$('hiddenwhy').getBoundingClientRect().bottom-box.parentElement.getBoundingClientRect().top+6+'px';
-  paintWhy();
+// lo que se puede hacer con un artículo, en su ficha
+function paperTools(p){
+  const row=document.createElement('div');row.className='tools';
+  const button=(text,run,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=run;if(cls)b.className=cls;row.append(b);return b};
+  const hid=button('Hidden links',()=>showHidden(hiddenFor===p.id?null:p.id));hid.id='hiddenbtn';hid.dataset.paper=p.id;
+  const note=document.createElement('div');note.className='note';note.id='hiddennote';note.hidden=true;
+  const why=button('?',()=>{note.textContent=whyHidden(p.id);note.hidden=!note.hidden},'round');
+  why.id='hiddenwhy';why.title='Why are some links hidden?';why.setAttribute('aria-label',why.title);
+  const csv=button('Download CSV',()=>hiddenCsv(p.id));csv.id='hiddencsv';csv.hidden=true;
+  const more=document.createElement('div');more.className='tools';
+  if(p.doi){const b=document.createElement('button');b.type='button';b.textContent='Free PDF';b.title='Look for an open copy with Unpaywall';b.onclick=()=>freePdf(p,b);more.append(b)}
+  const core=document.createElement('a');core.href='https://core.ac.uk/search?q='+encodeURIComponent(p.title);core.target='_blank';core.rel='noopener';core.textContent='Search in CORE';
+  more.append(core);
+  const ghost=document.createElement('div');ghost.className='note';ghost.id='ghostinfo';
+  $('info').append(row,note,ghost,more);
+  paintHidden();
 }
-$('hiddenbtn').onclick=()=>showHidden(!showingHidden);
-$('hiddenwhy').onclick=()=>openWhy($('why').hidden);
-$('hiddencsv').onclick=hiddenCsv;
-addEventListener('keydown',ev=>{if(ev.key==='Escape')openWhy(false)});
-addEventListener('pointerdown',ev=>{if(!ev.target.closest('#why,#hiddenwhy'))openWhy(false)},true);
 // las figuras exportadas no llevan los enlaces ocultos
-$('exportmenu').addEventListener('click',()=>{if(showingHidden)showHidden(false)},true);
+$('exportmenu').addEventListener('click',()=>showHidden(null),true);
 
 // unas tijeras cortan el enlace como si fuera un hilo
 function snip(e,done){
@@ -2075,15 +2096,16 @@ function draw(){
   cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');const p=papers.find(x=>x.id===ev.target.id());
     show(p.title,[p.journal+' ('+p.year+')','Terms: '+(p.terms.join('; ')||'no terms')],
       link(p));
+    paperTools(p);
     if(p.id===seed||!(p.pmid||p.doi))return;
     const drop=document.createElement('button');drop.type='button';drop.className='drop exc';drop.textContent='Exclude from map';
     drop.onclick=()=>removeFromMap(p);$('info').append(drop)});
   cy.on('tap','edge',ev=>{
     const e=ev.target;
     if(!e.hasClass('ghost'))return showEdge(e,ev.renderedPosition);
-    closeEdge();cy.edges().removeClass('sel');
-    show('Hidden link',[...[e.source(),e.target()].map(n=>{const p=papers.find(x=>x.id===n.id());return p.author+' '+p.year+': '+p.title}),
-      'Why hidden: '+WHY[e.data('why')](),(citeEdges?'':'Shared terms: ')+e.data('shared')]);
+    const other=papers.find(x=>x.id===(e.source().id()===hiddenFor?e.target():e.source()).id());
+    $('ghostinfo')?.replaceChildren(...['Hidden link to '+other.author+' '+other.year+': '+other.title,
+      WHY[e.data('why')]()+'.',(citeEdges?'':'Shared terms: ')+e.data('shared')].map(t=>{const d=document.createElement('div');d.textContent=t;return d}));
   });
   cy.on('mouseover','edge',ev=>{ev.target.addClass('hov');$('net').style.cursor='pointer'});
   cy.on('mouseout','edge',ev=>{ev.target.removeClass('hov');$('net').style.cursor=''});
@@ -2100,7 +2122,7 @@ function draw(){
   cy.on('tap',ev=>{
     const t=ev.target,ring=t!==cy&&/^(halo|topic)-/.test(t.id());
     if(!ring)closeTopicPop();
-    if(t===cy||ring){cy.elements().removeClass('faded');closeEdge()}
+    if(t===cy||ring){showHidden(null);cy.elements().removeClass('faded');closeEdge()}
     if(ring)openTopicPop(t.id().replace(/^(halo|topic)-/,''),ev.renderedPosition);
   });
   cy.on('mouseover','.halo,.topic',()=>$('net').style.cursor='pointer');
@@ -2121,12 +2143,12 @@ const esearch=async params=>(await (await get('esearch.fcgi',{db:'pubmed',retmod
 const efetch=async ids=>parse(await (await get('efetch.fcgi',{db:'pubmed',retmode:'xml',id:ids.join(',')})).text());
 const pause=()=>new Promise(r=>setTimeout(r,400)); // límite de 3 consultas por segundo
 const cleanDoi=d=>(String(d||'').match(/10\.\d{4,9}\/[^\s"<>]+/)?.[0]||'').replace(/[.,;:)\]}]+$/,'');
-const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/':/^[0-9a-f]{40}$/.test(p.id)?'https://www.semanticscholar.org/paper/'+p.id:'';
+const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/':p.url?p.url:/^[0-9a-f]{40}$/.test(p.id)?'https://www.semanticscholar.org/paper/'+p.id:'';
 
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
-  $('list').hidden=true;['views','corner','timeline','help','why'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
-  papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;showingHidden=false;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
+  $('list').hidden=true;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
+  papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;hiddenFor=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
   layoutStage();
   $('status').textContent=message;
   $('empty').hidden=true;
@@ -2241,8 +2263,12 @@ function paintFilters(){
   $('scopetext').textContent=SCOPES[$('scope').value];
   if(document.activeElement!==$('scopen'))$('scopen').value=$('scope').value;
   const cites=mode==='cites';
-  $('scope').disabled=$('scopen').disabled=cites;
+  const pubmed=$('db').value==='pubmed';
+  $('scope').disabled=$('scopen').disabled=cites||!pubmed;
+  $('pre').disabled=!(pubmed||$('db').value==='epmc');
+  if(!pubmed&&!cites)$('scopetext').textContent='Scope applies to PubMed searches only.';
   paintCuts();
+  $('priorbtn').disabled=$('derivbtn').disabled=!cy;
   $('filthelp').textContent=cites?'In “By citations”, Exclude applies and Include words filter the result; scope has no effect.'
     :'Separate with commas. A word filters the search; a DOI or PMID adds or removes that paper.';
 }
@@ -2251,7 +2277,7 @@ function countHits(){
   clearTimeout(hitsTimer);
   const run=++hitsJob,text=$('q').value.trim();
   $('hits').textContent='';
-  if($('filters').hidden||mode==='cites'||!text||/^\d{6,9}$/.test(text)||cleanDoi(text))return;
+  if($('filters').hidden||mode==='cites'||$('db').value!=='pubmed'||!text||/^\d{6,9}$/.test(text)||cleanDoi(text))return;
   hitsTimer=setTimeout(async()=>{
     const y1=$('y1').value,y2=$('y2').value,dates=y1||y2?{datetype:'pdat',mindate:y1||'1800',maxdate:y2||'2100'}:{};
     try{
@@ -2264,6 +2290,7 @@ function filtersOpen(open){
   $('filters').hidden=!open;$('filtbtn').setAttribute('aria-expanded',open);
   if(open){paintFilters();countHits()}
 }
+$('db').addEventListener('change',paintFilters);
 $('filtbtn').onclick=()=>filtersOpen($('filters').hidden);
 ['scope','finc','fex'].forEach(x=>$(x).addEventListener('input',()=>{paintFilters();countHits()}));
 ['q','y1','y2','n'].forEach(x=>$(x).addEventListener('input',countHits));
@@ -2293,6 +2320,7 @@ async function search(){
   if(mode==='cites'){$('status').textContent='A citation map starts from one paper: enter its DOI or PMID.';return}
   const y1=$('y1').value,y2=$('y2').value;
   if(y1&&y2&&+y1>+y2){$('status').textContent='The start year is after the end year.';return}
+  if($('db').value!=='pubmed')return searchOther(text,y1,y2);
   const dates=y1||y2?{datetype:'pdat',mindate:y1||'1800',maxdate:y2||'2100'}:{};
   const id=start('Searching…');label=text;
   try{
@@ -2321,7 +2349,7 @@ function setMode(next){
   ['n','y1','y2','min'].forEach(x=>$(x).disabled=cites);
   $('q').placeholder=cites?'PMID, DOI':'MeSH term, Keyword, PMID, DOI';
   paintFilters();
-  $('sourcerow').hidden=!cites;
+  $('sourcerow').hidden=!cites;$('dbrow').hidden=cites;
 }
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
   if(b.dataset.mode===mode)return;
@@ -2410,7 +2438,7 @@ async function getJSON(url,id){
     try{r=await fetch(url,{signal:AbortSignal.timeout(30000)})}catch{}
     if(r?.ok)return r.json();
     if(r?.status===404)return null;
-    if(attempt===4||id!==job)throw new Error(new URL(url).hostname+' is not responding; try again in a minute or use iCite');
+    if(attempt===4||id!==job)throw new Error(new URL(url).hostname+' is not responding; try again in a minute or use another source');
     await wait(1500*attempt);
   }
 }
@@ -2479,6 +2507,7 @@ $('source').onchange=()=>{
 };
 async function fromSeed(text){
   if(mode==='cites'&&$('source').value==='open')return fromOpen(text);
+  if(mode==='cites'&&GRAPHS[$('source').value])return fromGraph(text,$('source').value);
   const id=start('Looking for the seed paper…');
   try{
     const doi=cleanDoi(text);
@@ -2510,6 +2539,262 @@ async function fromSeed(text){
     show(p.title,['Seed paper (star) · '+p.journal+' ('+p.year+')'],link(p));
     $('status').textContent+=wanted.note;
   }catch(err){fail(id,err)}
+}
+
+// ---------- otras fuentes de artículos ----------
+// las claves y el correo son del usuario: solo quedan en su navegador
+['openalex','s2','mail'].forEach(k=>{
+  const el=$('key_'+k);
+  try{el.value=localStorage.getItem('gallium-'+k)||''}catch{}
+  el.addEventListener('change',()=>{try{localStorage.setItem('gallium-'+k,el.value.trim())}catch{}});
+});
+const userKey=k=>$('key_'+k).value.trim();
+async function ask(name,url,options={}){
+  for(let attempt=1;;attempt++){
+    let r=null;
+    try{r=await fetch(url,{...options,signal:AbortSignal.timeout(40000)})}catch{}
+    if(r?.ok)return r.json();
+    if(r?.status===404)return null;
+    if(attempt===3)throw new Error(name+(!r||r.status===429?' is limiting requests: wait a minute, add a free key in Settings → Data sources, or choose another source'
+      :r.status===401||r.status===403?' rejected the key in Settings → Data sources':' answered '+r.status));
+    await wait(2000*attempt);
+  }
+}
+const openalex=(path,params={})=>ask('OpenAlex','https://api.openalex.org/'+path+'?'+new URLSearchParams({...params,...(userKey('openalex')?{api_key:userKey('openalex')}:{})}));
+const s2=(path,body)=>ask('Semantic Scholar','https://api.semanticscholar.org/graph/v1/'+path,{...(body?{method:'POST',body:JSON.stringify(body)}:{}),
+  headers:{...(body?{'Content-Type':'application/json'}:{}),...(userKey('s2')?{'x-api-key':userKey('s2')}:{})}});
+
+const lastName=n=>String(n||'').includes(',')?n.split(',')[0]:String(n||'').trim().split(/\s+/).pop()||'';
+const lowerAll=list=>[...new Set(list.map(t=>String(t||'').toLowerCase().trim()).filter(t=>t&&!GENERIC.has(t)))];
+function record(x){
+  const authors=(x.authors||[]).filter(Boolean),doi=cleanDoi(x.doi),pmid=/^\d+$/.test(x.pmid||'')?String(x.pmid):'';
+  return {id:pmid||doi.toLowerCase()||x.key,pmid,doi,title:unmark(x.title)||'(untitled)',authors,author:lastName(authors[0]),journal:unmark(x.journal),
+    year:String(x.year||''),abstract:unmark(x.abstract),terms:lowerAll(x.terms||[]),url:x.url||'',pre:!!x.pre};
+}
+const OA_FIELDS='id,doi,title,publication_year,authorships,primary_location,abstract_inverted_index,keywords,mesh,ids,referenced_works,cited_by_count';
+function fromOA(w){
+  const words=[];
+  Object.entries(w.abstract_inverted_index||{}).forEach(([word,at])=>at.forEach(i=>words[i]=word));
+  return record({key:w.id.split('/').pop(),doi:w.doi,pmid:w.ids?.pmid?.split('/').pop(),title:w.title,year:w.publication_year,
+    authors:(w.authorships||[]).map(a=>a.author?.display_name),journal:w.primary_location?.source?.display_name,abstract:words.join(' '),
+    terms:[...(w.keywords||[]).map(k=>k.display_name),...(w.mesh||[]).map(m=>m.descriptor_name)],url:w.id});
+}
+const S2_FIELDS='title,year,venue,abstract,authors,externalIds,url';
+const fromS2=w=>record({key:w.paperId,doi:w.externalIds?.DOI,pmid:w.externalIds?.PubMed,title:w.title,year:w.year,journal:w.venue,abstract:w.abstract,
+  authors:(w.authors||[]).map(a=>a.name),url:w.url||'https://www.semanticscholar.org/paper/'+w.paperId});
+
+const SEARCH={
+  epmc:{name:'Europe PMC',run:async(q,y1,y2,n)=>{
+    const query='('+q+')'+(y1||y2?' AND PUB_YEAR:['+(y1||'1800')+' TO '+(y2||'2100')+']':'')+($('pre').checked?'':' NOT SRC:PPR');
+    const json=await ask('Europe PMC',EPMC+new URLSearchParams({query,format:'json',resultType:'core',pageSize:n}));
+    return (json?.resultList?.result||[]).map(x=>record({key:x.id,doi:x.doi,pmid:x.pmid,title:x.title,year:x.pubYear,abstract:x.abstractText,
+      journal:x.journalInfo?.journal?.title||x.bookOrReportDetails?.publisher,pre:x.source==='PPR',
+      authors:(x.authorList?.author||[]).map(a=>[a.lastName,a.firstName].filter(Boolean).join(', ')||a.collectiveName),
+      terms:[...(x.keywordList?.keyword||[]).map(unmark),...(x.meshHeadingList?.meshHeading||[]).map(m=>m.descriptorName)],
+      url:'https://europepmc.org/article/'+x.source+'/'+x.id}));
+  }},
+  openalex:{name:'OpenAlex',run:async(q,y1,y2,n)=>{
+    const out=[];
+    for(let page=1;out.length<n&&page<=2;page++){
+      const json=await openalex('works',{search:q,'per-page':Math.min(n,100),page,select:OA_FIELDS,...(y1||y2?{filter:'publication_year:'+(y1||'1800')+'-'+(y2||'2100')}:{})});
+      out.push(...(json?.results||[]).map(fromOA));
+      if((json?.results||[]).length<100)break;
+    }
+    return out;
+  }},
+  s2:{name:'Semantic Scholar',run:async(q,y1,y2,n)=>{
+    const when=y1||y2?{year:(y1||'')+'-'+(y2||'')}:{};
+    let json=null;
+    // la búsqueda por relevancia está muy limitada sin clave; la masiva es la alternativa
+    try{json=await s2('paper/search?'+new URLSearchParams({query:q,fields:S2_FIELDS,limit:Math.min(n,100),...when}))}
+    catch{json=await s2('paper/search/bulk?'+new URLSearchParams({query:q,fields:S2_FIELDS,sort:'citationCount:desc',...when}))}
+    return (json?.data||[]).slice(0,n).map(fromS2);
+  }},
+  crossref:{name:'Crossref',run:async(q,y1,y2,n)=>{
+    const filter=['type:journal-article',y1&&'from-pub-date:'+y1,y2&&'until-pub-date:'+y2].filter(Boolean).join(',');
+    const json=await ask('Crossref','https://api.crossref.org/works?'+new URLSearchParams({query:q,rows:n,filter,select:'DOI,title,author,issued,container-title,abstract,subject'}));
+    return (json?.message?.items||[]).map(w=>record({key:w.DOI,doi:w.DOI,title:w.title?.[0],year:w.issued?.['date-parts']?.[0]?.[0],journal:w['container-title']?.[0],
+      abstract:w.abstract,authors:(w.author||[]).map(a=>[a.family||a.name,a.given].filter(Boolean).join(', ')),terms:w.subject}));
+  }},
+  arxiv:{name:'arXiv',run:async(q,y1,y2,n)=>{
+    const words=q.replace(/[^\p{L}\p{N}\s"-]/gu,' ').trim().split(/\s+/).filter(w=>!/^(and|or|not)$/i.test(w));
+    const query=words.join(' AND ')+(y1||y2?' AND publicationYear:['+(y1||'1990')+' TO '+(y2||'2100')+']':'');
+    const json=await ask('DataCite','https://api.datacite.org/dois?'+new URLSearchParams({'client-id':'arxiv.content',query,'page[size]':n,sort:'relevance'}));
+    return (json?.data||[]).map(({id,attributes:a})=>record({key:id,doi:a.doi,title:a.titles?.[0]?.title,year:a.publicationYear,journal:'arXiv',pre:true,
+      abstract:a.descriptions?.find(d=>d.descriptionType==='Abstract')?.description,authors:(a.creators||[]).map(c=>c.name),
+      terms:(a.subjects||[]).map(x=>String(x.subject||'').replace(/\s*\([^)]*\)$/,'')).filter(t=>!/^FOS:|^\d/.test(t))}));
+  }},
+  dblp:{name:'DBLP',run:async(q,y1,y2,n)=>{
+    const words=(q.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(w=>!['and','or','not'].includes(w));
+    if(!words.length)return [];
+    const years=[y1&&'STR(?y) >= "'+(+y1)+'"',y2&&'STR(?y) <= "'+(+y2)+'"'].filter(Boolean).map(f=>'FILTER('+f+') ').join('');
+    const query='PREFIX dblp: <https://dblp.org/rdf/schema#> PREFIX ql: <http://qlever.cs.uni-freiburg.de/builtin-functions/> '
+      +'SELECT ?p (SAMPLE(?t) AS ?title) (SAMPLE(?y) AS ?year) (SAMPLE(?d) AS ?doi) (SAMPLE(?v) AS ?venue) (GROUP_CONCAT(?name;separator="|") AS ?authors) '
+      +'WHERE { ?p dblp:title ?t . ?text ql:contains-entity ?t . '+words.map(w=>'?text ql:contains-word "'+w+'" . ').join('')
+      +'?p dblp:yearOfPublication ?y . '+years+'OPTIONAL { ?p dblp:doi ?d } OPTIONAL { ?p dblp:publishedIn ?v } OPTIONAL { ?p dblp:hasSignature ?s . ?s dblp:signatureDblpName ?name } } '
+      +'GROUP BY ?p ORDER BY DESC(?year) LIMIT '+(+n);
+    const json=await ask('DBLP','https://sparql.dblp.org/sparql?query='+encodeURIComponent(query),{headers:{Accept:'application/sparql-results+json'}});
+    return (json?.results?.bindings||[]).map(x=>record({key:x.p.value.split('/rec/')[1]||x.p.value,doi:x.doi?.value,title:x.title?.value?.replace(/\.$/,''),year:x.year?.value,
+      journal:x.venue?.value,authors:(x.authors?.value||'').split('|'),url:x.p.value}));
+  }}
+};
+
+// donde la fuente no da palabras clave, se sacan de títulos y resúmenes
+const COMMON=new Set(('with from that this these those using used use based toward towards their into between through study studies analysis approach new via for and the are can how its our over under about was were been being have has had not but also than then them they which while where when who whom what such more most less least some any all each other both only may might could would should will shall results result method methods conclusion conclusions background objective objectives aim aims patients patient data model models paper present shows show shown found find however therefore among within without respectively significant significantly associated compared including important different several well high higher low lower increased decreased number total group groups two three one first second effect effects role case cases review propose proposed performance work research article abstract introduction purpose design findings').split(' '));
+function autoTerms(list){
+  if(list.filter(p=>p.terms.length>=3).length>list.length*0.8)return;
+  const bags=list.map(p=>{
+    const bag=new Map();
+    (p.title+'. '+p.title+'. '+p.abstract).toLowerCase().split(/[.,;:()\[\]!?"“”]+/).forEach(part=>{
+      const w=part.split(/[^\p{L}\p{N}-]+/u).filter(Boolean),good=x=>x&&x.length>2&&!COMMON.has(x)&&!STOP.has(x)&&!/^[\d-]+$/.test(x);
+      w.forEach((x,i)=>{
+        if(!good(x))return;
+        bag.set(x,(bag.get(x)||0)+1);
+        if(good(w[i+1]))bag.set(x+' '+w[i+1],(bag.get(x+' '+w[i+1])||0)+1);
+      });
+    });
+    return bag;
+  });
+  const df=new Map();
+  bags.forEach(b=>b.forEach((n,t)=>df.set(t,(df.get(t)||0)+1)));
+  list.forEach((p,i)=>{
+    if(p.terms.length>=8)return;
+    const found=[...bags[i]].filter(([t])=>df.get(t)>1&&df.get(t)<=Math.max(2,list.length*0.4))
+      .map(([t,n])=>[t,n*Math.log(list.length/df.get(t))*(t.includes(' ')?1.5:1)]).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0]);
+    p.terms=[...new Set([...p.terms,...found])];
+  });
+}
+const unique=list=>{const seen=new Set();return list.filter(p=>{const k=[p.id,sameTitle(p.title)];if(k.some(x=>x&&seen.has(x)))return false;k.forEach(x=>seen.add(x));return true})};
+async function searchOther(text,y1,y2){
+  const source=SEARCH[$('db').value],id=start('Searching '+source.name+'…');label=text;
+  try{
+    const query=[text,...included().words].join(' ');
+    let list=unique(await source.run(query,y1,y2,+$('n').value));
+    if(id!==job)return;
+    list=refine(list.filter(p=>!excluded().words.some(w=>hasWord(p,w))));
+    autoTerms(list);
+    const wanted=included().ids.length?await addWanted(list):{list,note:''};
+    if(id!==job)return;
+    if(!wanted.list.length){$('status').textContent='No results in '+source.name+'.'+wanted.note;$('empty').hidden=false;return}
+    ready(wanted.list);
+    $('status').textContent+=' Source: '+source.name+'.'+wanted.note;
+  }catch(err){fail(id,err)}
+}
+
+// mapas de citas con OpenAlex o Semantic Scholar
+const chunks=(list,n)=>Array.from({length:Math.ceil(list.length/n)},(_,i)=>list.slice(i*n,(i+1)*n));
+const oaKey=url=>String(url).split('/').pop();
+const GRAPHS={
+  openalex:{name:'OpenAlex',
+    seed:async input=>{
+      const doi=cleanDoi(input),w=await openalex('works/'+(doi?'doi:'+encodeURI(doi):'pmid:'+input.replace(/\D/g,'')),{select:OA_FIELDS});
+      if(!w)return null;
+      const key=oaKey(w.id);
+      const cite=await openalex('works',{filter:'cites:'+key,'per-page':100,sort:'cited_by_count:desc',select:'id'});
+      return {key,citers:(cite?.results||[]).map(x=>oaKey(x.id)),citing:cite?.meta?.count||0};
+    },
+    fetch:async(keys,into,id)=>{
+      for(const part of chunks(keys.filter(k=>!into.has(k)),50)){
+        if(id!==job)return;
+        const json=await openalex('works',{filter:'openalex_id:'+part.join('|'),'per-page':50,select:OA_FIELDS});
+        (json?.results||[]).forEach(w=>into.set(oaKey(w.id),{paper:fromOA(w),refs:(w.referenced_works||[]).map(oaKey),total:w.cited_by_count||0}));
+      }
+    }},
+  s2:{name:'Semantic Scholar',
+    seed:async input=>{
+      const doi=cleanDoi(input),w=await s2('paper/'+(doi?'DOI:'+encodeURI(doi):'PMID:'+input.replace(/\D/g,''))+'?fields=citationCount');
+      if(!w)return null;
+      const cite=await s2('paper/'+w.paperId+'/citations?fields=paperId&limit=200');
+      return {key:w.paperId,citers:(cite?.data||[]).map(x=>x.citingPaper?.paperId).filter(Boolean),citing:w.citationCount||0};
+    },
+    fetch:async(keys,into,id)=>{
+      for(const part of chunks(keys.filter(k=>!into.has(k)),100)){
+        if(id!==job)return;
+        const json=await s2('paper/batch?fields='+S2_FIELDS+',citationCount,references.paperId',{ids:part});
+        (json||[]).filter(Boolean).forEach(w=>into.set(w.paperId,{paper:fromS2(w),refs:(w.references||[]).map(x=>x.paperId).filter(Boolean),total:w.citationCount||0}));
+        await wait(1100);
+      }
+    }}
+};
+async function fromGraph(input,which){
+  const api=GRAPHS[which],id=start('Looking for the seed paper in '+api.name+'…');
+  try{
+    if(!cleanDoi(input)&&!/^\d{6,9}$/.test(input.trim()))throw new Error('enter a DOI or a PMID');
+    const found=await api.seed(input.trim());
+    if(!found)throw new Error('that paper is not in '+api.name);
+    const info=new Map();
+    await api.fetch([found.key],info,id);
+    const main=info.get(found.key);
+    if(!main)throw new Error('that paper is not in '+api.name);
+    const citers=sample(found.citers,200),ownRefs=new Set(main.refs);
+    if(!(ownRefs.size+citers.length))throw new Error(api.name+' has no references or citations for this paper');
+    $('status').textContent='Collecting references and citations…';
+    await api.fetch([...new Set([...sample([...ownRefs],150),...citers])],info,id);
+    const count=new Map(),citedBy=new Map();
+    citers.forEach(c=>new Set(info.get(c)?.refs||[]).forEach(x=>{
+      if(!citedBy.has(x))citedBy.set(x,new Set());citedBy.get(x).add(c);
+      if(x!==found.key&&!info.has(x))count.set(x,(count.get(x)||0)+1);
+    }));
+    await api.fetch([...count].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,100).map(x=>x[0]),info,id);
+    if(id!==job)return;
+    const of=k=>({refs:new Set(info.get(k).refs),cited:k===found.key?new Set(citers):citedBy.get(k)||new Set()});
+    const mine=of(found.key),scale=citers.length?found.citing/citers.length:0;
+    const score=k=>{
+      const x=of(k),shared=common(mine.refs,x.refs),together=x.cited.size*scale,total=Math.max(info.get(k).total,together);
+      return ((shared?shared/Math.sqrt(mine.refs.size*x.refs.size):0)+(together?together/Math.sqrt(found.citing*total):0))/2;
+    };
+    const top=[...info.keys()].filter(k=>k!==found.key).map(k=>({k,sim:score(k)})).filter(c=>c.sim>0).sort((a,b)=>b.sim-a.sim).slice(0,39);
+    if(!top.length)throw new Error('no papers share references or citations');
+    const data=new Map(),list=[];
+    [found.key,...top.map(c=>c.k)].forEach(k=>{
+      const p=info.get(k).paper;
+      if(!data.has(p.id)){data.set(p.id,of(k));list.push(p)}
+    });
+    autoTerms(list);
+    list.forEach(p=>{if(!p.terms.length)p.terms=titleWords(p.title)});
+    showCitations(list,data,'Citations ('+api.name+') · '+list[0].title.slice(0,60),list[0].doi||list[0].pmid);
+  }catch(err){fail(id,err)}
+}
+
+// trabajos previos y derivados para mapas sin PMID
+async function openalexWorks(kind,state,run){
+  const dois=papers.map(p=>cleanDoi(p.doi).toLowerCase()).filter(Boolean);
+  if(!dois.length)throw new Error('the papers in the map have no PMID or DOI');
+  const mine=new Map();
+  for(const part of chunks(dois.filter(d=>!/[,|]/.test(d)),50)){
+    const json=await openalex('works',{filter:'doi:'+part.join('|'),'per-page':50,select:'id,doi,referenced_works'});
+    (json?.results||[]).forEach(w=>{const p=papers.find(x=>x.doi.toLowerCase()===lower(w.doi));if(p)mine.set(oaKey(w.id),{id:p.id,refs:(w.referenced_works||[]).map(oaKey)})});
+  }
+  if(run!==job)return;
+  if(!mine.size)throw new Error('OpenAlex does not know these papers');
+  const links=new Map(),add=(x,paper)=>{if(!links.has(x))links.set(x,new Set());links.get(x).add(paper)};
+  const found=new Map();
+  if(kind==='prior')mine.forEach(m=>m.refs.forEach(x=>add(x,m.id)));
+  else for(const part of chunks([...mine.keys()],50)){
+    const json=await openalex('works',{filter:'cites:'+part.join('|'),'per-page':100,sort:'cited_by_count:desc',select:OA_FIELDS});
+    (json?.results||[]).forEach(w=>{found.set(oaKey(w.id),fromOA(w));(w.referenced_works||[]).map(oaKey).forEach(x=>{if(mine.has(x))add(oaKey(w.id),mine.get(x).id)})});
+  }
+  const top=[...links].sort((a,b)=>b[1].size-a[1].size).slice(0,30);
+  if(!top.length)throw new Error('OpenAlex has no '+(kind==='prior'?'references':'citations')+' for these papers');
+  if(kind==='prior'){
+    const json=await openalex('works',{filter:'openalex_id:'+top.map(x=>x[0]).join('|'),'per-page':50,select:OA_FIELDS});
+    (json?.results||[]).forEach(w=>found.set(oaKey(w.id),fromOA(w)));
+  }
+  state.list=[];state.links=new Map();
+  top.forEach(([k,set])=>{const p=found.get(k);if(p){state.list.push(p);state.links.set(p.id,[...set])}});
+  state.used=mine.size;state.from='found in OpenAlex';
+}
+// copia abierta del artículo (Unpaywall pide un correo en cada consulta)
+async function freePdf(p,btn){
+  const say=t=>{const d=document.createElement('span');d.className='note';d.textContent=t;btn.replaceWith(d)};
+  if(!/^\S+@\S+\.\S+$/.test(userKey('mail')))return $('status').textContent='To use Unpaywall, write your email in Settings → Data sources.';
+  btn.disabled=true;btn.textContent='Looking…';
+  try{
+    const json=await ask('Unpaywall','https://api.unpaywall.org/v2/'+encodeURI(p.doi)+'?email='+encodeURIComponent(userKey('mail')));
+    const url=json?.best_oa_location?.url_for_pdf||json?.best_oa_location?.url;
+    if(!/^https?:\/\//.test(url))return say('No open copy found');
+    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Open free copy';btn.replaceWith(a);
+  }catch{say('Unpaywall did not answer')}
 }
 
 async function doiFromPdf(file){
@@ -2608,7 +2893,7 @@ async function openFile(file){
   else $('status').textContent='Unsupported format: use a PDF, a RIS file or a saved map.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['shade','n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['db','shade','n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
@@ -2626,7 +2911,7 @@ const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null;
 function restore(map){
   if(map?.app!=='gallium'||!Array.isArray(map.papers)||!map.papers.length||map.papers.length>500)throw new Error('not a valid Gallium map');
   const list=map.papers.map(p=>({pre:p.pre===true,added:p.added===true,id:text(p.id),pmid:/^\d*$/.test(p.pmid)?text(p.pmid):'',doi:text(p.doi),year:text(p.year),author:text(p.author),
-    title:text(p.title),journal:text(p.journal),abstract:text(p.abstract),authors:texts(p.authors),terms:texts(p.terms)}));
+    title:text(p.title),journal:text(p.journal),abstract:text(p.abstract),authors:texts(p.authors),terms:texts(p.terms),url:/^https:\/\//.test(p.url)?text(p.url):''}));
   start('Opening the map…');
   SETTINGS.forEach(id=>{
     const el=$(id),v=map.settings?.[id];
@@ -2729,10 +3014,11 @@ function showRelated(ids){
 }
 function renderList(){
   const box=$('items');box.replaceChildren();
+  document.querySelector('.tabs').hidden=tab==='map';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
   const found=tab==='map'?null:works?.[tab];
   $('listnote').textContent=tab==='map'?(yearRange?'Years '+yearRange[0]+'–'+yearRange[1]+'.':''):
-    found?.error||(found?.list?WORKS[tab].what+' Based on '+found.used+' papers with a PMID.':'Collecting references and citations from iCite…');
+    found?.error||(found?.list?WORKS[tab].what+' Based on '+found.used+' papers '+(found.from||'with a PMID (iCite)')+'.':'Collecting references and citations…');
   const total=found?.used;
   visible().forEach(p=>{
     const row=document.createElement('div');row.className='item';
@@ -2773,7 +3059,12 @@ async function loadWorks(kind){
   const stale=()=>works!==own||job!==run;
   try{
     const ids=papers.map(p=>p.pmid).filter(Boolean);
-    if(!ids.length)throw new Error('none of the papers in the map has a PMID');
+    if(ids.length<papers.length/2){
+      await openalexWorks(kind,state,run);
+      state.busy=false;
+      if(works===own&&tab===kind&&!$('list').hidden)renderList();
+      return;
+    }
     own.data||=await icite(ids,run);
     if(stale())return;
     const byPmid=new Map(papers.filter(p=>p.pmid).map(p=>[p.pmid,p.id])),links=new Map();
@@ -2871,8 +3162,8 @@ $('helpbtn').onclick=()=>{
     $('sizeby').value==='same'?'All circles have the same size.':'Bigger circles have more '+($('sizeby').value==='links'?'links in the map':'weight (see Settings → Nodes and links)')+'.',
     how==='topic'?'Color marks the topic.':(how==='both'?'Color marks the topic; ':'')+'darker circles are newer, lighter ones older.',
     citeEdges?'A line joins papers with shared references or citations.':'A line joins papers that share terms.',
-    'Click a paper or a line for details. The scissors cut a link.',
-    'Prior works: papers most cited by those in the map. Derivative works: papers that cite most of them.'
+    'Click a paper or a line for details. The scissors cut a link. A paper’s card shows its hidden links.',
+    'In Filters: Prior works are the papers most cited by those in the map, Derivative works the ones that cite most of them.'
   ].map(t=>{const el=document.createElement('p');el.textContent=t;return el}));
 };
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){$('help').hidden=true;$('helpbtn').setAttribute('aria-expanded',false)}});
@@ -2885,8 +3176,8 @@ function toRIS(list){
     .filter(x=>x[1]).map(([k,v])=>k+'  - '+clean(v)).join('\r\n')+'\r\nER  - \r\n').join('\r\n');
 }
 $('listbtn').onclick=()=>openList('map');
-$('priorbtn').onclick=()=>openList('prior');
-$('derivbtn').onclick=()=>openList('deriv');
+$('priorbtn').onclick=()=>{filtersOpen(false);openList('prior')};
+$('derivbtn').onclick=()=>{filtersOpen(false);openList('deriv')};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>openList(b.dataset.tab));
 $('sort').onchange=renderList;
 $('closelist').onclick=()=>{$('list').hidden=true;if(tab!=='map')showRelated()};

@@ -69,7 +69,7 @@ Click a link to see the shared terms and citations. A small scissors bubble appe
 
 ### Hidden links
 
-To keep the map readable, each paper only keeps its strongest links. **Hidden links** (above the map) draws the rest with a red glow; press it again to remove them. The **?** next to it says why they are hidden, and **Download CSV** lists them with both papers, the reason and what they share. Hidden links are never included in exported figures.
+To keep the map readable, each paper only keeps its strongest links. Click a paper and press **Hidden links** in its card to draw the ones hidden for that paper with a red glow; press it again to remove them. The **?** says why they are hidden, and **Download CSV** lists them. Hidden links are never included in exported figures.
 
 ## Groups and style
 
@@ -113,7 +113,7 @@ Click a group's name or area to change it, one group or all at once.
 - **Prior works:** the papers most cited by those in the map.
 - **Derivative works:** the papers that cite the most papers in the map.
 
-Open a row to highlight the related papers in the map, or press **Use as seed** to build a citation map from it. Prior and derivative works come from iCite, so only papers with a PMID are counted.
+Prior and derivative works are in the **Filters** menu. Open a row to highlight the related papers in the map, or press **Use as seed** to build a citation map from it. They come from iCite when the papers have a PMID, and from OpenAlex otherwise.
 
 ## Export
 
@@ -146,10 +146,23 @@ Gallium is meant for exploring a field. It does not replace a systematic search.
 
 | Source | Used for |
 |---|---|
-| [PubMed E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/) | Search, abstracts, MeSH terms |
-| [iCite](https://icite.od.nih.gov/) | Citation data |
-| [Crossref](https://www.crossref.org/) and [OpenCitations](https://opencitations.net/) | Citations for any DOI |
-| [Europe PMC](https://europepmc.org/) | Preprints |
+| [PubMed E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/) | Topic search, abstracts, MeSH terms |
+| [Europe PMC](https://europepmc.org/) | Topic search, preprints |
+| [OpenAlex](https://openalex.org/) | Topic search, citation maps, related works |
+| [Semantic Scholar](https://www.semanticscholar.org/) | Topic search, citation maps |
+| [Crossref](https://www.crossref.org/) | Topic search, metadata |
+| [OpenCitations](https://opencitations.net/) | Citations for any DOI |
+| [iCite](https://icite.od.nih.gov/) | Citation data (NIH) |
+| [arXiv](https://arxiv.org/) | Topic search, through [DataCite](https://datacite.org/) |
+| [DBLP](https://dblp.org/) | Topic search (computer science), through its SPARQL service |
+| [Unpaywall](https://unpaywall.org/) | Free PDF of a paper (asks for your email) |
+| [CORE](https://core.ac.uk/) | Link to search each paper |
+
+Choose the source next to the search box. Where a source gives no keywords, Gallium takes terms from titles and abstracts.
+
+arXiv and CORE do not accept requests from a web page, which is why arXiv is read through DataCite and CORE is only a link.
+
+OpenAlex and Semantic Scholar limit anonymous requests. A free key of your own, entered in Settings → Data sources, helps; it stays in your browser.
 
 Searches go from your browser straight to these services. A dropped PDF is not uploaded: only its DOI is sent to look the paper up.
 
