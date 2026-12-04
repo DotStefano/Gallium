@@ -15,7 +15,7 @@ https://dotstefano.github.io/Gallium/
 - Exporta la red en PNG, PDF o PPTX, o los datos en CSV.
 
 - **Filtros**: un deslizador ajusta el alcance (título → título o resumen → todo PubMed → cualquiera de las palabras) y muestra cuántos artículos hay. En Incluir y Excluir, separadas por comas, van palabras o artículos (DOI o PMID). La ficha de cada artículo permite excluirlo del mapa.
-- **Títulos de grupo**: en sus opciones → "Formato del título": alineación (incluida la curva sobre el anillo), color, negrita, cursiva, subrayado, fuente y super o subíndices (se selecciona el texto en Nombre).
+- **Títulos de grupo**: en sus opciones → "Formato del título": alineación (incluida la curva sobre el anillo), tamaño, posición alrededor del borde, color, negrita, cursiva, subrayado, fuente y super o subíndices (se selecciona el texto en Nombre).
 - **Exportar**: junto a cada resolución del PNG aparecen su peso y sus píxeles. Las opciones de cada grupo descargan un CSV con sus artículos.
 
 ## Método
