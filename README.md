@@ -19,8 +19,10 @@ https://dotstefano.github.io/Gallium/
 - **Export**: each PNG resolution shows its file size and pixels. Each group's options download a CSV with its papers.
 - **Center on the seed paper**: Settings → Layout (when there is a seed paper).
 - **Grid, guides and ruler**: Settings → "Grid, guides and ruler". Screen aids only; they are not exported.
-- **Legend**: by default it lives in a track outside the network and never covers it; drag it by its title along any side, or use the 8 alignment buttons. "Free mode" lets it go anywhere, including over the network. On narrow screens it goes above or below.
+- **Legend**: by default it lives outside the network, separated by a thin dotted line, and never covers it; drag it by its title along any side, or use the 8 alignment buttons. "Free mode" lets it go anywhere, including over the network. On narrow screens it goes above or below.
 - **Legend box style**: click the legend's border to set background color and opacity, border style (solid, dashed, dotted or none), thickness, border color and corners. It applies on screen and in exports.
+- **Legend size**: drag the legend's corners to scale it, or its sides to change width or height; "Reset size" is in its style menu.
+- **Background and outer border**: Settings (or the export preview) → a nature-inspired background palette or any color, and a border around the whole figure (solid, dashed or dotted; thickness, color, opacity, corners). Both show on screen and in PNG, PDF and PPTX.
 - **Preview**: Export → "Preview, margins and legend". Shows the PNG, PDF or slide before downloading, with page size and the same legend position as on screen (it can be dragged); margins (uniform or per side) and the legend box's shape, border, fill and gradient.
 - **Cutting links**: hovering over a link shows "Exclude terms" (or "Cut link" in By citations). Restore them in Filters or with Undo.
 - **Undo and redo**: arrows in the top bar (Ctrl or ⌘ + Z, add Shift to redo).
