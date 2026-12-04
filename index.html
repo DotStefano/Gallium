@@ -237,18 +237,49 @@ main.ruled #zoom{left:calc(var(--nl,16px) + 28px)}
 #info .close{position:absolute;right:10px;top:10px;height:28px;width:28px;padding:0;border:0}
 #views{position:absolute;z-index:2;left:calc(var(--nl,16px) + 14px);top:calc(var(--nt,16px) + 58px);display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 28px)}
 #views button{height:32px;font-size:13px;background:var(--panel)}
-#list{position:absolute;z-index:7;top:16px;bottom:16px;right:16px;width:min(420px,calc(100% - 64px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.2)}
-#list[hidden],#views[hidden]{display:none}
+#work{flex:1;min-height:0;display:flex;position:relative}
+#work>main{flex:1}
+#list,#detail{display:flex;flex-direction:column;flex:none;min-height:0;background:var(--canvas);z-index:7}
+#list{width:clamp(260px,23vw,360px);border-right:1px solid var(--line)}
+#detail{display:block;width:clamp(300px,27vw,420px);border-left:1px solid var(--line);overflow-y:auto;padding:18px 20px 28px;position:relative}
+#list[hidden],#detail[hidden],#views[hidden]{display:none}
 #list header{padding:12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.listhead{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between}
 #list header input[type=search]{flex:1 1 100%}
-#list header button{height:32px;font-size:13px}
-#items{overflow:auto;padding:4px 12px}
-.item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.item>input{margin-top:4px;flex:none}
-.item summary{cursor:pointer;font-weight:500}
-.item small{color:var(--mute);display:block}
-.item p{margin:8px 0;font-size:13px}
-.item a{color:var(--link);font-size:13px}
+#list header button{height:30px;font-size:12.5px}
+#list header #closelist{width:30px;padding:0;border:0}
+#selmode[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#list:not(.selecting) #all,#list:not(.selecting) .item>input{display:none}
+#items{overflow:auto;flex:1}
+.item{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.item>input{margin-top:3px;flex:none}
+.item:hover{background:color-mix(in srgb,var(--mute) 8%,transparent)}
+.item.seedrow{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.item.on{box-shadow:inset 4px 0 0 var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.item>div{flex:1;min-width:0}
+.item .origin{display:block;font-size:12px;font-weight:700;color:var(--link);margin-bottom:3px}
+.item .name{display:block;width:100%;height:auto;border:0;background:none;padding:0;color:inherit;font:13.5px/1.35 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+.item .by{display:flex;justify-content:space-between;gap:10px;margin-top:5px;font-size:12px;color:var(--mute)}
+.item .by span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#detail h2{margin:0 36px 8px 0;font-size:17px;line-height:1.35}
+#detail .close{position:absolute;right:10px;top:12px;width:28px;height:28px;padding:0;border:0;background:transparent}
+#detail p{margin:6px 0 0;font-size:13px}
+#detail .muted{color:var(--mute)}
+#detail .more{height:22px;padding:0 6px;margin:0 6px;font-size:12px;border:0;background:color-mix(in srgb,var(--mute) 14%,transparent)}
+.openin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;font-size:13px;color:var(--mute)}
+.openin a,.openin button{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font:700 11px/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.openin a:hover,.openin button:hover{border-color:var(--link);color:var(--link)}
+.openin .note{font-size:12px}
+#detail .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+#detail .tools button{height:30px;padding:0 10px;font-size:12.5px}
+#detail .tools button[hidden],#detail .note[hidden]{display:none}
+#detail .tools .round{width:30px;padding:0;border-radius:50%;font-weight:700}
+#detail .tools button[aria-pressed=true]{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d,0 0 10px 1px rgba(229,72,77,.55)}
+#detail .note{margin-top:6px;font-size:12px;color:var(--mute)}
+#detail .drop{height:30px;font-size:12.5px}
+#detail .abstract{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.65;white-space:pre-line}
+#detail .terms{margin-top:14px;font-size:12px;color:var(--mute)}
+.item .count{display:inline-block;margin:6px 6px 0 0;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--accent) 35%,transparent);font-size:11.5px}
 main.drop #net{border:2px dashed var(--accent)}
 #empty{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);height:auto;width:min(340px,calc(100% - 100px));padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:transparent;border:2px dashed var(--line);border-radius:20px;opacity:.4;transition:opacity .2s}
 #empty:hover,#empty:focus-visible,main.drop #empty{opacity:.85}
@@ -301,7 +332,6 @@ body.wide #bar{display:none}
   #topicpop{left:16px!important;right:16px;top:auto!important;bottom:16px;width:auto;max-height:60%!important}
   #drawer{left:16px;width:auto;top:35%}
   main.styling #empty{left:50%}
-  #list{width:calc(100% - 32px)}
 }
 
 #key{position:absolute;z-index:3;left:0;top:0;width:240px;overflow:auto;background:var(--paper,var(--canvas));border:1px solid color-mix(in srgb,var(--mute) 24%,transparent);border-radius:12px;padding:6px;box-shadow:0 2px 10px rgba(20,26,36,.06)}
@@ -371,22 +401,19 @@ main.ruled #corner{left:calc(var(--nl,16px) + 28px)}
 .tabs button[aria-selected=true]{background:var(--accent);color:var(--onaccent,#1b2030)}
 #listnote{flex:1 1 100%;margin:0}
 #list header select{height:32px;font-size:13px;width:auto}
-.item .count{display:inline-block;margin:3px 6px 0 0;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--accent) 35%,transparent);font-size:11.5px}
-.item .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
-.item .acts button{height:26px;padding:0 9px;font-size:12px}
 @media(max-width:900px){#timeline{right:auto;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 102px);width:min(250px,calc(100% - 28px))}#views button{font-size:12px;padding:0 9px}}
 .related{display:flex;gap:6px;flex-wrap:wrap}
 .related button{flex:1;height:32px;font-size:13px}
 .tabs[hidden]{display:none}
-#info .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
-#info .tools button{height:30px;padding:0 10px;font-size:12.5px}
-#info .tools button[hidden],#info .note[hidden]{display:none}
-#info .tools .round{width:30px;padding:0;border-radius:50%;font-weight:700}
-#info .tools button[aria-pressed=true]{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d,0 0 10px 1px rgba(229,72,77,.55)}
-#info .note{margin-top:6px;font-size:12px;color:var(--mute)}
-#info .tools a{font-size:12.5px}
 #filters h4:first-child{border:0;margin-top:0;padding-top:0}
 body.wide #bar{display:none}
+@media(max-width:900px){
+  #list,#detail{position:absolute;z-index:8;box-shadow:0 8px 30px rgba(20,26,36,.25)}
+  #list{left:0;top:0;bottom:0;width:min(360px,92%)}
+  #detail{left:0;right:0;bottom:0;width:auto;max-height:66%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0}
+}
+main.slim #timeline{right:auto;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 102px);width:min(250px,calc(100% - 28px))}
+main.slim.ruled #timeline{left:calc(var(--nl,16px) + 28px)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -448,6 +475,11 @@ body.wide #bar{display:none}
 <button id="theme" type="button"></button>
 </nav>
 </header>
+<div id="work">
+<section id="list" hidden aria-label="Paper list">
+<header><div class="listhead"><b id="listtitle">Papers</b><button id="closelist" type="button" title="Hide the list" aria-label="Hide the list">✕</button></div><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="prior">Prior works</button><button type="button" role="tab" data-tab="deriv">Derivative works</button></div><p id="listnote" class="hint"></p><select id="sort" aria-label="Sort"><option value="rank">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title</option></select><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="selmode" type="button" aria-pressed="false">Select</button><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button></header>
+<div id="items"></div>
+</section>
 <main>
 <div id="net"></div>
 <div id="track"></div>
@@ -633,11 +665,10 @@ body.wide #bar{display:none}
 </div>
 <div id="views" hidden><button id="listbtn" type="button">List view</button></div>
 
-<section id="list" hidden aria-label="Paper list">
-<header><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="prior">Prior works</button><button type="button" role="tab" data-tab="deriv">Derivative works</button></div><p id="listnote" class="hint"></p><select id="sort" aria-label="Sort"><option value="rank">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title</option></select><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button><button id="closelist" type="button">Close</button></header>
-<div id="items"></div>
-</section>
+
 </main>
+<aside id="detail" hidden aria-label="Paper details"></aside>
+</div>
 <script>
 const API='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
 const GENERIC=new Set(['humans','animals','male','female','adult','middle aged','aged','mice','rats','aged, 80 and over','young adult','adolescent','child']);
@@ -1066,6 +1097,7 @@ function stageBase(){
   return {x:16,y:16,w:main.clientWidth-16-right,h:main.clientHeight-32,right,W:main.clientWidth,H:main.clientHeight};
 }
 function layoutStage(){
+  $('net').parentElement.classList.toggle('slim',$('net').parentElement.clientWidth<760);
   const main=$('net').parentElement,key=$('key'),track=$('track'),l=exportStyle.legend,b=stageBase(),gap=10;
   const inset={l:b.x,t:b.y,r:b.right,b:16},shown=!!cy&&!key.hidden;
   const at=shown&&!l.free?screenSide():null,row=!!at&&(at.side==='top'||at.side==='bottom');
@@ -1388,7 +1420,7 @@ function capture(){
 }
 // reconstruye el mapa a partir de un estado, sin mover la vista ni cerrar paneles
 function applySnap(snap){
-  const m=JSON.parse(snap.view),keep={q:$('q').value,selected,list:!$('list').hidden,key:$('key').open,
+  const m=JSON.parse(snap.view),keep={q:$('q').value,selected,list:!$('list').hidden,detail:detailId,key:$('key').open,
     view:cy&&{zoom:cy.zoom(),pan:{...cy.pan()}},pop:!$('topicpop').hidden,tsel:$('tsel').value};
   applying=true;
   try{
@@ -1396,7 +1428,8 @@ function applySnap(snap){
     restore({...m,...JSON.parse(snap.big)});
     $('q').value=keep.q;$('key').open=keep.key;layoutStage();paintPresets();
     selected=new Set([...keep.selected].filter(id=>papers.some(p=>p.id===id)));
-    renderList();$('list').hidden=!keep.list;
+    renderList();panel('list',keep.list);
+    const again=papers.find(x=>x.id===keep.detail);if(again)showPaper(again);
     if(keep.view)cy.viewport(keep.view);
     if(keep.pop){$('topicpop').hidden=false;$('tsel').value=keep.tsel;topicPanel()}
     if($('preview').open){$('pvtitle').value=$('title').value;changed()}
@@ -1762,7 +1795,7 @@ function whyHidden(id){
     ...['limit','cut','terms'].filter(count).map(why=>WHY[why]()+': '+count(why)+'.')].filter(Boolean).join(' ');
 }
 // lo que se puede hacer con un artículo, en su ficha
-function paperTools(p){
+function paperTools(p,into){
   const row=document.createElement('div');row.className='tools';
   const button=(text,run,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=run;if(cls)b.className=cls;row.append(b);return b};
   const hid=button('Hidden links',()=>showHidden(hiddenFor===p.id?null:p.id));hid.id='hiddenbtn';hid.dataset.paper=p.id;
@@ -1770,12 +1803,8 @@ function paperTools(p){
   const why=button('?',()=>{note.textContent=whyHidden(p.id);note.hidden=!note.hidden},'round');
   why.id='hiddenwhy';why.title='Why are some links hidden?';why.setAttribute('aria-label',why.title);
   const csv=button('Download CSV',()=>hiddenCsv(p.id));csv.id='hiddencsv';csv.hidden=true;
-  const more=document.createElement('div');more.className='tools';
-  if(p.doi){const b=document.createElement('button');b.type='button';b.textContent='Free PDF';b.title='Look for an open copy with Unpaywall';b.onclick=()=>freePdf(p,b);more.append(b)}
-  const core=document.createElement('a');core.href='https://core.ac.uk/search?q='+encodeURIComponent(p.title);core.target='_blank';core.rel='noopener';core.textContent='Search in CORE';
-  more.append(core);
   const ghost=document.createElement('div');ghost.className='note';ghost.id='ghostinfo';
-  $('info').append(row,note,ghost,more);
+  into.append(row,note,ghost);
   paintHidden();
 }
 // las figuras exportadas no llevan los enlaces ocultos
@@ -2104,13 +2133,7 @@ function draw(){
   cy.on('free','node[^ring]',placeTitles);
   let pending=false;
   cy.on('drag','node[^ring]',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;placeTitles()})});
-  cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');const p=papers.find(x=>x.id===ev.target.id());
-    show(p.title,[p.journal+' ('+p.year+')',sourceLine(p),'Terms: '+(p.terms.join('; ')||'no terms')].filter(Boolean),
-      link(p));
-    paperTools(p);
-    if(p.id===seed||!(p.pmid||p.doi))return;
-    const drop=document.createElement('button');drop.type='button';drop.className='drop exc';drop.textContent='Exclude from map';
-    drop.onclick=()=>removeFromMap(p);$('info').append(drop)});
+  cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');showPaper(papers.find(x=>x.id===ev.target.id()))});
   cy.on('tap','edge',ev=>{
     const e=ev.target;
     if(!e.hasClass('ghost'))return showEdge(e,ev.renderedPosition);
@@ -2158,7 +2181,7 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
-  $('list').hidden=true;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
+  panel('list',false);panel('detail',false);$('detail').replaceChildren();detailId=null;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
   papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;hiddenFor=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
   layoutStage();
   $('status').textContent=message;
@@ -2318,7 +2341,7 @@ function removeFromMap(p){
   if(citeEdges)citeEdges=citeEdges.filter(x=>x.source!==p.id&&x.target!==p.id);
   if(citeExtra)citeExtra=citeExtra.filter(x=>x.source!==p.id&&x.target!==p.id);
   topics.forEach(t=>t.ids=t.ids.filter(x=>x!==p.id));
-  $('info').replaceChildren();hideAnchor();
+  $('info').replaceChildren();closePaper();hideAnchor();
   paintTopics();legend(topics);placeTitles();resetMoves();
   $('listbtn').textContent='List view ('+papers.length+')';paintYears();paintHidden();works=null;tab='map';renderList();paintFilters();
   $('status').textContent='Paper excluded. To bring it back, remove it from Filters → Exclude and search again.';
@@ -2436,7 +2459,7 @@ function showCitations(list,data,name,query){
       shared:x.coupled+' shared references · cited together by '+x.cocited+' papers'});
   }));
   ready(list);
-  show(list[0].title,['Seed paper · '+list[0].journal+' ('+list[0].year+')',sourceLine(list[0]),'Tap another paper to see its path to the seed.'].filter(Boolean),link(list[0]));
+  if(innerWidth>900){showPaper(list[0],'Seed paper. Tap another paper to see its path to the seed.');fitView();syncZoom()}
 }
 
 // sin términos MeSH ni palabras clave, los temas se nombran con palabras del título
@@ -2548,7 +2571,7 @@ async function fromSeed(text){
     const keep=seed;
     ready(list);
     const p=list.find(x=>x.id===keep);
-    show(p.title,['Seed paper (star) · '+p.journal+' ('+p.year+')',sourceLine(p)].filter(Boolean),link(p));
+    if(innerWidth>900){showPaper(p,'Seed paper (star).');fitView();syncZoom()}
     $('status').textContent+=wanted.note;
   }catch(err){fail(id,err)}
 }
@@ -2798,14 +2821,14 @@ async function openalexWorks(kind,state,run){
 }
 // copia abierta del artículo (Unpaywall pide un correo en cada consulta)
 async function freePdf(p,btn){
-  const say=t=>{const d=document.createElement('span');d.className='note';d.textContent=t;btn.replaceWith(d)};
+  const say=t=>{const d=document.createElement('span');d.title=t;d.className='note';d.textContent=t;btn.replaceWith(d)};
   if(!/^\S+@\S+\.\S+$/.test(userKey('mail')))return $('status').textContent='To use Unpaywall, write your email in Settings → Data sources.';
-  btn.disabled=true;btn.textContent='Looking…';
+  btn.disabled=true;btn.textContent='…';
   try{
     const json=await ask('Unpaywall','https://api.unpaywall.org/v2/'+encodeURI(p.doi)+'?email='+encodeURIComponent(userKey('mail')));
     const url=json?.best_oa_location?.url_for_pdf||json?.best_oa_location?.url;
     if(!/^https?:\/\//.test(url))return say('No open copy found');
-    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Open free copy';btn.replaceWith(a);
+    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Free PDF ↗';a.title='Open the free copy';btn.replaceWith(a);
   }catch{say('Unpaywall did not answer')}
 }
 
@@ -3024,44 +3047,142 @@ function showRelated(ids){
   const keep=new Set(ids);
   dots().filter(n=>!keep.has(n.id())).addClass('faded');cy.edges().addClass('faded');
 }
+// abrir o cerrar un panel lateral sin que el mapa se desplace
+function panel(id,open){
+  const el=$(id);
+  if(el.hidden!==open)return;
+  if(open&&innerWidth<1180)panel(id==='list'?'detail':'list',false);
+  const w=cy?.width(),h=cy?.height();
+  let whole=false;
+  if(cy){const e=cy.extent(),b=cy.elements().boundingBox();whole=b.x1>=e.x1-5&&b.x2<=e.x2+5&&b.y1>=e.y1-5&&b.y2<=e.y2+5}
+  el.hidden=!open;
+  if(!cy)return;
+  cy.resize();
+  // si se veía el mapa entero, se vuelve a ajustar; si no, se conserva el centro
+  if(whole){fitView();syncZoom()}else{cy.panBy({x:(cy.width()-w)/2,y:(cy.height()-h)/2});layoutStage()}
+  syncAids();
+}
+let detailId=null;
+const ICON=d=>'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const ICONS={open:ICON('<path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>'),
+  pdf:ICON('<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M12 11v6M9.5 14.500l2.500 2.500 2.500-2.500"/>'),
+  scholar:ICON('<path d="M2 9l10-5 10 5-10 5zM6 11.500V17c3 2.500 9 2.500 12 0v-5.500M22 9v6"/>')};
+function inMapAs(p){return papers.find(x=>x.id===p.id||(p.pmid&&x.pmid===p.pmid))}
+// número de citas, pedido al abrir la ficha
+async function citationsOf(p){
+  if(p.citations!==undefined)return p.citations;
+  try{
+    if(p.pmid){
+      const json=await ask('iCite','https://icite.od.nih.gov/api/pubs?pmids='+p.pmid+'&fl=pmid,citation_count');
+      const n=json?.data?.[0]?.citation_count;
+      if(Number.isFinite(n))return p.citations=n+' citations (iCite)';
+    }
+    if(p.doi){
+      const json=await ask('OpenCitations','https://api.opencitations.net/index/v2/citation-count/doi:'+encodeURI(p.doi));
+      if(json?.[0]?.count!==undefined)return p.citations=Number(json[0].count)+' citations (OpenCitations)';
+    }
+  }catch{return ''}
+  return p.citations='';
+}
+// la ficha del artículo, a la derecha
+function showPaper(p,note){
+  showHidden(null);hideTip();$('info').replaceChildren();placeInfo();
+  const box=$('detail');box.replaceChildren();box.scrollTop=0;detailId=p.id;
+  const add=(tag,text,cls,parent=box)=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
+  const close=add('button','✕','close');close.type='button';close.setAttribute('aria-label','Close');close.onclick=closePaper;
+  add('h2',p.title);
+  const names=p.authors?.length?p.authors:[p.author].filter(Boolean);
+  if(names.length){
+    const line=add('p','','muted');
+    if(names.length<=3)line.textContent=names.join(' · ');
+    else{
+      line.append(names[0]);
+      const more=add('button','+ '+(names.length-2)+' authors','more',line);more.type='button';
+      more.onclick=()=>line.textContent=names.join(' · ');
+      line.append(names[names.length-1]);
+    }
+  }
+  add('p',[p.year,p.journal].filter(Boolean).join(', '),'muted');
+  const cites=add('p','','muted');
+  citationsOf(p).then(t=>{if(cites.isConnected)cites.textContent=t||''});
+  const here=inMapAs(p);
+  const src=sourceLine(p);if(src)add('p',src,'muted');
+  if(note)add('p',note,'muted');
+  // enlaces al artículo
+  const row=add('div','','openin');add('span','Open in:','',row);
+  const out=(name,url,inner)=>{
+    const a=add('a','','',row);a.href=url;a.target='_blank';a.rel='noopener';a.title=name;a.setAttribute('aria-label',name);
+    if(inner.startsWith('<svg'))a.innerHTML=inner;else a.textContent=inner;
+  };
+  if(link(p))out('Open paper',link(p),ICONS.open);
+  if(p.doi){
+    const b=add('button','','',row);b.type='button';b.id='freepdf';b.innerHTML=ICONS.pdf;b.title='Free PDF (Unpaywall)';b.setAttribute('aria-label',b.title);
+    b.onclick=()=>freePdf(p,b);
+    out('DOI','https://doi.org/'+encodeURI(p.doi),'doi');
+  }
+  out('Google Scholar','https://scholar.google.com/scholar?q='+encodeURIComponent(p.doi||p.title),ICONS.scholar);
+  if(p.pmid)out('PubMed','https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/','PM');
+  out('Semantic Scholar','https://www.semanticscholar.org/search?q='+encodeURIComponent(p.title),'S2');
+  out('Search in CORE','https://core.ac.uk/search?q='+encodeURIComponent(p.title),'CORE');
+  // acciones
+  const acts=add('div','','tools');
+  const act=(text,run,cls)=>{const b=add('button',text,cls,acts);b.type='button';b.onclick=run;return b};
+  if((p.pmid||p.doi)&&!(here&&here.id===seed))act('Use as seed',()=>{closePaper();panel('list',false);showRelated();setMode('cites');$('q').value=p.pmid||p.doi;fromSeed(p.pmid||p.doi)});
+  if(here){
+    act('Center in map',()=>{if(innerWidth<=900)closePaper();centerOn(here.id)});
+    if(here.id!==seed&&(here.pmid||here.doi))act('Exclude from map',()=>removeFromMap(here),'drop exc');
+    paperTools(here,box);
+  }
+  add('div',p.abstract||'No abstract available.','abstract');
+  if(p.terms?.length)add('div','Terms: '+p.terms.join('; '),'terms');
+  panel('detail',true);
+  markRow();
+}
+function closePaper(){
+  showHidden(null);detailId=null;panel('detail',false);$('detail').replaceChildren();cy?.nodes().unselect();
+  if($('list').hidden&&tab!=='map')showRelated(); // sin la lista no queda nada resaltado
+  markRow();
+}
+function markRow(){document.querySelectorAll('#items .item').forEach(r=>r.classList.toggle('on',r.dataset.id===detailId))}
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&detailId)closePaper()});
+
 function renderList(){
-  const box=$('items');box.replaceChildren();
+  const box=$('items'),at=box.scrollTop;box.replaceChildren();
   document.querySelector('.tabs').hidden=tab==='map';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  $('listtitle').textContent=tab==='map'?'Papers in the map':'Related works';
   const found=tab==='map'?null:works?.[tab];
   $('listnote').textContent=tab==='map'?(yearRange?'Years '+yearRange[0]+'–'+yearRange[1]+'.':''):
     found?.error||(found?.list?WORKS[tab].what+' Based on '+found.used+' papers '+(found.from||'with a PMID (iCite)')+'.':'Collecting references and citations…');
   const total=found?.used;
-  visible().forEach(p=>{
-    const row=document.createElement('div');row.className='item';
+  const list=visible();
+  // el artículo semilla va primero
+  if(tab==='map'&&$('sort').value==='rank')list.sort((a,b)=>(b.id===seed)-(a.id===seed));
+  list.forEach(p=>{
+    const row=document.createElement('div');row.className='item'+(tab==='map'&&p.id===seed?' seedrow':'');row.dataset.id=p.id;
     const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(p.id);
     check.setAttribute('aria-label','Select '+p.title);
+    check.onclick=ev=>ev.stopPropagation();
     check.onchange=()=>{check.checked?selected.add(p.id):selected.delete(p.id);count()};
-    const d=document.createElement('details'),sum=document.createElement('summary');
-    sum.textContent=p.title;
-    const meta=document.createElement('small');meta.textContent=[p.author,p.journal,p.year,p.source].filter(Boolean).join(' · ');
-    const abs=document.createElement('p');abs.textContent=p.abstract||'No abstract.';
-    const acts=document.createElement('div');acts.className='acts';
-    if(link(p)){const a=document.createElement('a');a.href=link(p);a.target='_blank';a.rel='noopener';a.textContent='Open paper';acts.append(a)}
-    const here=papers.find(x=>x.id===p.id||(p.pmid&&x.pmid===p.pmid)),inMap=!!here;
-    const action=(name,run)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=run;acts.append(b)};
-    if(inMap)action('Show in map',()=>{$('list').hidden=innerWidth<=760;centerOn(here.id)});
-    if(p.pmid||p.doi)action('Use as seed',()=>{$('list').hidden=true;showRelated();setMode('cites');$('q').value=p.pmid||p.doi;fromSeed(p.pmid||p.doi)});
-    d.append(sum,abs,acts);
-    d.addEventListener('toggle',()=>{
-      if(!cy)return;
-      if(tab==='map'){if(d.open){cy.nodes().unselect();cy.getElementById(p.id).select()}}
-      else showRelated(d.open?[...found.links.get(p.id),...(here?[here.id]:[])]:null); // resalta con quién se relaciona
-    });
-    const body=document.createElement('div');body.append(d,meta);
+    const body=document.createElement('div');
+    const add=(tag,text,cls,parent=body)=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
+    if(row.classList.contains('seedrow'))add('span','Seed paper','origin');
+    const name=add('button',p.title,'name');name.type='button';
+    const by=add('div','','by');add('span',(p.authors?.length?p.authors.join(', '):p.author)||p.journal,'',by);add('span',p.year,'',by);
+    const here=inMapAs(p);
     if(found?.links){
-      const b=document.createElement('span');b.className='count';b.textContent=WORKS[tab].badge(found.links.get(p.id).length,total);
-      body.append(document.createElement('br'),b);
-      if(inMap){const m=document.createElement('span');m.className='count';m.textContent='In the map';body.append(m)}
+      add('span',WORKS[tab].badge(found.links.get(p.id).length,total),'count');
+      if(here)add('span','In the map','count');
     }
+    row.onclick=()=>{
+      if(innerWidth<=900)panel('list',false);
+      if(tab==='map'){showPaper(p);centerOn(p.id)}
+      else{showPaper(p);showRelated([...found.links.get(p.id),...(here?[here.id]:[])])} // resalta con quién se relaciona
+    };
     row.append(check,body);box.append(row);
   });
-  count();
+  box.scrollTop=at;
+  markRow();count();
 }
 async function loadWorks(kind){
   const key=papers.map(p=>p.id).join();
@@ -3096,7 +3217,7 @@ async function loadWorks(kind){
 }
 function openList(kind){
   if(tab!==kind){$('filter').value='';showRelated()}
-  tab=kind;$('list').hidden=false;$('help').hidden=true;
+  tab=kind;panel('list',true);$('help').hidden=true;
   if(kind!=='map'){if(works?.[kind]?.error)delete works[kind];loadWorks(kind)}
   renderList();
 }
@@ -3187,12 +3308,13 @@ function toRIS(list){
       ['AN',p.pmid],['DB',p.pmid?'PubMed':''],['AB',p.abstract],...p.terms.map(t=>['KW',t])]
     .filter(x=>x[1]).map(([k,v])=>k+'  - '+clean(v)).join('\r\n')+'\r\nER  - \r\n').join('\r\n');
 }
-$('listbtn').onclick=()=>openList('map');
+$('listbtn').onclick=()=>{if(!$('list').hidden&&tab==='map')panel('list',false);else openList('map')};
+$('selmode').onclick=()=>{const on=$('list').classList.toggle('selecting');$('selmode').setAttribute('aria-pressed',on)};
 $('priorbtn').onclick=()=>{filtersOpen(false);openList('prior')};
 $('derivbtn').onclick=()=>{filtersOpen(false);openList('deriv')};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>openList(b.dataset.tab));
 $('sort').onchange=renderList;
-$('closelist').onclick=()=>{$('list').hidden=true;if(tab!=='map')showRelated()};
+$('closelist').onclick=()=>{panel('list',false);if(tab!=='map')showRelated()};
 $('filter').oninput=renderList;
 $('all').onclick=()=>{visible().forEach(p=>selected.add(p.id));renderList()};
 $('ris').onclick=()=>{
@@ -3221,7 +3343,7 @@ function fitView(){
   if(!cy||!cy.nodes().length)return;
   const box=cy.elements().boundingBox(),w=cy.width()-40,half=Math.min(65,cy.height()*0.125);
   // arriba se deja libre la fila de botones de listas
-  const top=Math.max(half,$('views').hidden?0:$('views').getBoundingClientRect().bottom-$('net').getBoundingClientRect().top+14),h=cy.height()-top-half;
+  const top=Math.max(half,$('views').hidden?0:$('views').getBoundingClientRect().bottom-$('net').getBoundingClientRect().top+14),low=$('net').parentElement.classList.contains('slim')&&!$('timeline').hidden?Math.min(cy.height()*0.4,$('net').getBoundingClientRect().bottom-$('timeline').getBoundingClientRect().top+12):half,h=cy.height()-top-low;
   const z=Math.max(ZMIN,Math.min(1.5,w/box.w,h/box.h));
   cy.viewport({zoom:z,pan:{x:20+(w-box.w*z)/2-box.x1*z,y:top+(h-box.h*z)/2-box.y1*z}});
 }

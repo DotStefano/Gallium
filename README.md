@@ -17,7 +17,7 @@
 | [Groups and style](#groups-and-style) | Rename and restyle each topic |
 | [Legend](#legend) | Place and style the topic legend |
 | [Years and timeline](#years-and-timeline) | Tell old from new papers and filter by year |
-| [List, prior and derivative works](#list-prior-and-derivative-works) | Read the papers as a list and find the ones around the map |
+| [Paper list and details](#paper-list-and-details) | Read the papers as a list, open each one and find the ones around the map |
 | [Export](#export) | Get a figure as PNG, PDF or PowerPoint |
 
 ## Quick start
@@ -69,7 +69,7 @@ Click a link to see the shared terms and citations. A small scissors bubble appe
 
 ### Hidden links
 
-To keep the map readable, each paper only keeps its strongest links. Click a paper and press **Hidden links** in its card to draw the ones hidden for that paper with a red glow; press it again to remove them. The **?** says why they are hidden, and **Download CSV** lists them. Hidden links are never included in exported figures.
+To keep the map readable, each paper only keeps its strongest links. Click a paper and press **Hidden links** in its details panel to draw the ones hidden for that paper with a red glow; press it again to remove them. The **?** says why they are hidden, and **Download CSV** lists them. Hidden links are never included in exported figures.
 
 ## Groups and style
 
@@ -105,15 +105,17 @@ Click a group's name or area to change it, one group or all at once.
 - **Timeline:** a bar per year with a two-handle slider. Papers outside the range are hidden on screen and in exports.
 - **Round buttons** (bottom left): **?** explains how to read the map, the target centers on the seed paper, and the bars show or hide the timeline.
 
-## List, prior and derivative works
+## Paper list and details
 
-![Prior works of a citation map](docs/img/prior-works.jpg)
+![Paper list on the left, citation map in the middle and details of one paper on the right](docs/img/panels.jpg)
 
-- **List view:** the papers of the map with abstract, sorting, text filter and RIS export.
-- **Prior works:** the papers most cited by those in the map.
-- **Derivative works:** the papers that cite the most papers in the map.
+- **List (left):** press **List view** to show or hide the papers of the map, with the seed paper first. Sort them, filter by text, or press **Select** to export some of them as RIS.
+- **Details (right):** click a paper in the map or in the list to see its authors, year, journal, citation count, source and abstract.
+- **Open in:** icons for the paper page, a free PDF, DOI, Google Scholar, PubMed, Semantic Scholar and CORE.
+- **Prior works** (in **Filters**): the papers most cited by those in the map.
+- **Derivative works** (in **Filters**): the papers that cite the most papers in the map.
 
-Prior and derivative works are in the **Filters** menu. Open a row to highlight the related papers in the map, or press **Use as seed** to build a citation map from it. They come from iCite when the papers have a PMID, and from OpenAlex otherwise.
+Click a prior or derivative work to highlight the related papers in the map, or press **Use as seed** to build a citation map from it. They come from iCite when the papers have a PMID, and from OpenAlex otherwise.
 
 ## Export
 
@@ -158,7 +160,7 @@ Gallium is meant for exploring a field. It does not replace a systematic search.
 | [Unpaywall](https://unpaywall.org/) | Free PDF of a paper (asks for your email) |
 | [CORE](https://core.ac.uk/) | Link to search each paper |
 
-Choose the source next to the search box. Each paper’s card shows the source it came from. Where a source gives no keywords, Gallium takes terms from titles and abstracts.
+Choose the source next to the search box. The details panel of each paper shows the source it came from. Where a source gives no keywords, Gallium takes terms from titles and abstracts.
 
 arXiv and CORE do not accept requests from a web page, which is why arXiv is read through DataCite and CORE is only a link.
 
