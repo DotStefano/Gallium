@@ -25,7 +25,7 @@ https://dotstefano.github.io/Gallium/
 - **Background and outer border**: Settings (or the export preview) → a nature-inspired background palette or any color, and a border around the whole figure (solid, dashed or dotted; thickness, color, opacity, corners). Both show on screen and in PNG, PDF and PPTX.
 - **Figure caption and label**: in the export preview, write a caption (below the figure; left, centered, right or justified) and a label for the top left corner ("A", "Figure 1"). Both have bold, italic, superscript, subscript, font, size and color; they go into PNG, PDF and PPTX (editable text boxes there) and are saved with the map. In PDF, a text with symbols outside Latin-1 (e.g. Greek letters other than µ) is embedded as an image.
 - **Preview**: Export → "Preview, margins and legend". Shows the PNG, PDF or slide before downloading, with page size and the same legend position as on screen (it can be dragged); margins (uniform or per side) and the legend box's shape, border, fill and gradient.
-- **Cutting links**: hovering over a link shows "Exclude terms" (or "Cut link" in By citations). Restore them in Filters or with Undo.
+- **Cutting links**: click a link and a small scissors bubble appears next to it; in By topics it lists the terms you can exclude, in By citations it cuts the link. Restore them in Filters or with Undo.
 - **Undo and redo**: arrows in the top bar (Ctrl or ⌘ + Z, add Shift to redo).
 
 ## Method

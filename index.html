@@ -42,10 +42,14 @@ input.inc[type=checkbox]{accent-color:#2f9e5b;border-radius:3px}
 #cutlist button{height:28px;padding:0 10px;font-size:12px}
 #edgetip{position:absolute;z-index:5;max-width:260px;max-height:260px;overflow:auto;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(20,26,36,.22);font-size:12.5px}
 #edgetip[hidden]{display:none}
+#edgebtn{position:absolute;z-index:5;width:30px;height:30px;padding:3px;border-radius:50%;background:rgba(128,132,140,.16);border:1px solid #e03e3e;box-shadow:0 0 9px 1px rgba(224,62,62,.6);backdrop-filter:blur(2px)}
+#edgebtn[hidden]{display:none}
+#edgebtn svg{width:100%;height:100%;display:block}
+#edgebtn:hover,#edgebtn[aria-expanded=true]{background:rgba(224,62,62,.18)}
+#info.bubble{border-color:#e03e3e;box-shadow:0 0 0 1px #e03e3e,0 0 14px 2px rgba(224,62,62,.45)}
 .cutbox button{height:30px;padding:0 10px;font-size:12.5px;margin:2px 0;width:100%}
 .cutbox button:disabled{opacity:.4}
 .cutbox label{display:flex;gap:6px;align-items:center;margin:4px 2px;color:var(--ink)}
-#info .cutbox{margin:8px 0;color:var(--ink)}
 #snip{position:absolute;z-index:3;pointer-events:none;overflow:hidden}
 nav .step{width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 nav .step:disabled{opacity:.35;cursor:default}
@@ -464,6 +468,7 @@ body.wide #bar{display:none}
 <button id="ksreset" type="button">Reset style</button>
 <button id="kssize" type="button">Reset size</button>
 </div>
+<button id="edgebtn" type="button" hidden><svg viewBox="-25 -18 54 36" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-18)"><g fill="none" stroke="#8a0f14" stroke-width="6"><path d="M-2 0C-7 1-9 6-13 8"/><path d="M-2 0C-7-1-9-6-13-8"/></g><g fill="none" stroke="#8a0f14" stroke-width="5.4"><circle cx="-17" cy="10" r="6"/><circle cx="-17" cy="-10" r="6"/></g><g fill="none" stroke="#ff6168" stroke-width="3.2"><path d="M-2 0C-7 1-9 6-13 8"/><path d="M-2 0C-7-1-9-6-13-8"/></g><g fill="none" stroke="#ff6168" stroke-width="2.8"><circle cx="-17" cy="10" r="6"/><circle cx="-17" cy="-10" r="6"/></g><g fill="#ff6168" stroke="#8a0f14" stroke-width="1.5"><path d="M-4 2L3 5.5 22 8Q27 8 27 5.5L2-2.6Z"/><path d="M-4-2L3-5.5 22-8Q27-8 27-5.5L2 2.6Z"/></g><circle r="2" fill="#ff6168" stroke="#8a0f14" stroke-width="1.3"/></g></svg></button>
 <div id="edgetip" class="exc" hidden></div>
 <dialog id="preview" aria-label="Export preview">
 <div class="drawerhead"><b>Export preview</b><button id="pvclose" type="button" aria-label="Close">×</button></div>
@@ -1259,8 +1264,7 @@ $('anchor').onclick=()=>{
 };
 $('anchor').onpointerenter=()=>clearTimeout(anchorTimer);
 $('anchor').onpointerleave=hideAnchorSoon;
-$('edgetip').onpointerenter=()=>clearTimeout(tipTimer);
-$('edgetip').onpointerleave=hideTipSoon;
+addEventListener('keydown',ev=>{if(ev.key==='Escape')hideTip()});
 $('tfix').onclick=()=>{
   const key=$('tsel').value,keys=key==='all'?topicSets().map(x=>x.key):[key],on=keys.every(k=>fixed.has(k));
   keys.forEach(k=>on?fixed.delete(k):fixed.add(k));
@@ -1527,15 +1531,15 @@ function legend(gs){
 }
 
 function show(title,lines,url){
-  const box=$('info');box.replaceChildren();placeInfo();
+  const box=$('info');box.replaceChildren();placeInfo();hideTip();
   const h=document.createElement('b');h.textContent=title;box.append(h);
-  const x=document.createElement('button');x.type='button';x.className='close';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=()=>{box.replaceChildren();cy?.edges().removeClass('sel')};box.append(x);
+  const x=document.createElement('button');x.type='button';x.className='close';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=()=>{box.replaceChildren();cy?.edges().removeClass('sel');hideTip()};box.append(x);
   lines.forEach(l=>{const d=document.createElement('div');d.textContent=l;box.append(d)});
   if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Open paper';box.append(a)}
 }
 
 // enlaces: al pasar el mouse solo se resalta; al hacer clic sale una viñeta con términos y citas
-let cuts=new Set(),muted=new Set(),tipTimer=0,quick=false;
+let cuts=new Set(),muted=new Set(),quick=false;
 // un enlace sin los términos excluidos; null si ya no llega al mínimo
 function linkData(d,df){
   if(cuts.has(d.id))return null;
@@ -1570,28 +1574,19 @@ function paintCuts(){
   box.append(note,...[...muted].map(t=>chip(t+' ×',()=>muted.delete(t))),chip('Restore links',()=>{cuts.clear();muted.clear()}));
 }
 function rebuild(){if(cy){applySnap(takeSnap());later()}}
-function hideTip(){clearTimeout(tipTimer);$('edgetip').hidden=true}
-function hideTipSoon(){
-  clearTimeout(tipTimer);
-  // con la lista de términos abierta se queda hasta cerrar o pinchar fuera
-  if(!$('edgetip').dataset.open)tipTimer=setTimeout(hideTip,700);
-}
-// botones para cortar un enlace, en la viñeta flotante o en la de información
-function cutBox(e,at){
+// al hacer clic en un enlace sale junto a él una burbuja con la tijera
+function hideTip(){$('edgetip').hidden=true;$('edgebtn').hidden=true}
+// lista de términos a excluir, al pulsar la tijera
+function cutBox(e,terms){
   const box=document.createElement('div');box.className='cutbox';
-  const terms=citeEdges?[]:e.data('shared').split('; ').filter(Boolean);
   const button=(text,run)=>{const b=document.createElement('button');b.type='button';b.className='exc';b.textContent=text;b.onclick=run;return b};
-  if(!terms.length){box.append(button('✂ Cut link',()=>cutLink(e,[])));return box}
-  box.append(button('✂ Exclude terms',()=>{
-    const picked=()=>[...box.querySelectorAll('input:checked')].map(x=>x.value);
-    const go=button('✂ Cut and exclude selected',()=>cutLink(e,picked()));go.disabled=true;
-    box.replaceChildren(...terms.map(t=>{
-      const label=document.createElement('label'),c=document.createElement('input');
-      c.type='checkbox';c.value=t;c.onchange=()=>go.disabled=!picked().length;
-      label.append(c,t);return label;
-    }),go,button('✂ Only cut this link',()=>cutLink(e,[])));
-    if(at){$('edgetip').dataset.open='1';clearTimeout(tipTimer);keepInside($('edgetip'))}
-  }));
+  const picked=()=>[...box.querySelectorAll('input:checked')].map(x=>x.value);
+  const go=button('✂ Cut and exclude selected',()=>cutLink(e,picked()));go.disabled=true;
+  box.append(...terms.map(t=>{
+    const label=document.createElement('label'),c=document.createElement('input');
+    c.type='checkbox';c.value=t;c.onchange=()=>go.disabled=!picked().length;
+    label.append(c,t);return label;
+  }),go,button('✂ Only cut this link',()=>cutLink(e,[])));
   return box;
 }
 function keepInside(tip){
@@ -1600,13 +1595,22 @@ function keepInside(tip){
   tip.style.top=Math.max(8,Math.min(parseFloat(tip.style.top),area.clientHeight-tip.offsetHeight-8))+'px';
 }
 function showTip(e,at){
-  const tip=$('edgetip'),net=$('net');
-  if(!tip.hidden&&tip.dataset.open)return;
-  if($('info').classList.contains('bubble'))return;
-  clearTimeout(tipTimer);delete tip.dataset.open;
-  tip.replaceChildren(cutBox(e,at));tip.hidden=false;
-  tip.style.left=net.offsetLeft+at.x+10+'px';tip.style.top=net.offsetTop+at.y+10+'px';
-  keepInside(tip);
+  const btn=$('edgebtn'),tip=$('edgetip'),net=$('net'),area=net.parentElement;
+  const terms=citeEdges?[]:e.data('shared').split('; ').filter(Boolean);
+  hideTip();
+  btn.title=terms.length?'Exclude terms':'Cut link';btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-expanded',false);
+  btn.hidden=false;
+  btn.style.left=Math.max(8,Math.min(net.offsetLeft+at.x-15,area.clientWidth-38))+'px';
+  btn.style.top=Math.max(8,net.offsetTop+at.y-38)+'px';
+  btn.onclick=()=>{
+    if(!terms.length)return cutLink(e,[]);
+    const open=tip.hidden;
+    btn.setAttribute('aria-expanded',open);
+    if(!open)return tip.hidden=true;
+    tip.replaceChildren(cutBox(e,terms));tip.hidden=false;
+    tip.style.left=btn.offsetLeft+'px';tip.style.top=btn.offsetTop+36+'px';
+    keepInside(tip);
+  };
 }
 function cutLink(e,terms){
   const owner=cy,id=e.id();
@@ -1730,7 +1734,7 @@ async function loadCitations(d,pair,box){
   }catch{if(alive())box.textContent='Could not retrieve the citations.'}
 }
 function closeEdge(){
-  cy?.edges().removeClass('sel');
+  cy?.edges().removeClass('sel');hideTip();
   if($('info').classList.contains('bubble')){$('info').replaceChildren();placeInfo()}
 }
 // la viñeta junto al enlace; sin posición, el panel vuelve a su esquina
@@ -1748,9 +1752,7 @@ function placeInfo(at){
 function showEdge(e,at){
   const d=e.data(),pair=[e.source().id(),e.target().id()].map(id=>papers.find(p=>p.id===id));
   cy.edges().removeClass('sel');e.addClass('sel');
-  hideTip();
   show(pairName(e),pair.map(p=>p.author+' '+p.year+': '+p.title));
-  $('info').append(cutBox(e));
   const box=$('info'),other=new Set(pair[1].terms);
   const terms=citeEdges?pair[0].terms.filter(t=>other.has(t)):d.shared.split('; ');
   const section=name=>{
@@ -1766,6 +1768,7 @@ function showEdge(e,at){
   const [menu,cites]=section('Shared citations'+(citeEdges?' ('+d.coupled+' ref. · '+d.cocited+' citing)':''));
   menu.addEventListener('toggle',()=>{if(menu.open&&!cites.hasChildNodes())loadCitations(d,pair,cites)});
   placeInfo(at);
+  if(at)showTip(e,at);
 }
 
 // separa las esferas a partir de la disposición original y evita que se solapen
@@ -1950,9 +1953,10 @@ function draw(){
     const drop=document.createElement('button');drop.type='button';drop.className='drop exc';drop.textContent='Exclude from map';
     drop.onclick=()=>removeFromMap(p);$('info').append(drop)});
   cy.on('tap','edge',ev=>showEdge(ev.target,ev.renderedPosition));
-  cy.on('mouseover','edge',ev=>{ev.target.addClass('hov');$('net').style.cursor='pointer';showTip(ev.target,ev.renderedPosition)});
-  cy.on('mouseout','edge',ev=>{ev.target.removeClass('hov');$('net').style.cursor='';hideTipSoon()});
+  cy.on('mouseover','edge',ev=>{ev.target.addClass('hov');$('net').style.cursor='pointer'});
+  cy.on('mouseout','edge',ev=>{ev.target.removeClass('hov');$('net').style.cursor=''});
   cy.on('viewport',hideTip);
+  cy.on('grab','node',hideTip);
   cy.on('tap',ev=>{if(ev.target===cy||ev.target.isNode())hideTip()});
   // en el mapa de citas, resalta el camino más corto hasta la semilla
   cy.on('tap','node[^ring]',ev=>{
