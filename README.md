@@ -10,7 +10,7 @@ https://dotstefano.github.io/Gallium/
 - Arrastra al lienzo un PDF (se lee su DOI en tu navegador) o un archivo RIS.
 - Haz clic en un enlace para ver qué une a los dos artículos: términos compartidos y citas en común (hasta 20 referencias y 20 artículos citantes; en el mapa por temas se consultan en iCite).
 - Abre la lista para leer abstracts y exportar la selección en RIS.
-- Ajusta colores, esferas y disposición en "Estilo del gráfico".
+- Ajusta colores, esferas y disposición en "Ajustes del gráfico".
 - Guarda el mapa (artículos, estilo, nombres y posiciones) en un archivo y reábrelo después.
 - Exporta la red en PNG, PDF o PPTX, o los datos en CSV.
 
@@ -18,9 +18,11 @@ https://dotstefano.github.io/Gallium/
 - **Títulos de grupo**: en sus opciones → "Formato del título": alineación (incluida la curva sobre el anillo), tamaño, posición alrededor del borde, color, negrita, cursiva, subrayado, fuente y super o subíndices (se selecciona el texto en Nombre).
 - **Exportar**: junto a cada resolución del PNG aparecen su peso y sus píxeles. Las opciones de cada grupo descargan un CSV con sus artículos.
 
-- **Centrar en el artículo principal**: Estilo → Disposición (cuando hay artículo semilla).
-- **Cuadrícula, guías y regla**: Estilo → «Cuadrícula, guías y regla». Son ayudas de pantalla y no se exportan.
+- **Centrar en el artículo principal**: Ajustes → Disposición (cuando hay artículo semilla).
+- **Cuadrícula, guías y regla**: Ajustes → «Cuadrícula, guías y regla». Son ayudas de pantalla y no se exportan.
 - **Vista previa**: Exportar → «Vista previa, márgenes y leyenda». Muestra el PNG, el PDF o la diapositiva antes de descargar, con tamaño de página y posición de la leyenda (se puede arrastrar); permite márgenes iguales o por lado y dar forma, borde, relleno y degradado al cuadro de la leyenda.
+- **Cortar enlaces**: al pasar sobre un enlace aparece «Excluir términos» (o «Cortar enlace» en Por citas). Lo cortado se recupera en Filtros o con Deshacer.
+- **Deshacer y rehacer**: flechas de la barra superior (Ctrl o ⌘ + Z, con Mayús para rehacer).
 
 ## Método
 Modo "Por citas": parte de un artículo y mide la similitud como el promedio de acoplamiento bibliográfico y co-citación (coseno), con datos de iCite (NIH). Muestra los 39 más similares entre una muestra de referencias, citantes y co-citados. Opcionalmente, para cualquier DOI, usa [Crossref](https://www.crossref.org/) y [OpenCitations](https://opencitations.net/) (sin clave); la co-citación se estima con una muestra de citantes.

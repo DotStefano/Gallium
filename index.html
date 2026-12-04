@@ -22,15 +22,40 @@ nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pop[hidden]{display:none}
 .pop label{margin-top:10px}
 .pop label:first-child{margin-top:0}
-#opts{right:0}
-#filters{right:0;text-align:left}
+#filters{right:0;text-align:left;width:320px;max-height:calc(100dvh - 150px);overflow-y:auto}
+#filters h4{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+#filters .line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#filters .line label{margin:0}
+#filters .line input{width:64px;height:30px;padding:0 8px;flex:none}
+.qty{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:8px;align-items:end}
+#filters .qty label{margin:0}
+.qty select{margin-top:4px}
+.years{display:grid;grid-template-columns:1fr 1fr;gap:0 6px;color:var(--mute)}
+.years span{grid-column:1/-1;margin-bottom:4px}
+#filters .qty input{height:40px}
+.inc{border-color:#2f9e5b!important;box-shadow:0 0 0 1px #2f9e5b,0 0 10px 1px rgba(47,158,91,.65)}
+.exc{border-color:#e03e3e!important;box-shadow:0 0 0 1px #e03e3e,0 0 10px 1px rgba(224,62,62,.65)}
+input.inc[type=checkbox]{accent-color:#2f9e5b;border-radius:3px}
+#cutlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:12px}
+#cutlist:empty{display:none}
+#cutlist span{width:100%;color:var(--mute)}
+#cutlist button{height:28px;padding:0 10px;font-size:12px}
+#edgetip{position:absolute;z-index:5;max-width:260px;max-height:260px;overflow:auto;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(20,26,36,.22);font-size:12.5px}
+#edgetip[hidden]{display:none}
+.cutbox button{height:30px;padding:0 10px;font-size:12.5px;margin:2px 0;width:100%}
+.cutbox button:disabled{opacity:.4}
+.cutbox label{display:flex;gap:6px;align-items:center;margin:4px 2px;color:var(--ink)}
+#info .cutbox{margin:8px 0;color:var(--ink)}
+#snip{position:absolute;z-index:3;pointer-events:none;overflow:hidden}
+nav .step{width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+nav .step:disabled{opacity:.35;cursor:default}
 #filters .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
 #filters p,#sizes{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--mute)}
 #filters #scopetext{color:var(--ink);font-weight:600}
 #filters p:empty,#sizes:empty{display:none}
 #filters input[type=range]{width:100%}
-#filters .row{display:flex;gap:8px;margin-top:12px}
-#filters .row button{flex:1}
+#filters .actions{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:-14px;padding:8px 0 14px;margin-bottom:-14px;background:var(--panel)}
+#filters .actions button{flex:1}
 #filtgo{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 #info .drop{display:block;margin-top:10px;font-size:12.5px}
 .menu{position:relative}
@@ -219,7 +244,11 @@ body.wide #bar{display:none}
   #f{flex-wrap:wrap}
   #f #q{flex-basis:100%;order:-1}
   #go{flex:1}
-  #filtbtn,#optsbtn{flex:1 1 40%}
+  #filtbtn{flex:1 1 40%}
+  #filters{max-height:calc(100dvh - 290px)}
+  nav{gap:3px}
+  nav button,nav .menu summary{padding:0 7px}
+  nav .step,nav #theme{width:30px;padding:0}
   #sourcerow select{width:140px}
   nav{margin-left:auto}
   nav button,.menu summary{padding:0 9px;font-size:13px}
@@ -245,33 +274,32 @@ body.wide #bar{display:none}
 <div class="searchwrap">
 <form id="f">
 <div id="mode" role="group" aria-label="Tipo de mapa"><button type="button" data-mode="terms" aria-pressed="true">Por temas</button><button type="button" data-mode="cites" aria-pressed="false">Por citas</button></div>
-<input id="q" aria-label="Búsqueda" placeholder="Palabras clave, DOI o PMID">
+<input id="q" aria-label="Búsqueda" placeholder="MeSH term, Keyword, PMID, DOI">
 <label id="sourcerow" hidden>Fuente de las citas<select id="source"><option value="icite">iCite (solo PubMed)</option><option value="open">Crossref + OpenCitations (cualquier DOI)</option></select></label>
 <button id="go" type="button">Buscar</button>
 <button id="filtbtn" type="button" aria-expanded="false" aria-controls="filters">Filtros</button>
-<button id="optsbtn" type="button" aria-expanded="false" aria-controls="opts">Opciones</button>
 </form>
 <div id="filters" class="pop" hidden>
-<label>Alcance de la búsqueda<input id="scope" type="range" min="1" max="4" step="1" value="3" aria-describedby="scopetext"></label>
-<div class="ends"><span>Estrecho</span><span>Amplio</span></div>
+<div class="line"><label for="scope">Alcance de la búsqueda (1–4)</label><input id="scopen" type="number" min="1" max="4" step="1" value="3" aria-label="Alcance, en número"></div>
+<input id="scope" type="range" min="1" max="4" step="1" value="3" aria-describedby="scopetext">
+<div class="ends"><span>1 · Estrecho</span><span>4 · Amplio</span></div>
 <p id="scopetext"></p>
 <p id="hits" role="status"></p>
-<label>Incluir<input id="finc" type="text" placeholder="zinc, gallstones, 38012345"></label>
-<label>Excluir<input id="fex" type="text" placeholder="rats, 10.1000/xyz"></label>
+<label>Incluir<input id="finc" class="inc" type="text" placeholder="MeSH term, Keyword, PMID, DOI"></label>
+<label>Excluir<input id="fex" class="exc" type="text" placeholder="MeSH term, Keyword, PMID, DOI"></label>
 <p id="filthelp"></p>
-<div class="row"><button id="filtclear" type="button">Limpiar</button><button id="filtgo" type="button">Buscar</button></div>
+<h4>Cantidad</h4>
+<div class="qty">
+<label>N.º de artículos<select id="n"><option>50</option><option selected>100</option><option>200</option></select></label>
+<div class="years"><span>Años</span><input id="y1" type="number" aria-label="Desde el año" placeholder="Desde" min="1800" max="2100"><input id="y2" type="number" aria-label="Hasta el año" placeholder="Hasta" min="1800" max="2100"></div>
 </div>
-<div id="opts" class="pop" hidden>
-<label>Cantidad y años</label>
-<div class="row">
-<select id="n" aria-label="Número de artículos"><option>50</option><option selected>100</option><option>200</option></select>
-<input id="y1" type="number" aria-label="Desde el año" placeholder="Desde" min="1800" max="2100">
-<input id="y2" type="number" aria-label="Hasta el año" placeholder="Hasta" min="1800" max="2100">
-</div>
+<label class="check"><input id="pre" class="inc" type="checkbox"> Incluir preprints (búsqueda por temas)</label>
+<h4>Enlaces</h4>
 <label>Términos compartidos mínimos: <b id="minv">2</b><input id="min" type="range" min="1" max="6" value="2"></label>
 <label>Enlaces por artículo<select id="knn"><option value="4" selected>4 más fuertes</option><option value="6">6 más fuertes</option><option value="8">8 más fuertes</option><option value="0">Todos</option></select></label>
 <label class="check"><input id="iso" type="checkbox"> Mostrar artículos sin enlaces</label>
-<label class="check"><input id="pre" type="checkbox"> Incluir preprints (búsqueda por temas)</label>
+<div id="cutlist"></div>
+<div class="actions"><button id="filtclear" type="button">Limpiar</button><button id="filtgo" type="button">Buscar</button></div>
 </div>
 </div>
 <nav>
@@ -286,7 +314,9 @@ body.wide #bar{display:none}
 <label>Resolución del PNG<select id="res"><option value="2" data-name="Normal">Normal</option><option value="4" data-name="Alta" selected>Alta</option><option value="8" data-name="Máxima">Máxima</option></select></label>
 <p id="sizes" role="status"></p>
 </div></details>
-<button id="stylebtn" type="button" aria-expanded="false" aria-controls="drawer">Estilo</button>
+<button id="stylebtn" type="button" aria-expanded="false" aria-controls="drawer">Ajustes</button>
+<button id="undo" class="step" type="button" disabled title="Deshacer (Ctrl o ⌘ + Z)" aria-label="Deshacer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+<button id="redo" class="step" type="button" disabled title="Rehacer (Ctrl o ⌘ + Mayús + Z)" aria-label="Rehacer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
 <button id="theme" type="button"></button>
 </nav>
 </header>
@@ -294,8 +324,8 @@ body.wide #bar{display:none}
 <div id="net"></div>
 <div id="aids"><canvas id="aidc"></canvas><div id="guides"></div><canvas id="rulerx" class="ruler"></canvas><canvas id="rulery" class="ruler"></canvas></div>
 <button id="anchor" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M8 11h8M4 14c0 4 3.5 7 8 7s8-3 8-7M4 14l-1.5 2M4 14l2.5 1M20 14l1.5 2M20 14l-2.5 1"/></svg></button>
-<aside id="drawer" hidden aria-label="Estilo del gráfico">
-<div class="drawerhead"><b>Estilo del gráfico</b><button id="styleclose" type="button" aria-label="Cerrar">×</button></div>
+<aside id="drawer" hidden aria-label="Ajustes del gráfico">
+<div class="drawerhead"><b>Ajustes del gráfico</b><button id="styleclose" type="button" aria-label="Cerrar">×</button></div>
 <div id="style">
 <details class="group" open><summary>Colores y temas</summary>
 <label>Paleta<select id="palette">
@@ -346,10 +376,11 @@ body.wide #bar{display:none}
 <span>PDF, RIS o mapa · o haz clic para elegir un archivo</span>
 <span>El PDF no se sube: solo se usa su DOI.</span>
 </button>
-<div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" title="Ajustar a la ventana" aria-label="Ajustar a la ventana">⤢</button><button id="undo" type="button" title="Deshacer el último movimiento (Ctrl/Cmd+Z)" aria-label="Deshacer el último movimiento" disabled><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10"/></svg></button><button id="repos" type="button" title="Volver a las posiciones iniciales" aria-label="Volver a las posiciones iniciales" disabled><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.8-6.5L3 8"/><path d="M3 3v5h5"/></svg></button><button id="wide" type="button" title="Ocultar o mostrar la barra superior" aria-label="Vista amplia">⛶</button></div>
-<details id="key" open hidden><summary>Temas</summary><label id="seedrow" for="seedcolor" hidden title="Toca el símbolo para cambiar el icono; la muestra, para el color"><button id="seedicon" type="button" aria-label="Cambiar el icono del artículo principal" aria-expanded="false"></button>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><div id="seedpick" hidden role="group" aria-label="Icono del artículo principal"></div><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
+<div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" title="Ajustar a la ventana" aria-label="Ajustar a la ventana">⤢</button><button id="repos" type="button" title="Volver a las posiciones iniciales" aria-label="Volver a las posiciones iniciales" disabled><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.8-6.5L3 8"/><path d="M3 3v5h5"/></svg></button><button id="wide" type="button" title="Ocultar o mostrar la barra superior" aria-label="Vista amplia">⛶</button></div>
+<details id="key" open hidden><summary>Temas</summary><label id="seedrow" for="seedcolor" hidden title="Toca el símbolo para cambiar el icono; la muestra, para el color"><button id="seedicon" type="button" aria-label="Cambiar el icono del artículo principal" aria-expanded="false"></button>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><div id="seedpick" hidden role="group" aria-label="Icono del artículo principal"></div><div id="legend"></div><label><input id="withkey" class="inc" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
+<div id="edgetip" hidden></div>
 <dialog id="preview" aria-label="Vista previa de la exportación">
 <div class="drawerhead"><b>Vista previa de la exportación</b><button id="pvclose" type="button" aria-label="Cerrar">×</button></div>
 <div class="pvbody">
@@ -373,7 +404,7 @@ body.wide #bar{display:none}
 </div>
 </details>
 <details open><summary>Cuadro de la leyenda</summary>
-<label class="check"><input id="pvkey" type="checkbox" checked> Incluir leyenda</label>
+<label class="check"><input id="pvkey" class="inc" type="checkbox" checked> Incluir leyenda</label>
 <label>Posición<select id="lgpos"><option value="screen">Como en la pantalla</option><option value="right">Derecha</option><option value="left">Izquierda</option><option value="top">Arriba</option><option value="bottom">Abajo</option><option value="free">Libre (donde la arrastres)</option></select></label>
 <p class="hint">También puedes arrastrarla sobre la vista previa.</p>
 <label>Forma<select id="lgshape"><option value="none">Sin cuadro</option><option value="square">Esquinas rectas</option><option value="round">Esquinas redondeadas</option><option value="circle">Círculo</option></select></label>
@@ -903,29 +934,83 @@ $('anchor').onclick=()=>{
 };
 $('anchor').onpointerenter=()=>clearTimeout(anchorTimer);
 $('anchor').onpointerleave=hideAnchorSoon;
+$('edgetip').onpointerenter=()=>clearTimeout(tipTimer);
+$('edgetip').onpointerleave=hideTipSoon;
 $('tfix').onclick=()=>{
   const key=$('tsel').value,keys=key==='all'?topicSets().map(x=>x.key):[key],on=keys.every(k=>fixed.has(k));
   keys.forEach(k=>on?fixed.delete(k):fixed.add(k));
   placeTitles();paintFix();
 };
 
-// deshacer movimientos y volver a las posiciones iniciales
-let moves=[],origin=null,held=null;
+// volver a las posiciones iniciales
+let origin=null;
 const snapshot=()=>new Map(dots().map(n=>[n.id(),{...n.position()}]));
 const moved=(a,b)=>[...a].some(([id,p])=>{const q=b.get(id);return q&&(Math.abs(p.x-q.x)>0.5||Math.abs(p.y-q.y)>0.5)});
-function paintUndo(){$('undo').disabled=!moves.length;$('repos').disabled=!cy||!origin||!moved(origin,snapshot())}
-function resetMoves(){moves=[];held=null;origin=cy?snapshot():null;paintUndo()}
-function remember(before){moves.push(before);if(moves.length>50)moves.shift()}
-function putBack(at){
-  cy.batch(()=>dots().forEach(n=>{const p=at.get(n.id());if(p)n.position({...p})}));
-  hideAnchor();placeTitles();paintUndo();
+function paintRepos(){$('repos').disabled=!cy||!origin||!moved(origin,snapshot())}
+function resetMoves(){origin=cy?snapshot():null;paintRepos()}
+$('repos').onclick=()=>{
+  if(!cy||!origin)return;
+  cy.batch(()=>dots().forEach(n=>{const p=origin.get(n.id());if(p)n.position({...p})}));
+  hideAnchor();placeTitles();paintRepos();
+};
+
+// deshacer y rehacer: se guarda el estado completo después de cada acción
+let steps=[],at=-1,stepTimer=0,pressed=false,applying=false;
+function takeSnap(){
+  const m=mapData(),big=JSON.stringify({papers:m.papers,citeEdges:m.citeEdges});
+  delete m.papers;delete m.citeEdges;
+  m.theme=document.documentElement.dataset.theme;
+  return {view:JSON.stringify(m,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v),big};
 }
-function undo(){if(cy&&moves.length)putBack(moves.pop())}
-$('undo').onclick=undo;
-$('repos').onclick=()=>{if(!cy||!origin)return;remember(snapshot());putBack(origin)};
+function paintSteps(){$('undo').disabled=at<1;$('redo').disabled=at>=steps.length-1}
+function later(){clearTimeout(stepTimer);stepTimer=setTimeout(capture,350)}
+function capture(){
+  clearTimeout(stepTimer);stepTimer=0;
+  if(applying||!cy||!papers.length)return;
+  if(pressed)return later();
+  const snap=takeSnap(),last=steps[at];
+  if(last&&last.view===snap.view&&last.big===snap.big)return;
+  if(last&&last.big===snap.big)snap.big=last.big; // los artículos no se duplican
+  steps.splice(at+1);steps.push(snap);
+  if(steps.length>80)steps.shift();
+  at=steps.length-1;paintSteps();
+}
+// reconstruye el mapa a partir de un estado, sin mover la vista ni cerrar paneles
+function applySnap(snap){
+  const m=JSON.parse(snap.view),keep={q:$('q').value,selected,list:!$('list').hidden,key:$('key').open,
+    view:cy&&{zoom:cy.zoom(),pan:{...cy.pan()}},pop:!$('topicpop').hidden,tsel:$('tsel').value};
+  applying=true;
+  try{
+    if(m.theme!==document.documentElement.dataset.theme){setTheme(m.theme);try{localStorage.setItem('gallium-theme',m.theme)}catch{}}
+    restore({...m,...JSON.parse(snap.big)});
+    $('q').value=keep.q;$('key').open=keep.key;
+    selected=new Set([...keep.selected].filter(id=>papers.some(p=>p.id===id)));
+    renderList();$('list').hidden=!keep.list;
+    if(keep.view)cy.viewport(keep.view);
+    if(keep.pop){$('topicpop').hidden=false;$('tsel').value=keep.tsel;topicPanel()}
+    if($('preview').open){$('pvtitle').value=$('title').value;changed()}
+    paintFilters();syncZoom();syncAids();
+  }finally{applying=false}
+}
+function step(by){
+  if(stepTimer)capture();
+  const next=steps[at+by];
+  if(!next)return;
+  at+=by;applySnap(next);
+  clearTimeout(stepTimer);stepTimer=0;paintSteps();
+}
+$('undo').onclick=()=>step(-1);
+$('redo').onclick=()=>step(1);
+['input','change','click','dblclick','keyup','drop'].forEach(type=>document.addEventListener(type,ev=>{
+  if(!ev.target.closest?.('#undo,#redo'))later();
+},true));
+// lo que quede pendiente se guarda antes de que empiece la acción siguiente
+document.addEventListener('pointerdown',()=>{if(stepTimer&&!pressed)capture();pressed=true},true);
+['pointerup','pointercancel'].forEach(type=>document.addEventListener(type,ev=>{pressed=false;if(!ev.target.closest?.('#undo,#redo'))later()},true));
 document.addEventListener('keydown',ev=>{
-  if(!(ev.ctrlKey||ev.metaKey)||ev.shiftKey||ev.key.toLowerCase()!=='z'||ev.target.closest('input,textarea,select'))return;
-  ev.preventDefault();undo();
+  const key=ev.key.toLowerCase();
+  if(!(ev.ctrlKey||ev.metaKey)||(key!=='z'&&key!=='y')||ev.target.closest('input[type=text],input[type=number],input:not([type]),textarea'))return;
+  ev.preventDefault();step(key==='y'||ev.shiftKey?1:-1);
 });
 // cuadrícula, regla y guías: ayudas de pantalla que no salen al exportar
 let guides=[],snaps=[],rulerAt={x:0,y:0},aidFrame=0;
@@ -1068,13 +1153,7 @@ function snapGroups(){
 // arrastrar el área o el nombre de un grupo lo mueve entero
 function dragGroups(){
   let group=null,pending=false;
-  cy.on('grab','node',()=>{held=held||snapshot()});
-  cy.on('free','node',()=>{
-    if(!held)return;
-    const before=held;held=null;
-    // se espera a que terminen de moverse las demás esferas
-    requestAnimationFrame(()=>{if(cy&&moved(before,snapshot())){remember(before);paintUndo()}});
-  });
+  cy.on('free','node',()=>{requestAnimationFrame(()=>{if(cy)paintRepos()});later()});
   cy.on('grab','.halo,.topic',ev=>{
     const el=ev.target,key=el.data('key'),set=topicSets().find(x=>x.key===key);
     if(!set)return;
@@ -1130,6 +1209,129 @@ function show(title,lines,url){
 }
 
 // enlaces: al pasar el mouse solo se resalta; al hacer clic sale una viñeta con términos y citas
+let cuts=new Set(),muted=new Set(),tipTimer=0,quick=false;
+// un enlace sin los términos excluidos; null si ya no llega al mínimo
+function linkData(d,df){
+  if(cuts.has(d.id))return null;
+  if(citeEdges||!muted.size)return d;
+  const all=d.shared.split('; '),shared=all.filter(t=>!muted.has(t));
+  if(shared.length===all.length)return d;
+  if(shared.length<+$('min').value)return null;
+  return {...d,shared:shared.join('; '),w:shared.reduce((n,t)=>n+Math.log(papers.length/df[t]),0)};
+}
+function frequencies(){
+  const df={};
+  papers.forEach(p=>p.terms.forEach(t=>df[t]=(df[t]||0)+1));
+  return df;
+}
+function applyCuts(){
+  const df=frequencies();
+  cy.batch(()=>cy.edges().forEach(e=>{
+    const d=linkData(e.data(),df);
+    if(!d)e.remove();else if(d!==e.data())e.data({shared:d.shared,w:d.w});
+  }));
+}
+// la lista, dentro de Filtros, de lo que se ha cortado
+function paintCuts(){
+  const box=$('cutlist');box.replaceChildren();
+  if(!cuts.size&&!muted.size)return;
+  const note=document.createElement('span');
+  note.textContent='Enlaces cortados: '+cuts.size+(muted.size?'. Términos que ya no enlazan:':'');
+  const chip=(text,undo)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=text;
+    b.onclick=ev=>{ev.stopPropagation();capture();undo();rebuild();paintCuts()};return b;
+  };
+  box.append(note,...[...muted].map(t=>chip(t+' ×',()=>muted.delete(t))),chip('Restaurar enlaces',()=>{cuts.clear();muted.clear()}));
+}
+function rebuild(){if(cy){applySnap(takeSnap());later()}}
+function hideTip(){clearTimeout(tipTimer);$('edgetip').hidden=true}
+function hideTipSoon(){
+  clearTimeout(tipTimer);
+  // con la lista de términos abierta se queda hasta cerrar o pinchar fuera
+  if(!$('edgetip').dataset.open)tipTimer=setTimeout(hideTip,700);
+}
+// botones para cortar un enlace, en la viñeta flotante o en la de información
+function cutBox(e,at){
+  const box=document.createElement('div');box.className='cutbox';
+  const terms=citeEdges?[]:e.data('shared').split('; ').filter(Boolean);
+  const button=(text,run)=>{const b=document.createElement('button');b.type='button';b.className='exc';b.textContent=text;b.onclick=run;return b};
+  if(!terms.length){box.append(button('✂ Cortar enlace',()=>cutLink(e,[])));return box}
+  box.append(button('✂ Excluir términos',()=>{
+    const picked=()=>[...box.querySelectorAll('input:checked')].map(x=>x.value);
+    const go=button('✂ Cortar y excluir marcados',()=>cutLink(e,picked()));go.disabled=true;
+    box.replaceChildren(...terms.map(t=>{
+      const label=document.createElement('label'),c=document.createElement('input');
+      c.type='checkbox';c.value=t;c.onchange=()=>go.disabled=!picked().length;
+      label.append(c,t);return label;
+    }),go,button('✂ Solo cortar este enlace',()=>cutLink(e,[])));
+    if(at){$('edgetip').dataset.open='1';clearTimeout(tipTimer);keepInside($('edgetip'))}
+  }));
+  return box;
+}
+function keepInside(tip){
+  const area=tip.parentElement;
+  tip.style.left=Math.max(8,Math.min(parseFloat(tip.style.left),area.clientWidth-tip.offsetWidth-8))+'px';
+  tip.style.top=Math.max(8,Math.min(parseFloat(tip.style.top),area.clientHeight-tip.offsetHeight-8))+'px';
+}
+function showTip(e,at){
+  const tip=$('edgetip'),net=$('net');
+  if(!tip.hidden&&tip.dataset.open)return;
+  if($('info').classList.contains('bubble'))return;
+  clearTimeout(tipTimer);delete tip.dataset.open;
+  tip.replaceChildren(cutBox(e,at));tip.hidden=false;
+  tip.style.left=net.offsetLeft+at.x+10+'px';tip.style.top=net.offsetTop+at.y+10+'px';
+  keepInside(tip);
+}
+function cutLink(e,terms){
+  const owner=cy,id=e.id();
+  hideTip();closeEdge();
+  if(!owner.getElementById(id).length)return;
+  capture();
+  snip(owner.getElementById(id),()=>{
+    if(cy!==owner)return;
+    cuts.add(id);terms.forEach(t=>muted.add(t));
+    applyCuts();paintCuts();later();
+    $('status').textContent='Enlace cortado'+(terms.length?'; ya no enlazan: '+terms.join(', '):'')+'. Puedes deshacerlo.';
+  });
+}
+// unas tijeras cortan el enlace como si fuera un hilo
+function snip(e,done){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return done();
+  const net=$('net'),NS='http://www.w3.org/2000/svg';
+  const make=(tag,attrs,parent)=>{const el=document.createElementNS(NS,tag);for(const k in attrs)el.setAttribute(k,attrs[k]);parent.append(el);return el};
+  const svg=document.createElementNS(NS,'svg');svg.id='snip';
+  Object.assign(svg.style,{left:net.offsetLeft+'px',top:net.offsetTop+'px',width:net.offsetWidth+'px',height:net.offsetHeight+'px'});
+  net.parentElement.append(svg);
+  const a={...e.source().renderedPosition()},b={...e.target().renderedPosition()},mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  e.style('display','none');
+  const thread={fill:'none',stroke:css('--ink'),'stroke-width':2.2,'stroke-linecap':'round'};
+  const halves=[make('path',thread,svg),make('path',thread,svg)];
+  const scissors=make('g',{fill:'none',stroke:'#e03e3e','stroke-width':3,'stroke-linecap':'round'},svg);
+  const blade=side=>{const g=make('g',{},scissors);make('path',{d:'M-12 '+7*side+' L0 0 L30 '+(-2*side)},g);make('circle',{cx:-18,cy:10*side,r:7},g);return g};
+  const blades=[blade(1),blade(-1)];
+  make('circle',{r:2.4,fill:'#e03e3e',stroke:'none'},scissors);
+  let normal=Math.atan2(b.y-a.y,b.x-a.x)+Math.PI/2;
+  if(Math.sin(normal)>0)normal+=Math.PI; // las tijeras entran desde abajo
+  const ease=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3),start=performance.now();
+  const frame=now=>{
+    const t=now-start,come=ease(t/450),close=ease((t-450)/170),part=ease((t-620)/650);
+    const away=18+70*(1-come);
+    scissors.setAttribute('transform','translate('+(mid.x-Math.cos(normal)*away)+' '+(mid.y-Math.sin(normal)*away)+') rotate('+normal*180/Math.PI+')');
+    scissors.setAttribute('opacity',Math.min(1,t/150)*(1-ease((t-850)/350)));
+    const open=30*(1-close)+2;
+    blades[0].setAttribute('transform','rotate('+(-open)+')');blades[1].setAttribute('transform','rotate('+open+')');
+    [a,b].forEach((from,i)=>{
+      // cada cabo se encoge hacia su artículo y cae
+      const end={x:mid.x+(from.x-mid.x)*part*0.55,y:mid.y+(from.y-mid.y)*part*0.55+38*part*part};
+      const bend={x:(from.x+end.x)/2,y:(from.y+end.y)/2+46*Math.sin(Math.PI*part)*(i?1:0.8)};
+      halves[i].setAttribute('d','M'+from.x+' '+from.y+' Q'+bend.x+' '+bend.y+' '+end.x+' '+end.y);
+      halves[i].setAttribute('opacity',1-ease((t-1000)/350));
+    });
+    if(t<1350)return requestAnimationFrame(frame);
+    svg.remove();done();
+  };
+  requestAnimationFrame(frame);
+}
 const pairName=e=>e.source().data('label')+' ↔ '+e.target().data('label');
 const brief=new Map(); // títulos ya consultados
 async function titlesOf(ids){
@@ -1189,7 +1391,9 @@ function placeInfo(at){
 function showEdge(e,at){
   const d=e.data(),pair=[e.source().id(),e.target().id()].map(id=>papers.find(p=>p.id===id));
   cy.edges().removeClass('sel');e.addClass('sel');
+  hideTip();
   show(pairName(e),pair.map(p=>p.author+' '+p.year+': '+p.title));
+  $('info').append(cutBox(e));
   const box=$('info'),other=new Set(pair[1].terms);
   const terms=citeEdges?pair[0].terms.filter(t=>other.has(t)):d.shared.split('; ');
   const section=name=>{
@@ -1355,10 +1559,12 @@ function draw(){
   const main=new Set(papers.length<=25?papers.map(p=>p.id):gs.flatMap(g=>[...g.ids].sort((a,b)=>(deg[b]||0)-(deg[a]||0)).slice(0,3)));
   if(!citeEdges)e.forEach(x=>x.data.cross=color[x.data.source]!==color[x.data.target]?1:0);
   const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]||p.id===seed||p.pre||p.added);
+  // lo cortado no cambia los grupos ni qué artículos se ven
+  const df=frequencies(),links=e.map(x=>({d:linkData(x.data,df)})).filter(x=>x.d).map(x=>({data:{...x.d}}));
   cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,wheelSensitivity:0.2,
-    elements:[...shown.map(p=>({data:{id:p.id,year:p.year,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||OTHER,pre:p.pre?1:0,main:main.has(p.id)?1:0,size:12+Math.sqrt(deg[p.id]||0)*4}})),...e],
+    elements:[...shown.map(p=>({data:{id:p.id,year:p.year,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||OTHER,pre:p.pre?1:0,main:main.has(p.id)?1:0,size:12+Math.sqrt(deg[p.id]||0)*4}})),...links],
     style:netStyle(),
-    layout:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:citeEdges?x=>60+20*(10-x.data('w')):110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
+    layout:quick?{name:'preset'}:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:citeEdges?x=>60+20*(10-x.data('w')):110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   if(seed)cy.getElementById(seed).addClass('seed');
   if(!citeEdges&&$('bytopic').checked&&gs.length>1){
     const at=clusters(gs,new Set(shown.map(p=>p.id)),deg);
@@ -1384,11 +1590,13 @@ function draw(){
     show(p.title,[p.journal+' ('+p.year+')','Términos: '+(p.terms.join('; ')||'sin términos')],
       link(p));
     if(p.id===seed||!(p.pmid||p.doi))return;
-    const drop=document.createElement('button');drop.type='button';drop.className='drop';drop.textContent='Excluir del mapa';
+    const drop=document.createElement('button');drop.type='button';drop.className='drop exc';drop.textContent='Excluir del mapa';
     drop.onclick=()=>removeFromMap(p);$('info').append(drop)});
   cy.on('tap','edge',ev=>showEdge(ev.target,ev.renderedPosition));
-  cy.on('mouseover','edge',ev=>{ev.target.addClass('hov');$('net').style.cursor='pointer'});
-  cy.on('mouseout','edge',ev=>{ev.target.removeClass('hov');$('net').style.cursor=''});
+  cy.on('mouseover','edge',ev=>{ev.target.addClass('hov');$('net').style.cursor='pointer';showTip(ev.target,ev.renderedPosition)});
+  cy.on('mouseout','edge',ev=>{ev.target.removeClass('hov');$('net').style.cursor='';hideTipSoon()});
+  cy.on('viewport',hideTip);
+  cy.on('tap',ev=>{if(ev.target===cy||ev.target.isNode())hideTip()});
   // en el mapa de citas, resalta el camino más corto hasta la semilla
   cy.on('tap','node[^ring]',ev=>{
     cy.elements().removeClass('faded');
@@ -1405,7 +1613,8 @@ function draw(){
   cy.on('mouseover','.halo,.topic',()=>$('net').style.cursor='pointer');
   cy.on('mouseout','.halo,.topic',()=>$('net').style.cursor='');
   const hidden=papers.length-shown.length;
-  $('status').textContent=papers.length+' artículos, '+e.length+(citeEdges?' conexiones por citas':' enlaces')+(hidden?', '+hidden+' sin enlaces ocultos':'')+'.';
+  $('status').textContent=papers.length+' artículos, '+links.length+(citeEdges?' conexiones por citas':' enlaces')+(hidden?', '+hidden+' sin enlaces ocultos':'')+'.';
+  later();
 }
 
 async function get(path,params){
@@ -1423,7 +1632,7 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   $('list').hidden=true;$('listbtn').hidden=true;
-  papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();moves=[];origin=null;held=null;$('undo').disabled=$('repos').disabled=true;placeKey(null);hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
+  papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;placeKey(null);hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
   $('status').textContent=message;
   $('empty').hidden=true;
   return ++job;
@@ -1535,8 +1744,10 @@ function paintFilters(){
   const inc=included(),ex=excluded(),total=inc.words.length+inc.ids.length+ex.words.length+ex.ids.length+($('scope').value!=='3'?1:0);
   $('filtbtn').textContent='Filtros'+(total?' ('+total+')':'');
   $('scopetext').textContent=SCOPES[$('scope').value];
+  if(document.activeElement!==$('scopen'))$('scopen').value=$('scope').value;
   const cites=mode==='cites';
-  $('scope').disabled=cites;
+  $('scope').disabled=$('scopen').disabled=cites;
+  paintCuts();
   $('filthelp').textContent=cites?'En «Por citas» solo se aplica Excluir (y las palabras de Incluir filtran el resultado); el alcance no cambia.'
     :'Separa con comas. Una palabra filtra la búsqueda; un DOI o PMID añade o quita ese artículo.';
 }
@@ -1556,12 +1767,14 @@ function countHits(){
 }
 function filtersOpen(open){
   $('filters').hidden=!open;$('filtbtn').setAttribute('aria-expanded',open);
-  if(open){options(false);paintFilters();countHits()}
+  if(open){paintFilters();countHits()}
 }
 $('filtbtn').onclick=()=>filtersOpen($('filters').hidden);
 ['scope','finc','fex'].forEach(x=>$(x).addEventListener('input',()=>{paintFilters();countHits()}));
 ['q','y1','y2','n'].forEach(x=>$(x).addEventListener('input',countHits));
 ['finc','fex'].forEach(x=>$(x).addEventListener('keydown',ev=>{if(ev.key==='Enter')$('filtgo').click()}));
+$('scopen').oninput=()=>{const v=+$('scopen').value;if(Number.isInteger(v)&&v>=1&&v<=4){$('scope').value=v;paintFilters();countHits()}};
+$('scopen').onchange=()=>$('scopen').value=$('scope').value;
 $('filtclear').onclick=()=>{$('scope').value='3';$('finc').value=$('fex').value='';paintFilters();countHits()};
 $('filtgo').onclick=()=>{filtersOpen(false);if(!$('q').value.trim()&&seed)fromSeed(seed);else search()};
 // quitar un artículo sin rehacer el mapa
@@ -1610,7 +1823,7 @@ function setMode(next){
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   const cites=mode==='cites';
   ['n','y1','y2','min'].forEach(x=>$(x).disabled=cites);
-  $('q').placeholder=cites?'DOI o PMID de un artículo':'Palabras clave, DOI o PMID';
+  $('q').placeholder=cites?'PMID, DOI':'MeSH term, Keyword, PMID, DOI';
   paintFilters();
   $('sourcerow').hidden=!cites;
 }
@@ -1893,12 +2106,12 @@ async function openFile(file){
   else $('status').textContent='Formato no admitido: usa un PDF, un RIS o un mapa guardado.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,label,seed,citeEdges,seedColor,topicStyle,exportStyle,guides:guides.map(({axis,at})=>({axis,at})),keyPos,loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,label,seed,citeEdges,seedColor,topicStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),keyPos,loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='Aún no hay un mapa que guardar.';return}
@@ -1931,6 +2144,7 @@ function restore(map){
   seedColor=/^#[0-9a-f]{6}$/i.test(map.seedColor)?map.seedColor:'';
   loose=new Set(texts(map.loose));
   exportStyle=readExportStyle(map.exportStyle);
+  cuts=new Set(texts(map.cuts));muted=new Set(texts(map.muted));
   Object.entries(map.topicStyle||{}).forEach(([k,v])=>{
     if(!/^(\d|rest)$/.test(k))return;
     const own=topicStyle[k]={};
@@ -1954,7 +2168,8 @@ function restore(map){
     if(/^#[0-9a-f]{6}$/i.test(v?.color))own.color=v.color;
     if(['ellipse','rectangle','diamond','triangle','hexagon','star'].includes(v?.shape))own.shape=v.shape;
   });
-  ready(list);
+  quick=!!map.nodes;
+  try{ready(list)}finally{quick=false}
   placeKey(point(map.keyPos));
   guides=(Array.isArray(map.guides)?map.guides:[]).filter(g=>(g?.axis==='x'||g?.axis==='y')&&Number.isFinite(g.at)).slice(0,40).map(g=>({axis:g.axis,at:g.at}));
   syncAids();
@@ -2140,17 +2355,14 @@ function drawer(open){
 }
 $('stylebtn').onclick=()=>drawer($('drawer').hidden);
 $('styleclose').onclick=()=>drawer(false);
-function options(open){$('opts').hidden=!open;$('optsbtn').setAttribute('aria-expanded',open)}
-$('optsbtn').onclick=()=>{filtersOpen(false);options($('opts').hidden)};
 document.addEventListener('pointerdown',ev=>{
-  if(!ev.target.closest('#opts,#optsbtn'))options(false);
   if(!ev.target.closest('#filters,#filtbtn'))filtersOpen(false);
   if(!ev.target.closest('#exportmenu'))$('exportmenu').open=false;
 });
 $('q').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();search()}});
 document.addEventListener('keydown',ev=>{
   if(ev.key!=='Escape')return;
-  options(false);filtersOpen(false);$('exportmenu').open=false;
+  filtersOpen(false);$('exportmenu').open=false;
   document.body.classList.remove('wide');drawer(false);closeTopicPop();seedPick(false);
 });
 $('wide').onclick=()=>{
