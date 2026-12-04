@@ -16,6 +16,8 @@
 | [Links and scissors](#links-and-scissors) | See why two papers are joined, and cut the link |
 | [Groups and style](#groups-and-style) | Rename and restyle each topic |
 | [Legend](#legend) | Place and style the topic legend |
+| [Years and timeline](#years-and-timeline) | Tell old from new papers and filter by year |
+| [List, prior and derivative works](#list-prior-and-derivative-works) | Read the papers as a list and find the ones around the map |
 | [Export](#export) | Get a figure as PNG, PDF or PowerPoint |
 
 ## Quick start
@@ -90,6 +92,20 @@ Click a group's name or area to change it, one group or all at once.
 - Drag it by its title, or use the 8 alignment buttons in the **⋯** menu. **Free mode** lets it go anywhere.
 - Drag its corners to scale it, or its sides to change width or height.
 - Click its border to set background, border style, thickness, color and corners.
+
+## Years and timeline
+
+- **Shading:** darker circles are newer papers, lighter ones older, keeping each topic color. In Settings → Node shading by year you can choose year only or topic color only.
+- **Timeline:** a bar per year with a two-handle slider. Papers outside the range are hidden on screen and in exports.
+- **Round buttons** (bottom left): **?** explains how to read the map, the target centers on the seed paper, and the bars show or hide the timeline.
+
+## List, prior and derivative works
+
+- **List view:** the papers of the map with abstract, sorting, text filter and RIS export.
+- **Prior works:** the papers most cited by those in the map.
+- **Derivative works:** the papers that cite the most papers in the map.
+
+Open a row to highlight the related papers in the map, or press **Use as seed** to build a citation map from it. Prior and derivative works come from iCite, so only papers with a PMID are counted.
 
 ## Export
 

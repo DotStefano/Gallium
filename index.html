@@ -212,7 +212,7 @@ main.nogrid{background-image:none}
 #rulerx{width:100%;height:20px;cursor:ns-resize}
 #rulery{width:20px;height:100%;cursor:ew-resize}
 main.ruled #status{top:calc(var(--nt,16px) + 28px);left:calc(var(--nl,16px) + 28px)}
-main.ruled #listbtn{top:calc(var(--nt,16px) + 72px);left:calc(var(--nl,16px) + 28px)}
+main.ruled #views{top:calc(var(--nt,16px) + 72px);left:calc(var(--nl,16px) + 28px)}
 main.ruled #zoom{left:calc(var(--nl,16px) + 28px)}
 .pvview #pvimg{position:relative}
 #pvhandle{position:absolute;border:1.5px dashed #e6399b;border-radius:4px;cursor:move;touch-action:none}
@@ -223,7 +223,7 @@ main.ruled #zoom{left:calc(var(--nl,16px) + 28px)}
 .export{display:flex;gap:6px;margin-bottom:6px}
 .export button{flex:1;padding:0}
 #status{position:absolute;z-index:2;font-size:13px;left:calc(var(--nl,16px) + 14px);top:calc(var(--nt,16px) + 14px);margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);max-width:calc(100% - 60px)}
-#info{position:absolute;z-index:4;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 66px);width:min(360px,calc(100% - 60px));max-height:55%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
+#info{position:absolute;z-index:4;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 108px);width:min(360px,calc(100% - 60px));max-height:55%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(20,26,36,.1)}
 #info:empty{display:none}
 #info a.ref{display:block;margin:0 0 8px;font-size:12.5px;line-height:1.35}
 #info h4{margin:10px 0 6px;font-size:13px}
@@ -235,9 +235,10 @@ main.ruled #zoom{left:calc(var(--nl,16px) + 28px)}
 #info div{color:var(--mute);margin-bottom:6px}
 #info a{color:var(--link);font-weight:500}
 #info .close{position:absolute;right:10px;top:10px;height:28px;width:28px;padding:0;border:0}
-#listbtn{position:absolute;z-index:2;left:calc(var(--nl,16px) + 14px);top:calc(var(--nt,16px) + 58px);height:32px;font-size:13px;background:var(--panel)}
+#views{position:absolute;z-index:2;left:calc(var(--nl,16px) + 14px);top:calc(var(--nt,16px) + 58px);display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 28px)}
+#views button{height:32px;font-size:13px;background:var(--panel)}
 #list{position:absolute;z-index:7;top:16px;bottom:16px;right:16px;width:min(420px,calc(100% - 64px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(20,26,36,.2)}
-#list[hidden],#listbtn[hidden]{display:none}
+#list[hidden],#views[hidden]{display:none}
 #list header{padding:12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #list header input[type=search]{flex:1 1 100%}
 #list header button{height:32px;font-size:13px}
@@ -337,6 +338,35 @@ body.wide #bar{display:none}
 .rtedit{margin-top:6px;min-height:34px;max-height:150px;overflow-y:auto;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
 .rich[data-key=caption] .rtedit{min-height:70px}
 .rtedit:empty::before{content:attr(data-placeholder);color:var(--mute);pointer-events:none}
+#corner{position:absolute;z-index:2;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 60px);display:flex;gap:6px}
+#corner[hidden],#help[hidden],#timeline[hidden],#corner button[hidden],#yearall[hidden],#listnote:empty{display:none}
+#corner button{width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--panel);border:1px solid var(--line)}
+#corner button[aria-pressed=true],#corner button[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+main.ruled #corner{left:calc(var(--nl,16px) + 28px)}
+#help{position:absolute;z-index:6;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 102px);width:min(300px,calc(100% - 28px));max-height:60%;overflow:auto;padding:12px 14px;font-size:12.5px;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(20,26,36,.2)}
+#help p{margin:0 0 7px}
+#timeline{position:absolute;z-index:2;right:calc(var(--nr,16px) + 14px);bottom:calc(var(--nb,16px) + 14px);width:250px;padding:6px 12px 8px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+#timeline header{display:flex;justify-content:space-between;align-items:center;min-height:22px;font-size:12px;color:var(--mute)}
+#yearall{height:20px;padding:0 7px;font-size:11px;white-space:nowrap;line-height:1}
+#yeartext{white-space:nowrap}
+#bars{display:flex;align-items:flex-end;gap:1px;height:34px;margin:2px 7px 0}
+#bars i{flex:1;min-width:0;border-radius:2px 2px 0 0}
+#bars i.off{opacity:.22}
+.range{position:relative;height:16px}
+#yearbar{position:absolute;left:7px;right:7px;top:5px;height:6px;border-radius:3px}
+.range input{position:absolute;left:0;top:0;width:100%;height:16px;margin:0;padding:0;border:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);pointer-events:auto;cursor:ew-resize}
+.range input::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);pointer-events:auto;cursor:ew-resize}
+.range input::-moz-range-track{background:none}
+.tabs{display:flex;gap:4px;flex:1 1 100%}
+#list header .tabs button{flex:1 1 auto;height:30px;font-size:12px;padding:0 6px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--onaccent,#1b2030)}
+#listnote{flex:1 1 100%;margin:0}
+#list header select{height:32px;font-size:13px;width:auto}
+.item .count{display:inline-block;margin:3px 6px 0 0;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--accent) 35%,transparent);font-size:11.5px}
+.item .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.item .acts button{height:26px;padding:0 9px;font-size:12px}
+@media(max-width:900px){#timeline{right:auto;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 102px);width:min(250px,calc(100% - 28px))}#views button{font-size:12px;padding:0 9px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -409,6 +439,7 @@ body.wide #bar{display:none}
 <optgroup label="Journal style"><option value="npg">NPG · Nature style</option></optgroup>
 <optgroup label="Other"><option value="pastel" selected>Pastel</option><option value="vivid">Vivid</option><option value="ocean">Ocean</option><option value="earth">Earth</option><option value="gray">Grays (print)</option></optgroup>
 </select></label>
+<label>Node shading by year<select id="shade"><option value="both">Topic color, darker = newer</option><option value="year">Year only, darker = newer</option><option value="topic">Topic color only</option></select></label>
 <label class="check"><input id="outline" type="checkbox"> Dark border on nodes</label>
 <label>Topic names</label><div id="names"></div>
 </details>
@@ -453,6 +484,9 @@ body.wide #bar{display:none}
 <span>PDF, RIS or map · or click to choose a file</span>
 <span>The PDF is not uploaded: only its DOI is used.</span>
 </button>
+<div id="corner" hidden><button id="helpbtn" type="button" title="How to read the map" aria-label="How to read the map" aria-expanded="false">?</button><button id="toseed" type="button" title="Center on the seed paper" aria-label="Center on the seed paper"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="yearbtn" type="button" title="Timeline by year" aria-label="Timeline by year" aria-pressed="true"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-6M9.3 20V8M14.6 20v-9M20 20V4"/></svg></button></div>
+<div id="help" hidden role="dialog" aria-label="How to read the map"></div>
+<section id="timeline" hidden aria-label="Timeline"><header><span id="yeartext"></span><button id="yearall" type="button" hidden>All years</button></header><div id="bars"></div><div class="range"><div id="yearbar"></div><input id="yfrom" type="range" aria-label="From year"><input id="yto" type="range" aria-label="To year"></div></section>
 <div id="zoom"><button id="zout" type="button" aria-label="Zoom out">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zfit" type="button" title="Fit to window" aria-label="Fit to window">⤢</button><button id="repos" type="button" title="Back to initial positions" aria-label="Back to initial positions" disabled><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.8-6.5L3 8"/><path d="M3 3v5h5"/></svg></button><button id="wide" type="button" title="Hide or show the top bar" aria-label="Wide view">⛶</button></div>
 <details id="key" open hidden><summary><span class="keytitle">Topics</span><button id="keymore" type="button" title="Legend options" aria-label="Legend options" aria-expanded="false" aria-controls="keytools"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></summary><div id="keytools" hidden><div class="presets" id="keypresets" role="group" aria-label="Align the legend"></div><div class="keyopts"><label title="Lets the legend sit on top of the network"><input id="freemode" type="checkbox"> Free mode</label><label><input id="withkey" class="inc" type="checkbox" checked> Include in exports</label></div></div><label id="seedrow" for="seedcolor" hidden title="Click the symbol to change the icon, the swatch to change the color"><button id="seedicon" type="button" aria-label="Change the main paper icon" aria-expanded="false"></button><span>Main paper</span><input id="seedcolor" type="color" aria-label="Main paper color"></label><div id="seedpick" hidden role="group" aria-label="Main paper icon"></div><div id="legend"></div></details>
 <p id="status" role="status">Type search terms in English. You can use AND, OR and quotes.</p>
@@ -567,9 +601,9 @@ body.wide #bar{display:none}
 <button id="tcsv" type="button"></button>
 <button id="tcolorreset" type="button">Back to palette colors</button>
 </div>
-<button id="listbtn" type="button" hidden>List</button>
+<div id="views" hidden><button id="listbtn" type="button">List view</button><button id="priorbtn" type="button" title="Papers most cited by the papers in the map">Prior works</button><button id="derivbtn" type="button" title="Papers that cite the most papers in the map">Derivative works</button></div>
 <section id="list" hidden aria-label="Paper list">
-<header><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button><button id="closelist" type="button">Close</button></header>
+<header><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="map">In the map</button><button type="button" role="tab" data-tab="prior">Prior works</button><button type="button" role="tab" data-tab="deriv">Derivative works</button></div><p id="listnote" class="hint"></p><select id="sort" aria-label="Sort"><option value="rank">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title</option></select><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button><button id="closelist" type="button">Close</button></header>
 <div id="items"></div>
 </section>
 </main>
@@ -898,7 +932,22 @@ const num=id=>+$(id).value;
 // en "solo los principales" el resto aparece al acercar el zoom o al pasar el mouse
 const labelOf=n=>({author:n.data('label'),year:n.data('year'),none:'',
   main:n.data('main')||n.hasClass('seed')||n.hasClass('hl')||n.hasClass('zoomed')?n.data('label'):''})[$('labels').value];
-const colorOf=n=>n.hasClass('seed')&&seedColor?seedColor:n.data('color')||OTHER;
+// más oscuro cuanto más reciente
+const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
+const yearOf=p=>/^(1[89]|20)\d\d$/.test(String(p?.year).slice(0,4))?+String(p.year).slice(0,4):0;
+let years={min:0,max:0,of:new Map()},yearRange=null;
+const YEARGRAY='#7d9c9d';
+function shadeYear(base,year){
+  if(!year||years.max<=years.min)return base;
+  const t=Math.min(1,Math.max(0,(year-years.min)/(years.max-years.min)));
+  const dark=document.documentElement.dataset.theme==='dark'?0.45:0.62;
+  return t<0.5?mix(base,'#ffffff',0.42*(1-2*t)):mix(base,'#142033',dark*(2*t-1));
+}
+function colorOf(n){
+  if(n.hasClass('seed')&&seedColor)return seedColor;
+  const how=$('shade').value,base=how==='year'?YEARGRAY:n.data('color')||OTHER;
+  return how==='topic'?base:shadeYear(base,years.of.get(n.id()));
+}
 const sizeOf=n=>(n.hasClass('seed')?48:$('sizeby').value==='same'?20:n.data('size'))*num('snode');
 function netStyle(){
   const scale=num('snode');
@@ -922,14 +971,15 @@ function netStyle(){
     {selector:'.halo',style:{shape:'ellipse',width:'data(d)',height:'data(d)','background-color':'data(bgColor)','background-opacity':'data(bg)',
       'border-width':n=>n.data('on')?5:0,'border-style':n=>n.data('dash')?'dashed':'solid','border-dash-pattern':n=>dashPattern(n.data('dash')),
       'border-color':'data(color)',label:'','z-compound-depth':'bottom'}},
-    {selector:'.faded',style:{opacity:0.08}}];
+    {selector:'.faded',style:{opacity:0.08}},
+    {selector:'.out',style:{display:'none'}}];
 }
 function setTheme(t){
   document.documentElement.dataset.theme=t;
   // luna para pasar a oscuro, sol para volver a claro
   $('theme').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(t==='dark'?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>':'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>')+'</svg>';
   $('theme').title=t==='dark'?'Switch to light theme':'Switch to dark theme';$('theme').setAttribute('aria-label',$('theme').title);
-  cy?.style(netStyle());placeTitles();syncAids();
+  cy?.style(netStyle());if(cy)paintYears();placeTitles();syncAids();
 }
 
 function nameFields(){
@@ -946,7 +996,7 @@ function seedNode(){const n=seed&&cy?cy.getElementById(seed):null;return n&&n.le
 function seedRow(){
   const n=seedNode();
   $('seedrow').hidden=!n;
-  $('center').disabled=!n;$('centerhint').hidden=!!n;
+  $('center').disabled=!n;$('centerhint').hidden=!!n;$('toseed').hidden=!n;
   if(!n)return;
   const color=colorOf(n);
   $('seedicon').textContent=GLYPHS[$('seedshape').value];
@@ -1934,6 +1984,7 @@ function draw(){
   topics=gs;
   paintTopics();
   arrange();
+  paintYears();
   legend(gs);
   dragTopics();
   dragGroups();
@@ -1992,7 +2043,7 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
-  $('list').hidden=true;$('listbtn').hidden=true;
+  $('list').hidden=true;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
   papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
   layoutStage();
   $('status').textContent=message;
@@ -2003,7 +2054,7 @@ function ready(list){
   setMode(citeEdges?'cites':'terms');
   papers=list;
   draw();
-  $('listbtn').textContent='List ('+list.length+')';$('listbtn').hidden=false;
+  $('listbtn').textContent='List view ('+list.length+')';$('views').hidden=false;tab='map';
   renderList();
 }
 const fail=(id,err)=>{if(id===job){$('status').textContent='Error: '+err.message;$('empty').hidden=!!cy}};
@@ -2148,7 +2199,7 @@ function removeFromMap(p){
   topics.forEach(t=>t.ids=t.ids.filter(x=>x!==p.id));
   $('info').replaceChildren();hideAnchor();
   paintTopics();legend(topics);placeTitles();resetMoves();
-  $('listbtn').textContent='List ('+papers.length+')';renderList();paintFilters();
+  $('listbtn').textContent='List view ('+papers.length+')';paintYears();works=null;tab='map';renderList();paintFilters();
   $('status').textContent='Paper excluded. To bring it back, remove it from Filters → Exclude and search again.';
 }
 
@@ -2468,7 +2519,7 @@ async function openFile(file){
   else $('status').textContent='Unsupported format: use a PDF, a RIS file or a saved map.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['shade','n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
@@ -2566,13 +2617,32 @@ document.addEventListener('drop',ev=>{
   if(cleanDoi(text))fromSeed(cleanDoi(text));
 });
 
-// Lista de artículos y exportación RIS
+// Vista de lista: los artículos del mapa, los trabajos previos y los derivados
+let tab='map',works=null;
+const WORKS={prior:{set:'refs',badge:(n,t)=>'Cited by '+n+' of '+t+' in the map',what:'Papers most cited by the papers in the map: the foundations of the field.'},
+  deriv:{set:'cited',badge:(n,t)=>'Cites '+n+' of '+t+' in the map',what:'Papers that cite the most papers in the map: newer work and reviews.'}};
+const tabList=()=>tab==='map'?papers.filter(inYears):works?.[tab]?.list||[];
 const visible=()=>{
-  const f=$('filter').value.toLowerCase();
-  return papers.filter(p=>(p.title+' '+p.authors.join(' ')+' '+p.year+' '+p.abstract+' '+p.terms.join(' ')).toLowerCase().includes(f));
+  const f=$('filter').value.toLowerCase(),how=$('sort').value;
+  const list=tabList().filter(p=>(p.title+' '+p.authors.join(' ')+' '+p.year+' '+p.abstract+' '+p.terms.join(' ')).toLowerCase().includes(f));
+  if(how==='new'||how==='old')list.sort((a,b)=>(how==='new'?-1:1)*(yearOf(a)-yearOf(b)));
+  if(how==='title')list.sort((a,b)=>a.title.localeCompare(b.title));
+  return list;
 };
+function mark(ids){
+  if(!cy)return;
+  cy.elements().removeClass('faded');
+  if(!ids?.length)return;
+  const keep=new Set(ids);
+  dots().filter(n=>!keep.has(n.id())).addClass('faded');cy.edges().addClass('faded');
+}
 function renderList(){
   const box=$('items');box.replaceChildren();
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  const found=tab==='map'?null:works?.[tab];
+  $('listnote').textContent=tab==='map'?(yearRange?'Years '+yearRange[0]+'–'+yearRange[1]+'.':''):
+    found?.error||(found?.list?WORKS[tab].what+' Based on '+found.used+' papers with a PMID.':'Collecting references and citations from iCite…');
+  const total=found?.used;
   visible().forEach(p=>{
     const row=document.createElement('div');row.className='item';
     const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(p.id);
@@ -2582,14 +2652,140 @@ function renderList(){
     sum.textContent=p.title;
     const meta=document.createElement('small');meta.textContent=[p.author,p.journal,p.year].filter(Boolean).join(' · ');
     const abs=document.createElement('p');abs.textContent=p.abstract||'No abstract.';
-    d.append(sum,abs);
-    if(link(p)){const a=document.createElement('a');a.href=link(p);a.target='_blank';a.rel='noopener';a.textContent='Open paper';d.append(a)}
-    d.addEventListener('toggle',()=>{if(d.open&&cy){cy.nodes().unselect();cy.getElementById(p.id).select()}});
+    const acts=document.createElement('div');acts.className='acts';
+    if(link(p)){const a=document.createElement('a');a.href=link(p);a.target='_blank';a.rel='noopener';a.textContent='Open paper';acts.append(a)}
+    const here=papers.find(x=>x.id===p.id||(p.pmid&&x.pmid===p.pmid)),inMap=!!here;
+    const action=(name,run)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=run;acts.append(b)};
+    if(inMap)action('Show in map',()=>{$('list').hidden=innerWidth<=760;centerOn(here.id)});
+    if(p.pmid||p.doi)action('Use as seed',()=>{$('list').hidden=true;mark();setMode('cites');$('q').value=p.pmid||p.doi;fromSeed(p.pmid||p.doi)});
+    d.append(sum,abs,acts);
+    d.addEventListener('toggle',()=>{
+      if(!cy)return;
+      if(tab==='map'){if(d.open){cy.nodes().unselect();cy.getElementById(p.id).select()}}
+      else mark(d.open?[...found.links.get(p.id),...(here?[here.id]:[])]:null); // resalta con quién se relaciona
+    });
     const body=document.createElement('div');body.append(d,meta);
+    if(found?.links){
+      const b=document.createElement('span');b.className='count';b.textContent=WORKS[tab].badge(found.links.get(p.id).length,total);
+      body.append(document.createElement('br'),b);
+      if(inMap){const m=document.createElement('span');m.className='count';m.textContent='In the map';body.append(m)}
+    }
     row.append(check,body);box.append(row);
   });
   count();
 }
+async function loadWorks(kind){
+  const key=papers.map(p=>p.id).join();
+  if(works?.key!==key)works={key};
+  if(works[kind]?.list||works[kind]?.busy)return;
+  const run=job,state={busy:true},own=works;own[kind]=state;
+  const stale=()=>works!==own||job!==run;
+  try{
+    const ids=papers.map(p=>p.pmid).filter(Boolean);
+    if(!ids.length)throw new Error('none of the papers in the map has a PMID');
+    own.data||=await icite(ids,run);
+    if(stale())return;
+    const byPmid=new Map(papers.filter(p=>p.pmid).map(p=>[p.pmid,p.id])),links=new Map();
+    own.data.forEach((v,pmid)=>v[WORKS[kind].set].forEach(x=>{if(!links.has(x))links.set(x,[]);links.get(x).push(byPmid.get(pmid))}));
+    let top=[...links].filter(x=>x[1].length>1).sort((a,b)=>b[1].length-a[1].length||b[0]-a[0]).slice(0,30);
+    if(!top.length)top=[...links].slice(0,30);
+    if(!top.length)throw new Error('iCite has no '+(kind==='prior'?'references':'citations')+' for these papers');
+    const found=await efetch(top.map(x=>x[0]));
+    if(stale())return;
+    state.list=top.map(x=>found.find(p=>p.pmid===x[0])).filter(Boolean);
+    state.links=new Map(state.list.map(p=>[p.id,links.get(p.pmid)]));
+    // un artículo que ya está en el mapa puede tener otro identificador allí
+    state.used=own.data.size;
+  }catch(err){state.error='Could not get these papers: '+err.message}
+  state.busy=false;
+  if(works===own&&tab===kind&&!$('list').hidden)renderList();
+}
+function openList(kind){
+  if(tab!==kind){$('filter').value='';mark()}
+  tab=kind;$('list').hidden=false;$('help').hidden=true;
+  if(kind!=='map'){if(works?.[kind]?.error)delete works[kind];loadWorks(kind)}
+  renderList();
+}
+
+// ---------- línea de tiempo ----------
+const inYears=p=>!yearRange||!yearOf(p)||(yearOf(p)>=yearRange[0]&&yearOf(p)<=yearRange[1]);
+function applyYears(){
+  if(!cy)return;
+  const hidden=new Set(papers.filter(p=>!inYears(p)).map(p=>p.id));
+  cy.batch(()=>{
+    dots().forEach(n=>{n.toggleClass('out',hidden.has(n.id()))});
+    topics.forEach((t,i)=>{
+      const empty=t.ids.length>0&&t.ids.every(id=>hidden.has(id));
+      cy.getElementById('topic-'+i).toggleClass('out',empty);cy.getElementById('halo-'+i).toggleClass('out',empty);
+    });
+  });
+  const [from,to]=yearRange||[years.min,years.max];
+  $('yeartext').textContent='Years '+from+(to>from?'–'+to:'')+(yearRange?' · '+(papers.length-hidden.size)+' papers':'');
+  $('yearall').hidden=!yearRange;
+  [...$('bars').children].forEach((bar,i)=>bar.classList.toggle('off',years.min+i<from||years.min+i>to));
+}
+function paintYears(){
+  const found=papers.map(yearOf).filter(Boolean);
+  years={min:found.length?Math.min(...found):0,max:found.length?Math.max(...found):0,of:new Map(papers.map(p=>[p.id,yearOf(p)]))};
+  const useful=!!cy&&years.max>years.min;
+  $('corner').hidden=!cy;$('yearbtn').hidden=!useful;$('toseed').hidden=!seedNode();
+  $('timeline').hidden=!useful||$('yearbtn').getAttribute('aria-pressed')!=='true';
+  if(!cy)return;
+  if(yearRange){
+    const from=Math.max(years.min,yearRange[0]),to=Math.min(years.max,yearRange[1]);
+    yearRange=from<=to&&(from>years.min||to<years.max)?[from,to]:null;
+  }
+  cy.style(netStyle());
+  if(useful){
+    const per=Array.from({length:years.max-years.min+1},(_,i)=>found.filter(y=>y===years.min+i).length),top=Math.max(...per);
+    const tone=y=>shadeYear(YEARGRAY,y);
+    $('bars').replaceChildren(...per.map((n,i)=>{
+      const bar=document.createElement('i');bar.title=(years.min+i)+': '+n;
+      bar.style.height=(n?Math.max(8,100*n/top):0)+'%';bar.style.background=tone(years.min+i);return bar;
+    }));
+    $('yearbar').style.background='linear-gradient(90deg,'+tone(years.min)+','+tone((years.min+years.max)/2)+','+tone(years.max)+')';
+    ['yfrom','yto'].forEach((id,i)=>{const el=$(id);el.min=years.min;el.max=years.max;el.value=yearRange?yearRange[i]:i?years.max:years.min});
+  }
+  applyYears();
+}
+['yfrom','yto'].forEach(id=>$(id).addEventListener('input',()=>{
+  let from=+$('yfrom').value,to=+$('yto').value;
+  if(from>to){if(id==='yfrom')$('yto').value=to=from;else $('yfrom').value=from=to}
+  yearRange=from>years.min||to<years.max?[from,to]:null;
+  applyYears();
+  if(!$('list').hidden&&tab==='map')renderList();
+}));
+$('yearall').onclick=()=>{yearRange=null;paintYears();if(!$('list').hidden)renderList()};
+$('yearbtn').onclick=()=>{
+  const on=$('yearbtn').getAttribute('aria-pressed')!=='true';
+  $('yearbtn').setAttribute('aria-pressed',on);$('help').hidden=true;$('helpbtn').setAttribute('aria-expanded',false);paintYears();
+};
+if(innerWidth<=900)$('yearbtn').setAttribute('aria-pressed',false);
+// centrar en un artículo y señalarlo un momento
+function centerOn(id){
+  const n=cy?.getElementById(id);
+  if(!n?.length)return;
+  if(n.hasClass('out')){yearRange=null;paintYears()}
+  cy.stop();cy.animate({center:{eles:n},zoom:Math.max(cy.zoom(),1.2)},{duration:450});
+  cy.nodes().unselect();n.select();
+}
+$('toseed').onclick=()=>{if(seedNode())centerOn(seed)};
+$('helpbtn').onclick=()=>{
+  const box=$('help'),open=box.hidden;
+  box.hidden=!open;$('helpbtn').setAttribute('aria-expanded',open);
+  if(!open)return;
+  const how=$('shade').value;
+  box.replaceChildren(...[
+    'Each circle is a paper'+(seedNode()?'; the large marked one is the seed paper':'')+'.',
+    $('sizeby').value==='same'?'All circles have the same size.':'Bigger circles have more '+($('sizeby').value==='links'?'links in the map':'weight (see Settings → Nodes and links)')+'.',
+    how==='topic'?'Color marks the topic.':(how==='both'?'Color marks the topic; ':'')+'darker circles are newer, lighter ones older.',
+    citeEdges?'A line joins papers with shared references or citations.':'A line joins papers that share terms.',
+    'Click a paper or a line for details. The scissors cut a link.',
+    'Prior works: papers most cited by those in the map. Derivative works: papers that cite most of them.'
+  ].map(t=>{const el=document.createElement('p');el.textContent=t;return el}));
+};
+addEventListener('keydown',ev=>{if(ev.key==='Escape'){$('help').hidden=true;$('helpbtn').setAttribute('aria-expanded',false)}});
+
 function count(){$('ris').textContent=selected.size?'Export RIS ('+selected.size+')':'Export RIS (all)'}
 function toRIS(list){
   const clean=v=>String(v).replace(/\s+/g,' ').trim();
@@ -2597,12 +2793,16 @@ function toRIS(list){
       ['AN',p.pmid],['DB',p.pmid?'PubMed':''],['AB',p.abstract],...p.terms.map(t=>['KW',t])]
     .filter(x=>x[1]).map(([k,v])=>k+'  - '+clean(v)).join('\r\n')+'\r\nER  - \r\n').join('\r\n');
 }
-$('listbtn').onclick=()=>{$('list').hidden=false;renderList()};
-$('closelist').onclick=()=>{$('list').hidden=true};
+$('listbtn').onclick=()=>openList('map');
+$('priorbtn').onclick=()=>openList('prior');
+$('derivbtn').onclick=()=>openList('deriv');
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>openList(b.dataset.tab));
+$('sort').onchange=renderList;
+$('closelist').onclick=()=>{$('list').hidden=true;if(tab!=='map')mark()};
 $('filter').oninput=renderList;
 $('all').onclick=()=>{visible().forEach(p=>selected.add(p.id));renderList()};
 $('ris').onclick=()=>{
-  const list=selected.size?papers.filter(p=>selected.has(p.id)):papers;
+  const here=tabList(),chosen=here.filter(p=>selected.has(p.id)),list=chosen.length?chosen:here;
   if(list.length)save(URL.createObjectURL(new Blob([toRIS(list)],{type:'application/x-research-info-systems'})),'gallium.ris');
 };
 
@@ -2640,6 +2840,7 @@ let saved=null;
 try{saved=localStorage.getItem('gallium-theme')}catch{}
 setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 
+$('shade').addEventListener('change',()=>{cy?.style(netStyle());seedRow();paintYears()});
 ['snode','stext','sedge','salpha','outline','labels','sizeby','seedshape'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
 ['spread','snode','stext','labels','sizeby'].forEach(id=>$(id).addEventListener('change',()=>{arrange();fitView()}));
 $('rings').onchange=()=>{if($('rings').checked)$('halo').checked=false;arrange();fitView()};
@@ -2754,6 +2955,7 @@ function keyEntries(){
   const main=seedNode();
   return [...(main?[{name:'Main paper',color:colorOf(main),shape:$('seedshape').value}]:[]),
     ...topics.map((t,i)=>({name:plainName(t.name)+' ('+t.ids.length+')',color:topicColor(i),shape:topicStyle[i]?.shape||'ellipse'})),
+    ...($('shade').value!=='topic'&&years.max>years.min?[{name:'Older ('+years.min+')',color:shadeYear(YEARGRAY,years.min),shape:'ellipse'},{name:'Newer ('+years.max+')',color:shadeYear(YEARGRAY,years.max),shape:'ellipse'}]:[]),
     ...(cy.nodes('[?pre]').length?[{name:'Preprint (dashed border)',color:css('--canvas'),shape:'ellipse',pre:true}]:[])];
 }
 // márgenes (mm sobre una página A4 apaisada) y cuadro de la leyenda exportada
@@ -3063,7 +3265,7 @@ function buildPdf(format='pdf'){
     doc.circle(c.x,c.y,r,'S');doc.setLineDashPattern([],0);
     doc.setTextColor(css('--mute'));doc.setFontSize(8);doc.text(n.data('label'),c.x,c.y-r-1,{align:'center'});
   });
-  cy.nodes('.halo').forEach(n=>{
+  cy.nodes('.halo').not('.out').forEach(n=>{
     const c=pt(n.position()),r=n.data('d')/2*k,bg=n.data('bg'),dash=n.data('dash');
     if(bg){doc.setFillColor(n.data('bgColor'));doc.setGState(new doc.GState({opacity:bg}));doc.circle(c.x,c.y,r,'F');doc.setGState(new doc.GState({opacity:1}))}
     if(!n.data('on'))return;
@@ -3072,7 +3274,7 @@ function buildPdf(format='pdf'){
     doc.circle(c.x,c.y,r,'S');doc.setLineDashPattern([],0);
   });
   doc.setTextColor(css('--ink'));
-  cy.nodes('.topic').forEach(n=>{
+  cy.nodes('.topic').not('.out').forEach(n=>{
     const c=pt(n.position()),h=n.data('h')*k;
     // con formato propio se inserta el título tal como se ve
     if(n.data('styled'))return doc.addImage(n.data('img'),'PNG',c.x-n.data('w')*k/2,c.y-h/2,n.data('w')*k,h,undefined,'FAST');
@@ -3084,13 +3286,13 @@ function buildPdf(format='pdf'){
   });
   doc.setDrawColor(css('--edge'));
   doc.setGState(new doc.GState({'stroke-opacity':num('salpha')}));
-  cy.edges().forEach(e=>{
+  cy.edges().filter(e=>e.visible()).forEach(e=>{
     const a=pt(e.source().position()),b=pt(e.target().position());
     doc.setLineWidth(Math.max(0.05,(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge')*k));
     doc.line(a.x,a.y,b.x,b.y);
   });
   doc.setGState(new doc.GState({'stroke-opacity':1}));
-  dots().forEach(n=>{
+  dots().not('.out').forEach(n=>{
     const c=pt(n.position()),isSeed=n.hasClass('seed');
     const r=sizeOf(n)*k/2;
     doc.setFillColor(colorOf(n));
@@ -3172,14 +3374,14 @@ function buildPptx(){
     slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:css('--canvas').slice(1),transparency:100},line:{color:mute,width:0.75,dashType:'dash'}});
     slide.addText(n.data('label'),{x:c.x-0.4,y:c.y-d/2-0.18,w:0.8,h:0.18,fontSize:8,align:'center',margin:0,color:mute});
   });
-  cy.nodes('.halo').forEach(n=>{
+  cy.nodes('.halo').not('.out').forEach(n=>{
     const c=pt(n.position()),d=n.data('d')*k,bg=n.data('bg'),on=n.data('on'),dash=n.data('dash');
     if(!on&&!bg)return;
     slide.addShape('ellipse',{x:c.x-d/2,y:c.y-d/2,w:d,h:d,
       fill:bg?{color:n.data('bgColor').slice(1),transparency:Math.round(100-bg*100)}:{color:css('--canvas').slice(1),transparency:100},
       line:on?{color:n.data('color').slice(1),width:1.25,dashType:!dash?'solid':dash<35?'lgDash':dash<70?'dash':'sysDot'}:{type:'none'}});
   });
-  cy.nodes('.topic').forEach(n=>{
+  cy.nodes('.topic').not('.out').forEach(n=>{
     const c=pt(n.position()),key=n.data('key'),f=titleFmt(key),bottom=c.y+n.data('h')/2*k;
     // un título curvo solo puede ir como imagen
     if(f.align==='curve'){const w=n.data('w')*k;return slide.addImage({data:n.data('img'),x:c.x-w/2,y:c.y-w/2,w,h:w})}
@@ -3191,12 +3393,12 @@ function buildPptx(){
     const x=f.align==='left'?left:f.align==='right'?c.x+n.data('w')*k/2-w:f.align==='justify'?left:c.x-w/2;
     slide.addText(text,{x,y:bottom-0.5,w:f.align==='justify'?n.data('w')*k:w,h:0.5,fontSize:f.size/2,align:f.align,valign:'bottom',margin:0});
   });
-  cy.edges().forEach(e=>{
+  cy.edges().filter(e=>e.visible()).forEach(e=>{
     const a=pt(e.source().position()),b=pt(e.target().position());
     slide.addShape('line',{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y),
       flipV:(b.x-a.x)*(b.y-a.y)<0,line:{color:css('--edge').slice(1),width:0.5*num('sedge'),transparency:Math.round((1-num('salpha'))*100)}});
   });
-  dots().forEach(n=>{
+  dots().not('.out').forEach(n=>{
     const c=pt(n.position()),d=Math.max(sizeOf(n)*k,0.08);
     const own=n.hasClass('seed')?$('seedshape').value:n.data('shape')||'ellipse',shape={star:'star5',rectangle:'rect'}[own]||own;
     slide.addShape(shape,{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:colorOf(n).slice(1)},line:n.data('pre')?{color:ink,width:0.75,dashType:'dash'}:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
