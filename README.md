@@ -67,6 +67,10 @@ Click a link to see the shared terms and citations. A small scissors bubble appe
 - In the citation map, the scissors cut the link directly.
 - Restore cut links in **Filters**, or use **Undo**.
 
+### Hidden links
+
+To keep the map readable, each paper only keeps its strongest links. **Hidden links** (above the map) draws the rest with a red glow; press it again to remove them. The **?** next to it says why they are hidden, and **Download CSV** lists them with both papers, the reason and what they share. Hidden links are never included in exported figures.
+
 ## Groups and style
 
 Click a group's name or area to change it, one group or all at once.

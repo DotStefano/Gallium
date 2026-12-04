@@ -367,6 +367,12 @@ main.ruled #corner{left:calc(var(--nl,16px) + 28px)}
 .item .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .item .acts button{height:26px;padding:0 9px;font-size:12px}
 @media(max-width:900px){#timeline{right:auto;left:calc(var(--nl,16px) + 14px);bottom:calc(var(--nb,16px) + 102px);width:min(250px,calc(100% - 28px))}#views button{font-size:12px;padding:0 9px}}
+#views #hiddenbtn[aria-pressed=true]{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d,0 0 10px 1px rgba(229,72,77,.55)}
+#views #hiddenwhy{width:32px;padding:0;border-radius:50%;font-weight:700}
+#views button[hidden],#why[hidden]{display:none}
+#why{position:absolute;z-index:6;left:calc(var(--nl,16px) + 14px);width:min(320px,calc(100% - 28px));max-height:60%;overflow:auto;padding:12px 14px;font-size:12.5px;line-height:1.45;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(20,26,36,.2)}
+#why p{margin:0 0 7px}
+#why button{height:30px;font-size:12.5px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -601,7 +607,8 @@ main.ruled #corner{left:calc(var(--nl,16px) + 28px)}
 <button id="tcsv" type="button"></button>
 <button id="tcolorreset" type="button">Back to palette colors</button>
 </div>
-<div id="views" hidden><button id="listbtn" type="button">List view</button><button id="priorbtn" type="button" title="Papers most cited by the papers in the map">Prior works</button><button id="derivbtn" type="button" title="Papers that cite the most papers in the map">Derivative works</button></div>
+<div id="views" hidden><button id="listbtn" type="button">List view</button><button id="priorbtn" type="button" title="Papers most cited by the papers in the map">Prior works</button><button id="derivbtn" type="button" title="Papers that cite the most papers in the map">Derivative works</button><button id="hiddenbtn" type="button" aria-pressed="false">Hidden links</button><button id="hiddenwhy" type="button" title="Why are some links hidden?" aria-label="Why are some links hidden?" aria-expanded="false">?</button><button id="hiddencsv" type="button" hidden>Download CSV</button></div>
+<div id="why" hidden role="dialog" aria-label="Hidden links"></div>
 <section id="list" hidden aria-label="Paper list">
 <header><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="map">In the map</button><button type="button" role="tab" data-tab="prior">Prior works</button><button type="button" role="tab" data-tab="deriv">Derivative works</button></div><p id="listnote" class="hint"></p><select id="sort" aria-label="Sort"><option value="rank">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title</option></select><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button><button id="closelist" type="button">Close</button></header>
 <div id="items"></div>
@@ -971,6 +978,8 @@ function netStyle(){
     {selector:'.halo',style:{shape:'ellipse',width:'data(d)',height:'data(d)','background-color':'data(bgColor)','background-opacity':'data(bg)',
       'border-width':n=>n.data('on')?5:0,'border-style':n=>n.data('dash')?'dashed':'solid','border-dash-pattern':n=>dashPattern(n.data('dash')),
       'border-color':'data(color)',label:'','z-compound-depth':'bottom'}},
+    {selector:'edge.ghost',style:{'line-color':'#e5484d',width:1.2,opacity:0.85,'underlay-color':'#ff4d55','underlay-opacity':0.2,'underlay-padding':3,'z-index':0}},
+    {selector:'edge.ghost[?dense]',style:{width:0.8,opacity:0.5,'underlay-opacity':0.09,'underlay-padding':2}},
     {selector:'.faded',style:{opacity:0.08}},
     {selector:'.out',style:{display:'none'}}];
 }
@@ -1336,8 +1345,8 @@ $('repos').onclick=()=>{
 // deshacer y rehacer: se guarda el estado completo después de cada acción
 let steps=[],at=-1,stepTimer=0,pressed=false,applying=false;
 function takeSnap(){
-  const m=mapData(),big=JSON.stringify({papers:m.papers,citeEdges:m.citeEdges});
-  delete m.papers;delete m.citeEdges;
+  const m=mapData(),big=JSON.stringify({papers:m.papers,citeEdges:m.citeEdges,citeExtra:m.citeExtra});
+  delete m.papers;delete m.citeEdges;delete m.citeExtra;
   m.theme=document.documentElement.dataset.theme;
   return {view:JSON.stringify(m,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v),big};
 }
@@ -1606,10 +1615,12 @@ function frequencies(){
 }
 function applyCuts(){
   const df=frequencies();
+  cy.$('edge.ghost').remove();
   cy.batch(()=>cy.edges().forEach(e=>{
     const d=linkData(e.data(),df);
     if(!d)e.remove();else if(d!==e.data())e.data({shared:d.shared,w:d.w});
   }));
+  paintHidden();
 }
 // la lista, dentro de Filtros, de lo que se ha cortado
 function paintCuts(){
@@ -1674,6 +1685,70 @@ function cutLink(e,terms){
     $('status').textContent='Link cut'+(terms.length?'; no longer linking: '+terms.join(', '):'')+'. You can undo this.';
   });
 }
+// ---------- enlaces ocultos ----------
+let citeExtra=null,showingHidden=false;
+const WHY={limit:()=>citeEdges?'Not among the 4 most similar of either paper':'Not among the '+$('knn').value+' strongest of either paper',
+  cut:()=>'Cut by you',terms:()=>'Their shared terms were excluded'};
+function hiddenLinks(){
+  if(!cy)return [];
+  const all=citeEdges?[...citeEdges,...(citeExtra||[])]:edges(papers,+$('min').value).map(x=>x.data);
+  const there=new Set(cy.edges().not('.ghost').map(e=>e.id())),df=frequencies(),known=new Set(papers.map(p=>p.id));
+  const kept=new Set((citeEdges||prune(all.map(d=>({data:d})),+$('knn').value).map(x=>x.data)).map(d=>d.id));
+  return all.filter(d=>!there.has(d.id)&&known.has(d.source)&&known.has(d.target))
+    .map(d=>({...d,why:cuts.has(d.id)?'cut':kept.has(d.id)||!linkData(d,df)?'terms':'limit'}));
+}
+function paintHidden(){
+  if(!cy)return;
+  cy.$('edge.ghost').remove();
+  const list=hiddenLinks();
+  if(!list.length)showingHidden=false;
+  $('hiddenbtn').textContent='Hidden links ('+list.length+')';
+  $('hiddenbtn').disabled=!list.length;
+  $('hiddenbtn').setAttribute('aria-pressed',showingHidden);
+  $('hiddencsv').hidden=!showingHidden;
+  if(showingHidden)cy.add(list.filter(d=>cy.getElementById(d.source).length&&cy.getElementById(d.target).length)
+    .map(d=>({group:'edges',classes:'ghost',data:{id:'hidden:'+d.id,source:d.source,target:d.target,w:d.w,why:d.why,shared:d.shared,dense:list.length>200?1:0}})));
+  if(!$('why').hidden)paintWhy();
+}
+function showHidden(on){showingHidden=on;hideTip();closeEdge();paintHidden()}
+function hiddenCsv(){
+  const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const byId=new Map(papers.map(p=>[p.id,p]));
+  const paper=p=>[p.pmid,p.doi,p.title,p.author,p.year];
+  const head=n=>['PMID','DOI','Title','First author','Year'].map(x=>x+' '+n);
+  const rows=[[...head('A'),...head('B'),'Why hidden',citeEdges?'Shared citations':'Shared terms','Strength'],
+    ...hiddenLinks().sort((a,b)=>b.w-a.w).map(d=>[...paper(byId.get(d.source)),...paper(byId.get(d.target)),WHY[d.why](),d.shared,(+d.w).toFixed(2)])];
+  save(URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv;charset=utf-8'})),'gallium-hidden-links.csv');
+}
+function paintWhy(){
+  const box=$('why'),list=hiddenLinks();
+  const count=why=>list.filter(d=>d.why===why).length;
+  const lines=['A map with every link would be unreadable, so Gallium only draws the strongest ones. No paper is removed from your search.',
+    citeEdges?'Each paper keeps its 4 most similar papers (shared references and citations). A link stays if either paper picks it.'
+      :$('knn').value==='0'?'Links per paper is set to All, so none are hidden by that limit.'
+      :'Each paper keeps its '+$('knn').value+' strongest links; a link stays if either paper picks it. Change it in Settings → Links per paper.',
+    citeEdges?'':'Papers sharing fewer than '+$('min').value+' terms are not linked at all, so they are not listed here.',
+    citeEdges&&!citeExtra?'This map was saved before hidden links were recorded: search the seed again to see them.':'',
+    ...['limit','cut','terms'].filter(count).map(why=>WHY[why]()+': '+count(why)),
+    list.length?'':'There are no hidden links in this map.'].filter(Boolean);
+  box.replaceChildren(...lines.map(t=>{const el=document.createElement('p');el.textContent=t;return el}));
+  if(list.length){const b=document.createElement('button');b.type='button';b.textContent='Download CSV';b.onclick=hiddenCsv;box.append(b)}
+}
+function openWhy(open){
+  const box=$('why');box.hidden=!open;$('hiddenwhy').setAttribute('aria-expanded',open);
+  if(!open)return;
+  $('help').hidden=true;
+  box.style.top=$('hiddenwhy').getBoundingClientRect().bottom-box.parentElement.getBoundingClientRect().top+6+'px';
+  paintWhy();
+}
+$('hiddenbtn').onclick=()=>showHidden(!showingHidden);
+$('hiddenwhy').onclick=()=>openWhy($('why').hidden);
+$('hiddencsv').onclick=hiddenCsv;
+addEventListener('keydown',ev=>{if(ev.key==='Escape')openWhy(false)});
+addEventListener('pointerdown',ev=>{if(!ev.target.closest('#why,#hiddenwhy'))openWhy(false)},true);
+// las figuras exportadas no llevan los enlaces ocultos
+$('exportmenu').addEventListener('click',()=>{if(showingHidden)showHidden(false)},true);
+
 // unas tijeras cortan el enlace como si fuera un hilo
 function snip(e,done){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return done();
@@ -1858,7 +1933,7 @@ function centerSeed(){
   cy.batch(()=>{
     if(!separate()){
       const near=new Map(all.map(n=>[n.id(),[]])),depth=new Map([[s.id(),0]]),queue=[s.id()],from={...s.position()};
-      cy.edges().forEach(e=>{near.get(e.source().id())?.push(e.target().id());near.get(e.target().id())?.push(e.source().id())});
+      cy.edges().not('.ghost').forEach(e=>{near.get(e.source().id())?.push(e.target().id());near.get(e.target().id())?.push(e.source().id())});
       for(const id of queue)near.get(id).forEach(x=>{if(!depth.has(x)){depth.set(x,depth.get(id)+1);queue.push(x)}});
       const far=Math.max(...depth.values())+1,slot=Math.max(...all.map(sizeOf))+8+8*num('stext')*num('spread');
       const angle=n=>Math.atan2(n.position('y')-from.y,n.position('x')-from.x);
@@ -2003,7 +2078,13 @@ function draw(){
     if(p.id===seed||!(p.pmid||p.doi))return;
     const drop=document.createElement('button');drop.type='button';drop.className='drop exc';drop.textContent='Exclude from map';
     drop.onclick=()=>removeFromMap(p);$('info').append(drop)});
-  cy.on('tap','edge',ev=>showEdge(ev.target,ev.renderedPosition));
+  cy.on('tap','edge',ev=>{
+    const e=ev.target;
+    if(!e.hasClass('ghost'))return showEdge(e,ev.renderedPosition);
+    closeEdge();cy.edges().removeClass('sel');
+    show('Hidden link',[...[e.source(),e.target()].map(n=>{const p=papers.find(x=>x.id===n.id());return p.author+' '+p.year+': '+p.title}),
+      'Why hidden: '+WHY[e.data('why')](),(citeEdges?'':'Shared terms: ')+e.data('shared')]);
+  });
   cy.on('mouseover','edge',ev=>{ev.target.addClass('hov');$('net').style.cursor='pointer'});
   cy.on('mouseout','edge',ev=>{ev.target.removeClass('hov');$('net').style.cursor=''});
   cy.on('viewport',hideTip);
@@ -2013,7 +2094,7 @@ function draw(){
   cy.on('tap','node[^ring]',ev=>{
     cy.elements().removeClass('faded');
     if(!citeEdges||!seed||ev.target.id()===seed)return;
-    const found=cy.elements().not('.ring').aStar({root:ev.target,goal:cy.getElementById(seed),weight:x=>1/x.data('w'),directed:false});
+    const found=cy.elements().not('.ring,.ghost').aStar({root:ev.target,goal:cy.getElementById(seed),weight:x=>1/x.data('w'),directed:false});
     if(found.found)cy.elements().not(found.path).not('.ring').addClass('faded');
   });
   cy.on('tap',ev=>{
@@ -2024,6 +2105,7 @@ function draw(){
   });
   cy.on('mouseover','.halo,.topic',()=>$('net').style.cursor='pointer');
   cy.on('mouseout','.halo,.topic',()=>$('net').style.cursor='');
+  paintHidden();
   const hidden=papers.length-shown.length;
   $('status').textContent=papers.length+' papers, '+links.length+(citeEdges?' citation connections':' links')+(hidden?', '+hidden+' without links hidden':'')+'.';
   later();
@@ -2043,8 +2125,8 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
-  $('list').hidden=true;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
-  papers=[];topics=[];seed=null;citeEdges=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
+  $('list').hidden=true;['views','corner','timeline','help','why'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
+  papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;showingHidden=false;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
   layoutStage();
   $('status').textContent=message;
   $('empty').hidden=true;
@@ -2196,10 +2278,11 @@ function removeFromMap(p){
   papers=papers.filter(x=>x!==p);selected.delete(p.id);
   cy.getElementById(p.id).remove();
   if(citeEdges)citeEdges=citeEdges.filter(x=>x.source!==p.id&&x.target!==p.id);
+  if(citeExtra)citeExtra=citeExtra.filter(x=>x.source!==p.id&&x.target!==p.id);
   topics.forEach(t=>t.ids=t.ids.filter(x=>x!==p.id));
   $('info').replaceChildren();hideAnchor();
   paintTopics();legend(topics);placeTitles();resetMoves();
-  $('listbtn').textContent='List view ('+papers.length+')';paintYears();works=null;tab='map';renderList();paintFilters();
+  $('listbtn').textContent='List view ('+papers.length+')';paintYears();paintHidden();works=null;tab='map';renderList();paintFilters();
   $('status').textContent='Paper excluded. To bring it back, remove it from Filters → Exclude and search again.';
 }
 
@@ -2306,6 +2389,12 @@ function showCitations(list,data,name,query){
   citeEdges=[...pairs.values()].map(p=>({id:p.id,source:p.source,target:p.target,sim:p.sim,w:10*p.sim/max,
     coupled:p.coupled,cocited:p.cocited,refs:p.refs,cites:p.cites,
     shared:p.coupled+' shared references · cited together by '+p.cocited+' papers'}));
+  citeExtra=[];
+  list.forEach((a,i)=>list.slice(i+1).forEach(b=>{
+    const [u,v]=[a.id,b.id].sort(),x=similarity(data.get(a.id),data.get(b.id));
+    if(x.sim>0&&!pairs.has(u+'-'+v))citeExtra.push({id:u+'-'+v,source:u,target:v,sim:x.sim,w:10*x.sim/max,
+      shared:x.coupled+' shared references · cited together by '+x.cocited+' papers'});
+  }));
   ready(list);
   show(list[0].title,['Seed paper · '+list[0].journal+' ('+list[0].year+')','Tap another paper to see its path to the seed.'],link(list[0]));
 }
@@ -2524,7 +2613,7 @@ const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,label,seed,citeEdges,seedColor,topicStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,label,seed,citeEdges,citeExtra,seedColor,topicStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='There is no map to save yet.';return}
@@ -2553,6 +2642,8 @@ function restore(map){
   citeEdges=Array.isArray(map.citeEdges)?map.citeEdges.filter(x=>known.has(x?.source)&&known.has(x?.target)&&Number.isFinite(x.w))
     .map(x=>({id:x.source+'-'+x.target,source:x.source,target:x.target,w:x.w,sim:+x.sim||0,shared:text(x.shared),
       coupled:+x.coupled||0,cocited:+x.cocited||0,refs:texts(x.refs).slice(0,20),cites:texts(x.cites).slice(0,20)})):null;
+  citeExtra=citeEdges&&Array.isArray(map.citeExtra)?map.citeExtra.filter(x=>known.has(x?.source)&&known.has(x?.target)&&Number.isFinite(x.w))
+    .map(x=>({id:x.source+'-'+x.target,source:x.source,target:x.target,w:x.w,sim:+x.sim||0,shared:text(x.shared)})):null;
   $('q').value='';
   seedColor=/^#[0-9a-f]{6}$/i.test(map.seedColor)?map.seedColor:'';
   loose=new Set(texts(map.loose));
