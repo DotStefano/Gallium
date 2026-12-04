@@ -18,8 +18,9 @@ https://dotstefano.github.io/Gallium/
 - **Títulos de grupo**: en sus opciones → "Formato del título": alineación (incluida la curva sobre el anillo), tamaño, posición alrededor del borde, color, negrita, cursiva, subrayado, fuente y super o subíndices (se selecciona el texto en Nombre).
 - **Exportar**: junto a cada resolución del PNG aparecen su peso y sus píxeles. Las opciones de cada grupo descargan un CSV con sus artículos.
 
-- **Centrar en el artículo principal**: en la leyenda, «Centrar la red en él» (cuando hay artículo semilla).
-- **Vista previa**: Exportar → «Vista previa, márgenes y leyenda». Muestra el PNG o el PDF antes de descargar; permite márgenes iguales o por lado y dar forma, borde, relleno y degradado al cuadro de la leyenda.
+- **Centrar en el artículo principal**: Estilo → Disposición (cuando hay artículo semilla).
+- **Cuadrícula, guías y regla**: Estilo → «Cuadrícula, guías y regla». Son ayudas de pantalla y no se exportan.
+- **Vista previa**: Exportar → «Vista previa, márgenes y leyenda». Muestra el PNG, el PDF o la diapositiva antes de descargar, con tamaño de página y posición de la leyenda (se puede arrastrar); permite márgenes iguales o por lado y dar forma, borde, relleno y degradado al cuadro de la leyenda.
 
 ## Método
 Modo "Por citas": parte de un artículo y mide la similitud como el promedio de acoplamiento bibliográfico y co-citación (coseno), con datos de iCite (NIH). Muestra los 39 más similares entre una muestra de referencias, citantes y co-citados. Opcionalmente, para cualquier DOI, usa [Crossref](https://www.crossref.org/) y [OpenCitations](https://opencitations.net/) (sin clave); la co-citación se estima con una muestra de citantes.
