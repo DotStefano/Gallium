@@ -1,33 +1,32 @@
 # Gallium
 
-Mapa de literatura a partir de palabras clave. Busca en PubMed y une los artículos que comparten términos (MeSH y palabras clave del autor).
+A literature map built from keywords. It searches PubMed and links papers that share terms (MeSH and author keywords).
 
 https://dotstefano.github.io/Gallium/
 
-## Uso
-- Busca por palabras clave, o pega un DOI o PMID para usarlo como semilla (PubMed "similar articles").
-- Opcional: marca "Incluir preprints" para sumar hasta 25 preprints recientes de Europe PMC (borde punteado).
-- Arrastra al lienzo un PDF (se lee su DOI en tu navegador) o un archivo RIS.
-- Haz clic en un enlace para ver qué une a los dos artículos: términos compartidos y citas en común (hasta 20 referencias y 20 artículos citantes; en el mapa por temas se consultan en iCite).
-- Abre la lista para leer abstracts y exportar la selección en RIS.
-- Ajusta colores, esferas y disposición en "Ajustes del gráfico".
-- Guarda el mapa (artículos, estilo, nombres y posiciones) en un archivo y reábrelo después.
-- Exporta la red en PNG, PDF o PPTX, o los datos en CSV.
+## Usage
+- Search by keywords, or paste a DOI or PMID to use it as the seed (PubMed "similar articles").
+- Optional: tick "Include preprints" to add up to 25 recent preprints from Europe PMC (dashed border).
+- Drop a PDF (its DOI is read in your browser) or a RIS file on the canvas.
+- Click a link to see what joins the two papers: shared terms and shared citations (up to 20 references and 20 citing papers; in the topic map they are looked up in iCite).
+- Open the list to read abstracts and export the selection as RIS.
+- Adjust colors, nodes and layout in "Settings".
+- Save the map (papers, style, names and positions) to a file and reopen it later.
+- Export the network as PNG, PDF or PPTX, or the data as CSV.
 
-- **Filtros**: un deslizador ajusta el alcance (título → título o resumen → todo PubMed → cualquiera de las palabras) y muestra cuántos artículos hay. En Incluir y Excluir, separadas por comas, van palabras o artículos (DOI o PMID). La ficha de cada artículo permite excluirlo del mapa.
-- **Títulos de grupo**: en sus opciones → "Formato del título": alineación (incluida la curva sobre el anillo), tamaño, posición alrededor del borde, color, negrita, cursiva, subrayado, fuente y super o subíndices (se selecciona el texto en Nombre).
-- **Exportar**: junto a cada resolución del PNG aparecen su peso y sus píxeles. Las opciones de cada grupo descargan un CSV con sus artículos.
+- **Filters**: a 1–4 scope control (title → title or abstract → all of PubMed → any of the words) shows how many papers there are. Include and Exclude take words or papers (DOI or PMID), separated by commas. Each paper's card can exclude it from the map.
+- **Group titles**: in the group's options → "Title format": alignment (including curved along the ring), size, position around the edge, color, bold, italic, underline, font, and superscript or subscript (select the text in Name).
+- **Export**: each PNG resolution shows its file size and pixels. Each group's options download a CSV with its papers.
+- **Center on the seed paper**: Settings → Layout (when there is a seed paper).
+- **Grid, guides and ruler**: Settings → "Grid, guides and ruler". Screen aids only; they are not exported.
+- **Legend**: by default it lives in a track outside the network and never covers it; drag it by its title along any side, or use the 8 alignment buttons. "Free mode" lets it go anywhere, including over the network. On narrow screens it goes above or below.
+- **Preview**: Export → "Preview, margins and legend". Shows the PNG, PDF or slide before downloading, with page size and the same legend position as on screen (it can be dragged); margins (uniform or per side) and the legend box's shape, border, fill and gradient.
+- **Cutting links**: hovering over a link shows "Exclude terms" (or "Cut link" in By citations). Restore them in Filters or with Undo.
+- **Undo and redo**: arrows in the top bar (Ctrl or ⌘ + Z, add Shift to redo).
 
-- **Centrar en el artículo principal**: Ajustes → Disposición (cuando hay artículo semilla).
-- **Cuadrícula, guías y regla**: Ajustes → «Cuadrícula, guías y regla». Son ayudas de pantalla y no se exportan.
-- **Vista previa**: Exportar → «Vista previa, márgenes y leyenda». Muestra el PNG, el PDF o la diapositiva antes de descargar, con tamaño de página y posición de la leyenda (se puede arrastrar); permite márgenes iguales o por lado y dar forma, borde, relleno y degradado al cuadro de la leyenda.
-- **Cortar enlaces**: al pasar sobre un enlace aparece «Excluir términos» (o «Cortar enlace» en Por citas). Lo cortado se recupera en Filtros o con Deshacer.
-- **Deshacer y rehacer**: flechas de la barra superior (Ctrl o ⌘ + Z, con Mayús para rehacer).
+## Method
+"By citations" mode: starts from one paper and measures similarity as the average of bibliographic coupling and co-citation (cosine), using iCite (NIH) data. It shows the 39 most similar papers among a sample of references, citing and co-cited papers. Optionally, for any DOI, it uses [Crossref](https://www.crossref.org/) and [OpenCitations](https://opencitations.net/) (no key); co-citation is then estimated from a sample of citing papers.
 
-## Método
-Modo "Por citas": parte de un artículo y mide la similitud como el promedio de acoplamiento bibliográfico y co-citación (coseno), con datos de iCite (NIH). Muestra los 39 más similares entre una muestra de referencias, citantes y co-citados. Opcionalmente, para cualquier DOI, usa [Crossref](https://www.crossref.org/) y [OpenCitations](https://opencitations.net/) (sin clave); la co-citación se estima con una muestra de citantes.
+"By topics" mode: two papers are linked if they share at least N terms (MeSH and keywords), weighted by rarity; terms present in more than 60% of the results and some generic ones are ignored. Each paper keeps its 4 strongest links (you can change this or show all). Topics are modularity-based groups, drawn apart with their names. Optionally there is a ring per topic; clicking a group's area or name selects it, so that for one group or all of them you can set the title, the ring (color and gradual dashing), a translucent background (color and opacity), and node color and shape. Each group moves by dragging its area or name and is pinned with the anchor; the arrow next to the zoom returns to the initial positions. Group names are edited there, and dashing and opacity accept a number so groups can match. The main paper's icon changes by clicking its symbol in the legend. It is meant for exploring and does not replace a systematic search.
 
-Modo "Por temas":
-Dos artículos se enlazan si comparten al menos N términos (MeSH y palabras clave), ponderados por su rareza; se ignoran los presentes en más del 60 % de los resultados y algunos genéricos. Cada artículo conserva sus 4 enlaces más fuertes (se puede cambiar o mostrar todos). Los temas son grupos por modularidad y se dibujan separados, con su nombre (opcional: un anillo por tema; al tocar el área o el nombre de un grupo se elige, para uno o todos, el título, el anillo (color y punteado gradual), un fondo translúcido (color y opacidad) y el color y la forma de las esferas; cada grupo se mueve arrastrando su área o su nombre y se fija con el ancla; las flechas junto al zoom deshacen movimientos o vuelven a las posiciones iniciales; el nombre del grupo se edita ahí, y el punteado y la opacidad admiten un número para igualar grupos; el icono del artículo principal se cambia tocando su símbolo en la leyenda). Sirve para explorar: no sustituye una búsqueda sistemática.
-
-Preprints (solo en la búsqueda por palabras): se buscan en el título y resumen. No tienen MeSH, así que se enlazan por sus palabras clave y por los términos de los resultados de PubMed que aparecen en su texto. No han pasado revisión por pares.
+Preprints (keyword search only): searched in title and abstract. They have no MeSH, so they are linked by their keywords and by terms from the PubMed results that appear in their text. They are not peer reviewed.
