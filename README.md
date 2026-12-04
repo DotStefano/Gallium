@@ -1,36 +1,138 @@
 # Gallium
 
-A literature map built from keywords. It searches PubMed and links papers that share terms (MeSH and author keywords).
+**Literature maps from keywords.** Type a search, a DOI or a PMID and Gallium draws the papers as a network, live from PubMed. It runs entirely in the browser: no installation, account or server.
 
-https://dotstefano.github.io/Gallium/
+**➜ [Open Gallium](https://dotstefano.github.io/Gallium/)**
 
-## Usage
-- Search by keywords, or paste a DOI or PMID to use it as the seed (PubMed "similar articles").
-- Optional: tick "Include preprints" to add up to 25 recent preprints from Europe PMC (dashed border).
-- Drop a PDF (its DOI is read in your browser) or a RIS file on the canvas.
-- Click a link to see what joins the two papers: shared terms and shared citations (up to 20 references and 20 citing papers; in the topic map they are looked up in iCite).
-- Open the list to read abstracts and export the selection as RIS.
-- Adjust colors, nodes and layout in "Settings".
-- Save the map (papers, style, names and positions) to a file and reopen it later.
-- Export the network as PNG, PDF or PPTX, or the data as CSV.
+![Topic map of 100 papers on gallbladder cancer and gallstones](docs/img/topics.jpg)
 
-- **Filters**: a 1–4 scope control (title → title or abstract → all of PubMed → any of the words) shows how many papers there are. Include and Exclude take words or papers (DOI or PMID), separated by commas. Each paper's card can exclude it from the map.
-- **Group titles**: in the group's options → "Title format": alignment (including curved along the ring), size, position around the edge, color, bold, italic, underline, font, and superscript or subscript (select the text in Name).
-- **Export**: each PNG resolution shows its file size and pixels. Each group's options download a CSV with its papers.
-- **Center on the seed paper**: Settings → Layout (when there is a seed paper).
-- **Grid, guides and ruler**: Settings → "Grid, guides and ruler". Screen aids only; they are not exported.
-- **Legend**: by default it lives outside the network, separated by a thin dotted line, and never covers it; drag it by its title along any side, or use the 8 alignment buttons. "Free mode" (in the legend's ⋯ menu, with the alignment buttons) lets it go anywhere, including over the network. On narrow screens it goes above or below.
-- **Legend box style**: click the legend's border to set background color and opacity, border style (solid, dashed, dotted or none), thickness, border color and corners. It applies on screen and in exports.
-- **Legend size**: drag the legend's corners to scale it, or its sides to change width or height; "Reset size" is in its style menu.
-- **Background and outer border**: Settings (or the export preview) → a nature-inspired background palette or any color, and a border around the whole figure (solid, dashed or dotted; thickness, color, opacity, corners). Both show on screen and in PNG, PDF and PPTX.
-- **Figure caption and label**: in the export preview, write a caption (below the figure; left, centered, right or justified) and a label for the top left corner ("A", "Figure 1"). Both have bold, italic, superscript, subscript, font, size and color; they go into PNG, PDF and PPTX (editable text boxes there) and are saved with the map. In PDF, a text with symbols outside Latin-1 (e.g. Greek letters other than µ) is embedded as an image.
-- **Preview**: Export → "Preview, margins and legend". Shows the PNG, PDF or slide before downloading, with page size and the same legend position as on screen (it can be dragged); margins (uniform or per side) and the legend box's shape, border, fill and gradient.
-- **Cutting links**: click a link and a small scissors bubble appears next to it; in By topics it lists the terms you can exclude, in By citations it cuts the link. Restore them in Filters or with Undo.
-- **Undo and redo**: arrows in the top bar (Ctrl or ⌘ + Z, add Shift to redo).
+## What you can do
+
+| Tool | What it is for |
+|---|---|
+| [Topic map](#topic-map) | See the themes inside a search |
+| [Citation map](#citation-map) | Find the papers closest to one paper |
+| [Filters](#filters) | Narrow or widen the search |
+| [Links and scissors](#links-and-scissors) | See why two papers are joined, and cut the link |
+| [Groups and style](#groups-and-style) | Rename and restyle each topic |
+| [Legend](#legend) | Place and style the topic legend |
+| [Export](#export) | Get a figure as PNG, PDF or PowerPoint |
+
+## Quick start
+
+1. Open the [app](https://dotstefano.github.io/Gallium/).
+2. Type keywords in English (`AND`, `OR` and quotes work) and press **Search**.
+3. Click a paper to read about it, or a link to see what joins two papers.
+4. **Export** the figure, or **Save** the map to reopen it later.
+
+You can also drop a **PDF** (its DOI is read in your browser) or a **RIS** file on the canvas.
+
+## Topic map
+
+Papers that share MeSH terms and author keywords are linked, and linked papers are grouped into topics with a name each. The screenshot above is a real search for *gallbladder cancer gallstones*.
+
+- Node size follows the number of links (this can be changed).
+- Drag a group by its name or area; pin it with the anchor.
+- Open **List** to read abstracts and export a selection as RIS.
+- Optionally include recent preprints from Europe PMC (dashed border). They are not peer reviewed.
+
+## Citation map
+
+Choose **By citations** and give one paper (DOI or PMID, or drop its PDF). Gallium places the most similar papers around it, using bibliographic coupling and co-citation.
+
+![Citation map around a review on gallbladder cancer, marked with a star](docs/img/citations.jpg)
+
+- The star is the starting paper; its icon and color can be changed in the legend.
+- Click another paper to highlight its path to the starting paper.
+- Data come from iCite (PubMed), or from Crossref and OpenCitations for any DOI.
+
+## Filters
+
+![Filters panel with search scope, include and exclude fields](docs/img/filters.jpg)
+
+- **Search scope (1–4):** title → title or abstract → all of PubMed → any of the words, with the number of papers available.
+- **Include** (green) and **Exclude** (red): words, DOIs or PMIDs, separated by commas.
+- **Quantity:** number of papers and years.
+- **Links:** minimum shared terms and links per paper.
+
+## Links and scissors
+
+Click a link to see the shared terms and citations. A small scissors bubble appears next to it.
+
+![A selected link with the scissors bubble and the list of terms to exclude](docs/img/cut-link.jpg)
+
+- In the topic map, pick the terms that should no longer link papers, or cut only that link.
+- In the citation map, the scissors cut the link directly.
+- Restore cut links in **Filters**, or use **Undo**.
+
+## Groups and style
+
+Click a group's name or area to change it, one group or all at once.
+
+![Options of one topic: name, ring, background and node color and shape](docs/img/group-options.jpg)
+
+- **Title:** name, alignment (also curved along the ring), size, position, color, font, bold, italic, underline, superscript and subscript.
+- **Ring and background:** color, dashes and translucency.
+- **Nodes:** color and shape.
+- **CSV** with the papers of that group.
+
+**Settings** has the rest: palettes, background and outer border, grid, guides and ruler, nodes, links and layout. There is also a dark theme.
+
+| Settings | Dark theme |
+|---|---|
+| ![Chart settings panel](docs/img/settings.jpg) | ![The same map in the dark theme](docs/img/dark.jpg) |
+
+## Legend
+
+![Legend menu with alignment buttons and free mode](docs/img/legend.jpg)
+
+- Sits outside the network, separated by a thin dotted line, so it never covers it.
+- Drag it by its title, or use the 8 alignment buttons in the **⋯** menu. **Free mode** lets it go anywhere.
+- Drag its corners to scale it, or its sides to change width or height.
+- Click its border to set background, border style, thickness, color and corners.
+
+## Export
+
+**Export → Preview, margins and legend** shows the figure before you download it.
+
+![Export preview with a panel label and a figure caption](docs/img/export-preview.jpg)
+
+- **Formats:** PNG (three resolutions), PDF (A4, A3, A5, Letter, slide sizes or custom) and PowerPoint with editable shapes.
+- **Figure caption:** bold, italic, superscript, subscript, font, size, color and alignment.
+- **Figure label:** "A", "Figure 1" or any text, at the top left corner.
+- Title, margins, legend, background and outer border.
+- Data as **CSV**.
+
+In PDF, a caption or label with symbols outside Latin-1 (for example Greek letters other than µ) is embedded as an image.
+
+## Saving and undo
+
+- **Save** writes the whole map (papers, style, names, positions) to a file; **Open** brings it back.
+- **Undo** and **Redo** are in the top bar (Ctrl or ⌘ + Z, add Shift to redo).
 
 ## Method
-"By citations" mode: starts from one paper and measures similarity as the average of bibliographic coupling and co-citation (cosine), using iCite (NIH) data. It shows the 39 most similar papers among a sample of references, citing and co-cited papers. Optionally, for any DOI, it uses [Crossref](https://www.crossref.org/) and [OpenCitations](https://opencitations.net/) (no key); co-citation is then estimated from a sample of citing papers.
 
-"By topics" mode: two papers are linked if they share at least N terms (MeSH and keywords), weighted by rarity; terms present in more than 60% of the results and some generic ones are ignored. Each paper keeps its 4 strongest links (you can change this or show all). Topics are modularity-based groups, drawn apart with their names. Optionally there is a ring per topic; clicking a group's area or name selects it, so that for one group or all of them you can set the title, the ring (color and gradual dashing), a translucent background (color and opacity), and node color and shape. Each group moves by dragging its area or name and is pinned with the anchor; the arrow next to the zoom returns to the initial positions. Group names are edited there, and dashing and opacity accept a number so groups can match. The main paper's icon changes by clicking its symbol in the legend. It is meant for exploring and does not replace a systematic search.
+**Topic map.** Two papers are linked if they share at least N terms (MeSH and keywords), weighted by rarity. Terms present in more than 60% of the results, and some generic ones, are ignored. Each paper keeps its 4 strongest links (this can be changed). Topics are modularity-based groups. Preprints have no MeSH terms, so they are linked by their keywords and by terms from the PubMed results found in their text.
 
-Preprints (keyword search only): searched in title and abstract. They have no MeSH, so they are linked by their keywords and by terms from the PubMed results that appear in their text. They are not peer reviewed.
+**Citation map.** Similarity to the starting paper is the average of bibliographic coupling and co-citation (cosine). It shows the 39 most similar papers among a sample of references, citing and co-cited papers. With Crossref and OpenCitations, co-citation is estimated from a sample of citing papers.
+
+Gallium is meant for exploring a field. It does not replace a systematic search.
+
+## Data sources and privacy
+
+| Source | Used for |
+|---|---|
+| [PubMed E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/) | Search, abstracts, MeSH terms |
+| [iCite](https://icite.od.nih.gov/) | Citation data |
+| [Crossref](https://www.crossref.org/) and [OpenCitations](https://opencitations.net/) | Citations for any DOI |
+| [Europe PMC](https://europepmc.org/) | Preprints |
+
+Searches go from your browser straight to these services. A dropped PDF is not uploaded: only its DOI is sent to look the paper up.
+
+## Built with
+
+One static `index.html` on GitHub Pages, with [Cytoscape.js](https://js.cytoscape.org/), [jsPDF](https://github.com/parallax/jsPDF), [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) and [PDF.js](https://mozilla.github.io/pdf.js/).
+
+## Author
+
+[Stefano Simonetti Macaya](https://dotstefano.github.io/Portfolio/)
