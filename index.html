@@ -976,7 +976,7 @@ function paintKeyMenu(){
   const hex=name=>{const v=css(name);return /^#[0-9a-f]{6}$/i.test(v)?v:'#ffffff'};
   $('ksbg').value=plain||l.fill==='none'?hex(plain?'--panel':'--canvas'):l.color1;
   $('ksbga').value=l.filla;$('ksline').value=l.line;$('kswidth').value=l.width;
-  $('ksstroke').value=plain?hex('--line'):l.stroke;
+  $('ksstroke').value=plain?'#7a8090':l.stroke;
   $('ksshape').value=l.shape==='square'?'square':'round';
   $('ksbga').disabled=plain||l.fill==='none';
   $('kswidth').disabled=$('ksstroke').disabled=l.line==='none';
