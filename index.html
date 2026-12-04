@@ -113,6 +113,30 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 #legend span{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px}
 #legend span.name{flex:1;min-width:0;width:auto;height:auto;border-radius:0;margin:0}
 #legend em{margin-left:auto;font-style:normal;color:var(--mute)}
+#key #centerrow{border-top:0;margin-top:0;padding-top:0}
+#key #centerrow[hidden]{display:none}
+#pvopen{width:100%;margin-bottom:6px}
+#preview{width:min(1180px,96vw);height:min(760px,94vh);max-width:none;max-height:none;padding:14px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px}
+#preview[open]{display:flex;flex-direction:column;gap:10px}
+#preview::backdrop{background:rgba(20,26,36,.45)}
+.pvbody{flex:1;min-height:0;display:flex;gap:14px}
+.pvview{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+#pvimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:rgba(128,132,140,.18);border-radius:10px;padding:12px}
+#pvimg canvas{max-width:100%;max-height:100%;min-width:0;min-height:0;box-shadow:0 2px 14px rgba(20,26,36,.28)}
+#pvnote{margin:0;font-size:12px;color:var(--mute)}
+.pvctl{width:270px;flex:none;overflow-y:auto;font-size:13px;padding-right:4px}
+.pvctl label{margin-top:8px}
+.pvctl select,.pvctl input[type=text]{margin-top:4px}
+.pvctl summary{cursor:pointer;font-weight:600;margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+.pvctl .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;color:var(--mute)}
+.pvctl .row label{margin:0}
+#preview .row input[type=number]{width:68px;height:30px;padding:0 6px;flex:none}
+#preview input[type=color]{width:40px;height:24px;padding:0;flex:none}
+#mgsides{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#mgsides input{width:100%}
+#mgsides[hidden],#mguni[hidden]{display:none}
+.pvctl .export{margin-top:14px}
+@media(max-width:700px){#preview{width:100vw;height:100dvh;border-radius:0;border:0}.pvbody{flex-direction:column}.pvview{flex:none;height:40dvh}.pvctl{width:auto;flex:1;min-height:0}}
 .export{display:flex;gap:6px;margin-bottom:6px}
 .export button{flex:1;padding:0}
 #status{position:absolute;z-index:2;font-size:13px;left:30px;top:30px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--mute);max-width:calc(100% - 60px)}
@@ -231,6 +255,7 @@ body.wide #bar{display:none}
 <input id="file" type="file" accept=".pdf,.ris,.txt,.json" hidden>
 <details class="menu" id="exportmenu"><summary>Exportar ▾</summary>
 <div class="pop">
+<button id="pvopen" type="button">Vista previa, márgenes y leyenda</button>
 <div class="export"><button id="png" type="button">PNG</button><button id="pdf" type="button">PDF</button><button id="pptx" type="button">PPTX</button><button id="csv" type="button">CSV</button></div>
 <label>Título de la exportación<input id="title" type="text" placeholder="Gallium"></label>
 <label>Resolución del PNG<select id="res"><option value="2" data-name="Normal">Normal</option><option value="4" data-name="Alta" selected>Alta</option><option value="8" data-name="Máxima">Máxima</option></select></label>
@@ -286,9 +311,44 @@ body.wide #bar{display:none}
 <span>El PDF no se sube: solo se usa su DOI.</span>
 </button>
 <div id="zoom"><button id="zout" type="button" aria-label="Alejar">−</button><input id="zs" type="range" min="0" max="1000" value="500" aria-label="Zoom"><button id="zin" type="button" aria-label="Acercar">+</button><button id="zfit" type="button" title="Ajustar a la ventana" aria-label="Ajustar a la ventana">⤢</button><button id="undo" type="button" title="Deshacer el último movimiento (Ctrl/Cmd+Z)" aria-label="Deshacer el último movimiento" disabled><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10"/></svg></button><button id="repos" type="button" title="Volver a las posiciones iniciales" aria-label="Volver a las posiciones iniciales" disabled><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.8-6.5L3 8"/><path d="M3 3v5h5"/></svg></button><button id="wide" type="button" title="Ocultar o mostrar la barra superior" aria-label="Vista amplia">⛶</button></div>
-<details id="key" open hidden><summary>Temas</summary><label id="seedrow" for="seedcolor" hidden title="Toca el símbolo para cambiar el icono; la muestra, para el color"><button id="seedicon" type="button" aria-label="Cambiar el icono del artículo principal" aria-expanded="false"></button>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><div id="seedpick" hidden role="group" aria-label="Icono del artículo principal"></div><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
+<details id="key" open hidden><summary>Temas</summary><label id="seedrow" for="seedcolor" hidden title="Toca el símbolo para cambiar el icono; la muestra, para el color"><button id="seedicon" type="button" aria-label="Cambiar el icono del artículo principal" aria-expanded="false"></button>Artículo principal<input id="seedcolor" type="color" aria-label="Color del artículo principal"></label><label id="centerrow" hidden><input id="center" type="checkbox"> Centrar la red en él</label><div id="seedpick" hidden role="group" aria-label="Icono del artículo principal"></div><div id="legend"></div><label><input id="withkey" type="checkbox" checked> Incluir leyenda al exportar</label></details>
 <p id="status" role="status">Escribe términos en inglés. Puedes usar AND, OR y comillas.</p>
 <div id="info"></div>
+<dialog id="preview" aria-label="Vista previa de la exportación">
+<div class="drawerhead"><b>Vista previa de la exportación</b><button id="pvclose" type="button" aria-label="Cerrar">×</button></div>
+<div class="pvbody">
+<div class="pvview"><div id="pvimg"></div><p id="pvnote" role="status"></p></div>
+<div class="pvctl">
+<label>Ver como<select id="pvas"><option value="png">PNG</option><option value="pdf">PDF (página A4)</option></select></label>
+<label>Título<input id="pvtitle" type="text" placeholder="Vacío: el PNG sale sin título"></label>
+<details open><summary>Márgenes</summary>
+<label class="check"><input id="mgsame" type="checkbox" checked> Igual en todos los lados</label>
+<div id="mguni"><div class="row"><span>Margen (mm)</span><input id="mgalln" type="number" min="0" max="40" step="1" aria-label="Margen (mm), en número"></div>
+<input id="mgall" type="range" min="0" max="40" step="1" value="10" aria-label="Margen (mm)">
+</div>
+<div id="mgsides" hidden>
+<label>Arriba<input id="mgtop" type="number" min="0" max="40"></label><label>Derecha<input id="mgright" type="number" min="0" max="40"></label>
+<label>Abajo<input id="mgbottom" type="number" min="0" max="40"></label><label>Izquierda<input id="mgleft" type="number" min="0" max="40"></label>
+</div>
+</details>
+<details open><summary>Cuadro de la leyenda</summary>
+<label class="check"><input id="pvkey" type="checkbox" checked> Incluir leyenda</label>
+<label>Forma<select id="lgshape"><option value="none">Sin cuadro</option><option value="square">Esquinas rectas</option><option value="round">Esquinas redondeadas</option><option value="circle">Círculo</option></select></label>
+<label>Borde<select id="lgline"><option value="solid">Continuo</option><option value="dashed">Discontinuo</option><option value="none">Sin borde</option></select></label>
+<div class="row"><span>Ancho del borde</span><input id="lgwidthn" type="number" min="1" max="16" step="1" aria-label="Ancho del borde, en número"></div>
+<input id="lgwidth" type="range" min="1" max="16" step="1" value="3" aria-label="Ancho del borde">
+<div class="row"><label for="lgstroke">Color del borde</label><input id="lgstroke" type="color"></div>
+<div class="row"><span>Opacidad del borde %</span><input id="lgstrokean" type="number" min="0" max="100" step="1" aria-label="Opacidad del borde %, en número"></div>
+<input id="lgstrokea" type="range" min="0" max="100" step="1" value="100" aria-label="Opacidad del borde %">
+<label>Relleno<select id="lgfill"><option value="none">Sin relleno</option><option value="solid">Color liso</option><option value="linear">Degradado lineal</option><option value="radial">Degradado radial</option></select></label>
+<div class="row"><label for="lgcolor1">Color del relleno</label><input id="lgcolor1" type="color"></div>
+<div class="row"><label for="lgcolor2">Segundo color</label><input id="lgcolor2" type="color"></div>
+<div class="row"><span>Opacidad del relleno %</span><input id="lgfillan" type="number" min="0" max="100" step="1" aria-label="Opacidad del relleno %, en número"></div>
+<input id="lgfilla" type="range" min="0" max="100" step="1" value="100" aria-label="Opacidad del relleno %">
+</details>
+<div class="export"><button type="button" data-save="png">PNG</button><button type="button" data-save="pdf">PDF</button><button type="button" data-save="pptx">PPTX</button></div>
+</div></div>
+</dialog>
 <div id="topicpop" hidden role="dialog" aria-label="Opciones del tema"><div class="drawerhead"><b></b><button id="topicclose" type="button" aria-label="Cerrar">×</button></div>
 <label>Aplicar a<select id="tsel"></select></label>
 <label id="tnamerow">Nombre<input id="tname" type="text" maxlength="120"></label>
@@ -699,7 +759,7 @@ const GLYPHS={star:'★',ellipse:'●',rectangle:'■',diamond:'◆',triangle:'�
 function seedNode(){const n=seed&&cy?cy.getElementById(seed):null;return n&&n.length?n:null}
 function seedRow(){
   const n=seedNode();
-  $('seedrow').hidden=!n;
+  $('seedrow').hidden=$('centerrow').hidden=!n;
   if(!n)return;
   const color=colorOf(n);
   $('seedicon').textContent=GLYPHS[$('seedshape').value];
@@ -987,7 +1047,64 @@ function layoutDots(){
     if(!moved)break;
   }
   cy.batch(()=>nodes.forEach((n,i)=>n.position({x:p[i].x,y:p[i].y})));
+  centerSeed();
   placeTitles();
+}
+// deja el artículo semilla en el medio: su tema al centro y los demás alrededor,
+// o, sin temas separados, círculos según los pasos que lo separan de cada artículo
+function centerSeed(){
+  const s=$('center').checked&&seedNode();
+  if(!s)return;
+  const all=dots().toArray();
+  cy.batch(()=>{
+    if(!separate()){
+      const near=new Map(all.map(n=>[n.id(),[]])),depth=new Map([[s.id(),0]]),queue=[s.id()],from={...s.position()};
+      cy.edges().forEach(e=>{near.get(e.source().id())?.push(e.target().id());near.get(e.target().id())?.push(e.source().id())});
+      for(const id of queue)near.get(id).forEach(x=>{if(!depth.has(x)){depth.set(x,depth.get(id)+1);queue.push(x)}});
+      const far=Math.max(...depth.values())+1,slot=Math.max(...all.map(sizeOf))+8+8*num('stext')*num('spread');
+      const angle=n=>Math.atan2(n.position('y')-from.y,n.position('x')-from.x);
+      let R=0;
+      for(let level=1;level<=far;level++){
+        const band=all.filter(n=>(depth.get(n.id())??far)===level).sort((a,b)=>angle(a)-angle(b));
+        if(!band.length)continue;
+        R=Math.max(R+slot*2.2,band.length*slot/(2*Math.PI));
+        const at=band.map((n,i)=>2*Math.PI*i/band.length-Math.PI/2);
+        band.forEach((n,i)=>n.position({x:R*Math.cos(at[i]),y:R*Math.sin(at[i])}));
+      }
+      return s.position({x:0,y:0});
+    }
+    const sets=topicSets().map(x=>x.members.toArray()),used=new Set(sets.flat().map(n=>n.id()));
+    all.forEach(n=>{if(!used.has(n.id()))sets.push([n])});
+    const groups=sets.filter(m=>m.length).map(m=>{
+      const xs=m.map(n=>n.position('x')),ys=m.map(n=>n.position('y'));
+      const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2;
+      return {m,x,y,r:Math.max(...m.map(n=>Math.hypot(n.position('x')-x,n.position('y')-y)+n.width()/2))+14};
+    });
+    const own=groups.find(g=>g.m.some(n=>n.id()===s.id()));
+    const dist=n=>Math.hypot(n.position('x')-own.x,n.position('y')-own.y);
+    // la semilla cambia de sitio con la esfera más céntrica de su tema
+    const middle=own.m.reduce((a,b)=>dist(b)<dist(a)?b:a),was={...s.position()};
+    s.position({...middle.position()});middle.position(was);
+    const c={...s.position()},shift=(m,dx,dy)=>m.forEach(n=>n.position({x:n.position('x')+dx,y:n.position('y')+dy}));
+    shift(own.m,-c.x,-c.y);
+    const core=Math.max(...own.m.map(n=>Math.hypot(n.position('x'),n.position('y'))+n.width()/2))+14;
+    const others=groups.filter(g=>g!==own).map(g=>({...g,a:Math.atan2(g.y-own.y,g.x-own.x)})).sort((a,b)=>a.a-b.a);
+    if(!others.length)return;
+    const gap=90;
+    let R=core+gap,half,total;
+    for(;;R*=1.08){
+      half=others.map(g=>Math.asin(Math.min(1,(g.r+gap/2)/(R+g.r))));
+      total=2*half.reduce((a,b)=>a+b,0);
+      if(total<=2*Math.PI)break;
+    }
+    const spare=(2*Math.PI-total)/others.length;
+    let at=others[0].a-half[0];
+    others.forEach((g,i)=>{
+      at+=half[i];
+      shift(g.m,(R+g.r)*Math.cos(at)-g.x,(R+g.r)*Math.sin(at)-g.y);
+      at+=half[i]+spare;
+    });
+  });
 }
 const dots=()=>cy.nodes('[^ring]');
 // el orden de papers es el de relevancia: los primeros van al centro
@@ -1021,6 +1138,7 @@ function ringLayout(){
     cy.add({data:{id:'ring'+limit,ring:true,d:2*edge,label:String(limit)},position:{x:0,y:0},classes:'ring',selectable:false,grabbable:false});
     from=limit;
   }));
+  if($('center').checked)seedNode()?.position({x:0,y:0});
 }
 // arrastrar un nodo arrastra los demás de su tema
 function dragTopics(){
@@ -1589,12 +1707,12 @@ async function openFile(file){
   else $('status').textContent='Formato no admitido: usa un PDF, un RIS o un mapa guardado.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,label,seed,citeEdges,seedColor,topicStyle,keyPos,loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,label,seed,citeEdges,seedColor,topicStyle,exportStyle,keyPos,loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='Aún no hay un mapa que guardar.';return}
@@ -1626,6 +1744,7 @@ function restore(map){
   $('q').value='';
   seedColor=/^#[0-9a-f]{6}$/i.test(map.seedColor)?map.seedColor:'';
   loose=new Set(texts(map.loose));
+  exportStyle=readExportStyle(map.exportStyle);
   Object.entries(map.topicStyle||{}).forEach(([k,v])=>{
     if(!/^(\d|rest)$/.test(k))return;
     const own=topicStyle[k]={};
@@ -1758,6 +1877,7 @@ setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'ligh
 ['snode','stext','sedge','salpha','outline','labels','sizeby','seedshape'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
 ['spread','snode','stext','labels','sizeby'].forEach(id=>$(id).addEventListener('change',()=>{arrange();fitView()}));
 $('rings').onchange=()=>{if($('rings').checked)$('halo').checked=false;arrange();fitView()};
+$('center').onchange=()=>{arrange();fitView()};
 $('tsel').onchange=topicPanel;
 $('topicclose').onclick=closeTopicPop;
 $('tring').onchange=()=>setTopics('ring',$('tring').checked);
@@ -1873,17 +1993,88 @@ function keyEntries(){
     ...topics.map((t,i)=>({name:plainName(t.name)+' ('+t.ids.length+')',color:topicColor(i),shape:topicStyle[i]?.shape||'ellipse'})),
     ...(cy.nodes('[?pre]').length?[{name:'Preprint (borde punteado)',color:css('--canvas'),shape:'ellipse',pre:true}]:[])];
 }
+// márgenes (mm sobre una página A4 apaisada) y cuadro de la leyenda exportada
+const LEGEND={shape:'none',line:'solid',width:3,stroke:'#2a2d3e',strokea:100,fill:'none',color1:'#f4ebd7',color2:'#ffffff',filla:100};
+const MARGIN={same:true,all:10,top:10,right:10,bottom:10,left:10};
+let exportStyle={legend:{...LEGEND},margin:{...MARGIN}};
+function readExportStyle(v){
+  const out={legend:{...LEGEND},margin:{...MARGIN}},l=out.legend,m=out.margin;
+  const within=(x,min,max,def)=>Number.isFinite(x)?Math.min(max,Math.max(min,x)):def;
+  if(['none','square','round','circle'].includes(v?.legend?.shape))l.shape=v.legend.shape;
+  if(['solid','dashed','none'].includes(v?.legend?.line))l.line=v.legend.line;
+  if(['none','solid','linear','radial'].includes(v?.legend?.fill))l.fill=v.legend.fill;
+  ['stroke','color1','color2'].forEach(x=>{if(/^#[0-9a-f]{6}$/i.test(v?.legend?.[x]))l[x]=v.legend[x]});
+  l.width=within(v?.legend?.width,1,16,l.width);
+  ['strokea','filla'].forEach(x=>l[x]=within(v?.legend?.[x],0,100,l[x]));
+  m.same=v?.margin?.same!==false;
+  ['all','top','right','bottom','left'].forEach(x=>m[x]=within(v?.margin?.[x],0,40,m[x]));
+  return out;
+}
+function margins(){
+  const m=exportStyle.margin;
+  return m.same?{top:m.all,right:m.all,bottom:m.all,left:m.all}:m;
+}
+// disposición de la leyenda en unidades propias, común a PNG, PDF y PPTX
+const KEY_FONT='24px Inter, system-ui, sans-serif';
+function legendLayout(){
+  const entries=keyEntries();
+  if(!$('withkey').checked||!entries.length)return null;
+  const g=document.createElement('canvas').getContext('2d');g.font=KEY_FONT;
+  let y=0,widest=0;
+  const items=entries.map(t=>{
+    const lines=[''];
+    t.name.split(' ').forEach(word=>{
+      const next=(lines.at(-1)+' '+word).trim();
+      if(g.measureText(next).width>520&&lines.at(-1))lines.push(word);else lines[lines.length-1]=next;
+    });
+    lines.forEach(x=>widest=Math.max(widest,g.measureText(x).width));
+    const item={lines,y:y+16,color:t.color,shape:t.shape,pre:t.pre};
+    y+=lines.length*32+18;
+    return item;
+  });
+  const cw=34+widest,ch=y-18,circle=exportStyle.legend.shape==='circle',d=Math.hypot(cw,ch)+40;
+  const w=circle?d:cw+56,h=circle?d:ch+56;
+  return {items,w,h,ox:(w-cw)/2,oy:(h-ch)/2};
+}
+// el cuadro se dibuja como imagen para que degradados y transparencias salgan igual en los tres formatos
+function legendBox(L,scale){
+  const st=exportStyle.legend;
+  if(st.shape==='none'||(st.line==='none'&&st.fill==='none'))return null;
+  const c=document.createElement('canvas'),g=c.getContext('2d'),{w,h}=L;
+  c.width=Math.ceil(w*scale);c.height=Math.ceil(h*scale);g.scale(c.width/w,c.height/h);
+  const bw=st.line==='none'?0:st.width,i=bw/2+0.5;
+  g.beginPath();
+  if(st.shape==='circle')g.arc(w/2,h/2,w/2-i,0,2*Math.PI);
+  else if(st.shape==='round'&&g.roundRect)g.roundRect(i,i,w-2*i,h-2*i,32);
+  else g.rect(i,i,w-2*i,h-2*i);
+  if(st.fill!=='none'){
+    let paint=st.color1;
+    if(st.fill!=='solid'){
+      paint=st.fill==='linear'?g.createLinearGradient(0,0,0,h):g.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)/2);
+      paint.addColorStop(0,st.color1);paint.addColorStop(1,st.color2);
+    }
+    g.fillStyle=paint;g.globalAlpha=st.filla/100;g.fill();
+  }
+  if(bw){
+    g.strokeStyle=st.stroke;g.lineWidth=bw;g.globalAlpha=st.strokea/100;
+    if(st.line==='dashed')g.setLineDash([bw*2+8,bw+6]);
+    g.stroke();
+  }
+  return c;
+}
 // PDF vectorial en A4 apaisado
 function buildPdf(){
   const doc=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   // la fuente estándar solo cubre Latin-1
   const plain=t=>String(t).replace(/ł/g,'l').replace(/Ł/g,'L').replace(/[^\x20-\xff]/g,c=>c.normalize('NFKD').replace(/−/g,'-').replace(/[^\x20-\x7e]/g,'')||'?');
-  const entries=keyEntries(),key=$('withkey').checked&&entries.length>0;
+  const L=legendLayout(),m=margins(),inner=297-m.left-m.right;
   doc.setFillColor(css('--canvas'));doc.rect(0,0,297,210,'F');
   doc.setTextColor(css('--ink'));doc.setFontSize(14);
-  doc.text(doc.splitTextToSize(plain(title()),277)[0],10,13);
+  doc.text(doc.splitTextToSize(plain(title()),inner)[0],m.left,m.top+4);
   const box=cy.elements().boundingBox();
-  const area={x:10,y:20,w:key?205:277,h:180};
+  const area={x:m.left,y:m.top+10,w:inner,h:200-m.top-m.bottom};
+  const u=L?Math.min(0.132,100/L.w,area.h/L.h):0; // mm por unidad de la leyenda
+  if(L)area.w-=L.w*u+4;
   const k=Math.min(area.w/box.w,area.h/box.h);
   const pt=p=>({x:area.x+(area.w-box.w*k)/2+(p.x-box.x1)*k,y:area.y+(area.h-box.h*k)/2+(p.y-box.y1)*k});
   cy.nodes('.ring').forEach(n=>{
@@ -1935,15 +2126,15 @@ function buildPdf(){
       doc.text(plain(text),c.x,c.y+r+size*0.36,{align:'center'});
     }
   });
-  if(key){
-    let y=26;
-    doc.setFontSize(9);
-    entries.forEach(g=>{
-      const lines=doc.splitTextToSize(plain(plainName(g.name)),65);
+  if(L){
+    const x0=297-m.right-L.w*u,y0=area.y,box=legendBox(L,u*12);
+    if(box)doc.addImage(box.toDataURL('image/png'),'PNG',x0,y0,L.w*u,L.h*u,undefined,'FAST');
+    doc.setTextColor(css('--ink'));doc.setFontSize(24*u*2.835);
+    L.items.forEach(g=>{
+      const y=y0+(L.oy+g.y)*u;
       doc.setFillColor(g.color);doc.setDrawColor(g.pre?css('--ink'):g.color);doc.setLineWidth(g.pre?0.25:0.1);
-      doc.setLineDashPattern(g.pre?[0.7,0.5]:[],0);pdfShape(doc,g.shape,{x:221,y:y-1.2},1.6);doc.setLineDashPattern([],0);
-      doc.text(lines,225,y);
-      y+=lines.length*4+3;
+      doc.setLineDashPattern(g.pre?[0.7,0.5]:[],0);pdfShape(doc,g.shape,{x:x0+(L.ox+10)*u,y},12*u);doc.setLineDashPattern([],0);
+      g.lines.forEach((l,j)=>doc.text(plain(plainName(l)),x0+(L.ox+34)*u,y+j*32*u,{baseline:'middle'}));
     });
   }
   return doc;
@@ -1961,11 +2152,14 @@ function buildPptx(){
   const pptx=new PptxGenJS();
   pptx.layout='LAYOUT_WIDE';
   const slide=pptx.addSlide();
-  const ink=css('--ink').slice(1),entries=keyEntries(),key=$('withkey').checked&&entries.length>0;
+  const ink=css('--ink').slice(1),L=legendLayout(),m=margins(),mm=13.333/297;
   slide.background={color:css('--canvas').slice(1)};
-  slide.addText(title(),{x:0.3,y:0.15,w:12.7,h:0.5,fontSize:20,bold:true,color:ink});
+  const left=m.left*mm,inner=13.333-(m.left+m.right)*mm,top=Math.max(0,m.top*mm-0.25);
+  slide.addText(title(),{x:left,y:top,w:inner,h:0.5,fontSize:20,bold:true,color:ink,margin:0});
   const box=cy.elements().boundingBox();
-  const area={x:0.3,y:0.8,w:key?9.4:12.7,h:6.4};
+  const area={x:left,y:top+0.6,w:inner,h:Math.max(1,7.5-top-0.6-m.bottom*mm)};
+  const u=L?Math.min(0.0058,3.8/L.w,area.h/L.h):0; // pulgadas por unidad de la leyenda
+  if(L)area.w-=L.w*u+0.15;
   const k=Math.min(area.w/box.w,area.h/box.h);
   const pt=p=>({x:area.x+(area.w-box.w*k)/2+(p.x-box.x1)*k,y:area.y+(area.h-box.h*k)/2+(p.y-box.y1)*k});
   cy.nodes('.ring').forEach(n=>{
@@ -2003,11 +2197,15 @@ function buildPptx(){
     slide.addShape(shape,{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:colorOf(n).slice(1)},line:n.data('pre')?{color:ink,width:0.75,dashType:'dash'}:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}});
     if(labelOf(n))slide.addText(labelOf(n),{x:c.x-0.6,y:c.y+d/2,w:1.2,h:0.15,fontSize:6*num('stext'),align:'center',margin:0,color:ink});
   });
-  if(key)entries.forEach((g,i)=>{
-    const y=0.9+i*0.65;
-    slide.addShape({star:'star5',rectangle:'rect'}[g.shape]||g.shape,{x:9.95,y:y+0.05,w:0.14,h:0.14,fill:{color:g.color.slice(1)},...(g.pre?{line:{color:ink,width:0.75,dashType:'dash'}}:{})});
-    slide.addText(plainName(g.name),{x:10.15,y,w:2.9,h:0.65,fontSize:10,valign:'top',margin:0,color:ink});
-  });
+  if(L){
+    const x0=13.333-m.right*mm-L.w*u,y0=area.y,box=legendBox(L,u*300);
+    if(box)slide.addImage({data:box.toDataURL('image/png'),x:x0,y:y0,w:L.w*u,h:L.h*u});
+    L.items.forEach(g=>{
+      const y=y0+(L.oy+g.y)*u,d=22*u;
+      slide.addShape({star:'star5',rectangle:'rect'}[g.shape]||g.shape,{x:x0+(L.ox+10)*u-d/2,y:y-d/2,w:d,h:d,fill:{color:g.color.slice(1)},...(g.pre?{line:{color:ink,width:0.75,dashType:'dash'}}:{})});
+      slide.addText(g.lines.map(plainName).join('\n'),{x:x0+(L.ox+34)*u,y:y-16*u,w:(L.w-L.ox-34)*u+0.5,h:g.lines.length*32*u,fontSize:24*u*72,lineSpacing:32*u*72,valign:'top',margin:0,color:ink});
+    });
+  }
   return pptx;
 }
 $('pptx').onclick=async()=>{
@@ -2024,46 +2222,104 @@ async function buildPng(res=num('res')){
   // la librería multiplica por la densidad de la pantalla: se compensa para que el tamaño sea igual en todos los equipos
   img.src=cy.png({full:true,scale:Math.min(res,8000/box.w,8000/box.h)/(devicePixelRatio||1),bg:css('--canvas')});
   await img.decode();
-  const entries=keyEntries(),key=$('withkey').checked&&entries.length>0;
+  const L=legendLayout(),k=Math.max(1,img.width/1800); // la leyenda crece con la imagen
   const c=document.createElement('canvas'),g=c.getContext('2d');
-  const font='24px Inter, system-ui, sans-serif',wide=620,line=32;
-  g.font=font;
-  const items=key?entries.map(t=>{
-    const lines=[''];
-    t.name.split(' ').forEach(word=>{
-      const next=(lines.at(-1)+' '+word).trim();
-      if(g.measureText(next).width>wide-100&&lines.at(-1))lines.push(word);else lines[lines.length-1]=next;
-    });
-    return {lines,color:t.color,shape:t.shape,pre:t.pre};
-  }):[];
-  const keyHeight=items.reduce((h,it)=>h+it.lines.length*line+18,80);
-  const k=Math.max(1,img.width/1800); // la leyenda crece con la imagen
-  c.width=img.width+(key?wide*k:0);
-  c.height=Math.max(img.height,key?keyHeight*k:0);
+  c.width=img.width+(L?(L.w+30)*k:0);
+  c.height=Math.max(img.height,L?(L.h+40)*k:0);
   g.fillStyle=css('--canvas');g.fillRect(0,0,c.width,c.height);
   g.drawImage(img,0,0);
-  g.translate(img.width,0);g.scale(k,k);
-  g.font=font;g.textBaseline='middle';
-  let y=60;
-  items.forEach(it=>{
-    g.fillStyle=it.color;
-    if(it.shape==='ellipse'){g.beginPath();g.arc(40,y,10,0,2*Math.PI);g.fill();
-      if(it.pre){g.strokeStyle=css('--ink');g.lineWidth=2;g.setLineDash([5,3]);g.stroke();g.setLineDash([])}}
-    else{g.save();g.textAlign='center';g.font='28px Inter, system-ui, sans-serif';g.fillText(GLYPHS[it.shape],40,y);g.restore()}
-    g.fillStyle=css('--ink');
-    it.lines.forEach((l,j)=>g.fillText(l,64,y+j*line));
-    y+=it.lines.length*line+18;
-  });
-  const heading=$('title').value.trim();
-  if(!heading)return c;
-  const out=document.createElement('canvas'),o=out.getContext('2d'),top=Math.round(56*k);
-  out.width=c.width;out.height=c.height+top;
+  if(L){
+    g.translate(img.width+10*k,20*k);g.scale(k,k);
+    const box=legendBox(L,k);
+    if(box)g.drawImage(box,0,0,L.w,L.h);
+    g.font=KEY_FONT;g.textBaseline='middle';
+    L.items.forEach(it=>{
+      const x=L.ox+10,y=L.oy+it.y;
+      g.fillStyle=it.color;
+      if(it.shape==='ellipse'){g.beginPath();g.arc(x,y,10,0,2*Math.PI);g.fill();
+        if(it.pre){g.strokeStyle=css('--ink');g.lineWidth=2;g.setLineDash([5,3]);g.stroke();g.setLineDash([])}}
+      else{g.save();g.textAlign='center';g.font='28px Inter, system-ui, sans-serif';g.fillText(GLYPHS[it.shape],x,y);g.restore()}
+      g.fillStyle=css('--ink');
+      it.lines.forEach((l,j)=>g.fillText(l,L.ox+34,y+j*32));
+    });
+  }
+  const heading=$('title').value.trim(),m=margins(),top=heading?Math.round(56*k):0;
+  // los milímetros se aplican en proporción al ancho de la figura
+  const unit=c.width/297,pad=x=>Math.round(m[x]*unit);
+  const out=document.createElement('canvas'),o=out.getContext('2d');
+  out.width=c.width+pad('left')+pad('right');out.height=c.height+top+pad('top')+pad('bottom');
   o.fillStyle=css('--canvas');o.fillRect(0,0,out.width,out.height);
-  o.drawImage(c,0,top);
-  o.fillStyle=css('--ink');o.font='600 '+Math.round(30*k)+'px Inter, system-ui, sans-serif';o.textBaseline='middle';
-  o.fillText(heading,24*k,top/2,out.width-48*k);
+  o.drawImage(c,pad('left'),pad('top')+top);
+  if(heading){
+    o.fillStyle=css('--ink');o.font='600 '+Math.round(30*k)+'px Inter, system-ui, sans-serif';o.textBaseline='middle';
+    o.fillText(heading,pad('left')+24*k,pad('top')+top/2,c.width-48*k);
+  }
   return out;
 }
+// vista previa: la imagen PNG tal cual, o la página del PDF
+let pvJob=0,pvTimer=0;
+function paintExportControls(){
+  const l=exportStyle.legend,m=exportStyle.margin,idle=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+  $('pvtitle').value!==$('title').value&&idle('pvtitle',$('title').value);
+  $('pvkey').checked=$('withkey').checked;
+  $('mgsame').checked=m.same;$('mguni').hidden=!m.same;$('mgsides').hidden=m.same;
+  $('mgall').value=m.all;idle('mgalln',m.all);
+  ['top','right','bottom','left'].forEach(x=>idle('mg'+x,m[x]));
+  ['shape','line','fill','stroke','color1','color2'].forEach(x=>$('lg'+x).value=l[x]);
+  ['width','strokea','filla'].forEach(x=>{$('lg'+x).value=l[x];idle('lg'+x+'n',l[x])});
+  const box=l.shape!=='none',line=box&&l.line!=='none',fill=box&&l.fill!=='none';
+  $('lgline').disabled=$('lgfill').disabled=!box;
+  ['lgwidth','lgwidthn','lgstroke','lgstrokea','lgstrokean'].forEach(x=>$(x).disabled=!line);
+  ['lgcolor1','lgfilla','lgfillan'].forEach(x=>$(x).disabled=!fill);
+  $('lgcolor2').disabled=!fill||l.fill==='solid';
+}
+function refreshPreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPreview,180)}
+async function renderPreview(){
+  const run=++pvJob,as=$('pvas').value;
+  if(!cy||!$('preview').open)return;
+  try{
+    let canvas;
+    if(as==='png')canvas=await buildPng(1.5);
+    else{
+      if(typeof pdfjsLib==='undefined'||typeof jspdf==='undefined')throw new Error('no se cargó la librería');
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf=await pdfjsLib.getDocument({data:buildPdf().output('arraybuffer'),isEvalSupported:false}).promise;
+      const page=await pdf.getPage(1),viewport=page.getViewport({scale:2});
+      canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;
+      await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+      pdf.destroy();
+    }
+    if(run!==pvJob)return;
+    $('pvimg').replaceChildren(canvas);
+    $('pvnote').textContent=as==='png'?'Así queda el PNG.':'Así queda el PDF. El PPTX usa una disposición parecida en una diapositiva.';
+  }catch(err){if(run===pvJob)$('pvnote').textContent='No se pudo crear la vista previa: '+err.message}
+}
+function changed(){paintExportControls();refreshPreview()}
+$('pvopen').onclick=()=>{
+  if(!cy){$('status').textContent='Aún no hay un mapa que exportar.';return}
+  $('exportmenu').open=false;$('pvimg').replaceChildren();$('pvnote').textContent='Preparando…';
+  $('pvtitle').value=$('title').value;paintExportControls();$('preview').showModal();refreshPreview();
+};
+$('pvclose').onclick=()=>$('preview').close();
+$('pvas').onchange=refreshPreview;
+$('pvtitle').oninput=()=>{$('title').value=$('pvtitle').value;refreshPreview()};
+$('pvkey').onchange=()=>{$('withkey').checked=$('pvkey').checked;changed()};
+$('mgsame').onchange=()=>{
+  const m=exportStyle.margin;m.same=$('mgsame').checked;
+  // al separar los lados se parte del margen común
+  if(!m.same)m.top=m.right=m.bottom=m.left=m.all;
+  changed();
+};
+function numberPair(id,set){
+  $(id).oninput=()=>{set(+$(id).value);changed()};
+  $(id+'n').oninput=()=>{const v=$(id+'n').value;if(v!==''&&+v>=+$(id).min){$(id).value=v;$(id).oninput()}};
+  $(id+'n').onchange=()=>$(id+'n').value=$(id).value;
+}
+numberPair('mgall',v=>exportStyle.margin.all=v);
+['top','right','bottom','left'].forEach(x=>$('mg'+x).oninput=()=>{exportStyle.margin[x]=Math.min(40,Math.max(0,+$('mg'+x).value||0));changed()});
+['width','strokea','filla'].forEach(x=>numberPair('lg'+x,v=>exportStyle.legend[x]=v));
+['shape','line','fill','stroke','color1','color2'].forEach(x=>$('lg'+x).oninput=()=>{exportStyle.legend[x]=$('lg'+x).value;changed()});
+document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>$(b.dataset.save).onclick());
 // al abrir Exportar se genera cada resolución para mostrar su tamaño y peso reales
 let sizeJob=0;
 const weight=b=>b<1e6?Math.max(1,Math.round(b/1e3))+' KB':(b/1e6).toLocaleString('es',{maximumFractionDigits:1})+' MB';
