@@ -2053,8 +2053,8 @@ function start(message){
 function ready(list){
   setMode(citeEdges?'cites':'terms');
   papers=list;
-  draw();
   $('listbtn').textContent='List view ('+list.length+')';$('views').hidden=false;tab='map';
+  draw();
   renderList();
 }
 const fail=(id,err)=>{if(id===job){$('status').textContent='Error: '+err.message;$('empty').hidden=!!cy}};
@@ -2629,7 +2629,7 @@ const visible=()=>{
   if(how==='title')list.sort((a,b)=>a.title.localeCompare(b.title));
   return list;
 };
-function mark(ids){
+function showRelated(ids){
   if(!cy)return;
   cy.elements().removeClass('faded');
   if(!ids?.length)return;
@@ -2657,12 +2657,12 @@ function renderList(){
     const here=papers.find(x=>x.id===p.id||(p.pmid&&x.pmid===p.pmid)),inMap=!!here;
     const action=(name,run)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=run;acts.append(b)};
     if(inMap)action('Show in map',()=>{$('list').hidden=innerWidth<=760;centerOn(here.id)});
-    if(p.pmid||p.doi)action('Use as seed',()=>{$('list').hidden=true;mark();setMode('cites');$('q').value=p.pmid||p.doi;fromSeed(p.pmid||p.doi)});
+    if(p.pmid||p.doi)action('Use as seed',()=>{$('list').hidden=true;showRelated();setMode('cites');$('q').value=p.pmid||p.doi;fromSeed(p.pmid||p.doi)});
     d.append(sum,abs,acts);
     d.addEventListener('toggle',()=>{
       if(!cy)return;
       if(tab==='map'){if(d.open){cy.nodes().unselect();cy.getElementById(p.id).select()}}
-      else mark(d.open?[...found.links.get(p.id),...(here?[here.id]:[])]:null); // resalta con quién se relaciona
+      else showRelated(d.open?[...found.links.get(p.id),...(here?[here.id]:[])]:null); // resalta con quién se relaciona
     });
     const body=document.createElement('div');body.append(d,meta);
     if(found?.links){
@@ -2701,7 +2701,7 @@ async function loadWorks(kind){
   if(works===own&&tab===kind&&!$('list').hidden)renderList();
 }
 function openList(kind){
-  if(tab!==kind){$('filter').value='';mark()}
+  if(tab!==kind){$('filter').value='';showRelated()}
   tab=kind;$('list').hidden=false;$('help').hidden=true;
   if(kind!=='map'){if(works?.[kind]?.error)delete works[kind];loadWorks(kind)}
   renderList();
@@ -2798,7 +2798,7 @@ $('priorbtn').onclick=()=>openList('prior');
 $('derivbtn').onclick=()=>openList('deriv');
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>openList(b.dataset.tab));
 $('sort').onchange=renderList;
-$('closelist').onclick=()=>{$('list').hidden=true;if(tab!=='map')mark()};
+$('closelist').onclick=()=>{$('list').hidden=true;if(tab!=='map')showRelated()};
 $('filter').oninput=renderList;
 $('all').onclick=()=>{visible().forEach(p=>selected.add(p.id));renderList()};
 $('ris').onclick=()=>{
@@ -2825,9 +2825,11 @@ $('zout').onclick=()=>zoomBy(1/1.3);
 function fitView(){
   layoutStage();
   if(!cy||!cy.nodes().length)return;
-  const box=cy.elements().boundingBox(),w=cy.width()-40,h=cy.height()-Math.min(130,cy.height()*0.25);
+  const box=cy.elements().boundingBox(),w=cy.width()-40,half=Math.min(65,cy.height()*0.125);
+  // arriba se deja libre la fila de botones de listas
+  const top=Math.max(half,$('views').hidden?0:$('views').getBoundingClientRect().bottom-$('net').getBoundingClientRect().top+14),h=cy.height()-top-half;
   const z=Math.max(ZMIN,Math.min(1.5,w/box.w,h/box.h));
-  cy.viewport({zoom:z,pan:{x:20+(w-box.w*z)/2-box.x1*z,y:(cy.height()-h)/2+(h-box.h*z)/2-box.y1*z}});
+  cy.viewport({zoom:z,pan:{x:20+(w-box.w*z)/2-box.x1*z,y:top+(h-box.h*z)/2-box.y1*z}});
 }
 $('zfit').onclick=fitView;
 $('key').addEventListener('toggle',fitView);
