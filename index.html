@@ -1814,7 +1814,8 @@ $('pptx').onclick=async()=>{
 async function buildPng(res=num('res')){
   const img=new Image();
   const box=cy.elements().boundingBox();
-  img.src=cy.png({full:true,scale:Math.min(res,8000/box.w,8000/box.h),bg:css('--canvas')});
+  // la librería multiplica por la densidad de la pantalla: se compensa para que el tamaño sea igual en todos los equipos
+  img.src=cy.png({full:true,scale:Math.min(res,8000/box.w,8000/box.h)/(devicePixelRatio||1),bg:css('--canvas')});
   await img.decode();
   const entries=keyEntries(),key=$('withkey').checked&&entries.length>0;
   const c=document.createElement('canvas'),g=c.getContext('2d');
