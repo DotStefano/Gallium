@@ -84,6 +84,8 @@ Click a group's name or area to change it, one group or all at once.
 - **Nodes:** color and shape.
 - **CSV** with the papers of that group.
 
+The graph sits on a rounded canvas over a squared backdrop. While you drag the legend, alignment guides show when its edges or centre line up with the canvas or the graph (turn them off with **Alignment guides while dragging**).
+
 **Settings** has the rest: palettes, background and outer border, grid, guides and ruler, nodes, links and layout. There is also a dark theme.
 
 | Settings | Dark theme |
