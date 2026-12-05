@@ -195,6 +195,25 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 #theme{width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 #pvopen{width:100%;margin-bottom:6px}
+#about{width:min(760px,96vw);height:min(760px,92vh);max-width:none;max-height:none;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+#about[open]{display:flex;flex-direction:column}
+#about::backdrop{background:rgba(20,26,36,.45)}
+#about .drawerhead{padding:14px 20px;margin:0;border-bottom:1px solid var(--line)}
+#about nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px 0}
+#about nav button{height:30px;padding:0 12px;border-radius:999px;font-size:12.5px}
+.aboutbody{flex:1;min-height:0;overflow:auto;padding:4px 20px 20px;font-size:13.5px;line-height:1.55}
+.aboutbody h3{margin:20px 0 8px;font-size:15px}
+.aboutbody h4{margin:14px 0 4px;font-size:13.5px}
+.aboutbody p{margin:6px 0}
+.aboutbody ol,.aboutbody ul{margin:6px 0;padding-left:20px}
+.aboutbody li{margin:3px 0}
+.aboutbody a{color:var(--link)}
+.aboutbody .formula{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+.aboutbody details{border-top:1px solid var(--line);padding:8px 0}
+.aboutbody summary{cursor:pointer;font-weight:600}
+.aboutbody .love{margin:22px 0 0;text-align:center;color:var(--mute)}
+.aboutbody .love b{color:#d52b1e;font-weight:400;font-size:16px}
+@media(max-width:700px){#about{width:100vw;height:100dvh;border-radius:0;border:0}}
 #preview{width:min(1180px,96vw);height:min(760px,94vh);max-width:none;max-height:none;padding:14px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px}
 #preview[open]{display:flex;flex-direction:column;gap:10px}
 #preview::backdrop{background:rgba(20,26,36,.45)}
@@ -348,6 +367,12 @@ body.wide #bar{display:none}
   #sourcerow select,#dbrow select{width:140px}
   nav{margin-left:auto}
   nav button,.menu summary{padding:0 9px;font-size:13px}
+  /* con el botón de About la fila sigue cabiendo entera */
+  #bar>nav{flex-wrap:nowrap;gap:2px}
+  #bar>nav>button:not(.step):not(#theme),#bar>nav summary{padding:0 7px}
+  #bar>nav .step,#bar>nav #theme{width:28px;padding:0;flex:none}
+  #about nav{margin:0;gap:6px;flex-wrap:wrap}
+  #about nav button{padding:0 12px}
   .menu{position:static}
   .menu .pop{right:10px}
   #filters{left:0;right:0;width:auto}
@@ -498,6 +523,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <button id="undo" class="step" type="button" disabled title="Undo (Ctrl or ⌘ + Z)" aria-label="Undo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
 <button id="redo" class="step" type="button" disabled title="Redo (Ctrl or ⌘ + Shift + Z)" aria-label="Redo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
 <button id="theme" type="button"></button>
+<button id="aboutbtn" class="step" type="button" title="About Gallium" aria-label="About Gallium" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button>
 </nav>
 </header>
 <div id="work">
@@ -602,6 +628,77 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 </div>
 <button id="edgebtn" type="button" hidden><svg viewBox="-25 -18 54 36" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-18)"><g fill="none" stroke="#8a0f14" stroke-width="6"><path d="M-2 0C-7 1-9 6-13 8"/><path d="M-2 0C-7-1-9-6-13-8"/></g><g fill="none" stroke="#8a0f14" stroke-width="5.4"><circle cx="-17" cy="10" r="6"/><circle cx="-17" cy="-10" r="6"/></g><g fill="none" stroke="#ff6168" stroke-width="3.2"><path d="M-2 0C-7 1-9 6-13 8"/><path d="M-2 0C-7-1-9-6-13-8"/></g><g fill="none" stroke="#ff6168" stroke-width="2.8"><circle cx="-17" cy="10" r="6"/><circle cx="-17" cy="-10" r="6"/></g><g fill="#ff6168" stroke="#8a0f14" stroke-width="1.5"><path d="M-4 2L3 5.5 22 8Q27 8 27 5.5L2-2.6Z"/><path d="M-4-2L3-5.5 22-8Q27-8 27-5.5L2 2.6Z"/></g><circle r="2" fill="#ff6168" stroke="#8a0f14" stroke-width="1.3"/></g></svg></button>
 <div id="edgetip" class="exc" hidden></div>
+<dialog id="about" aria-labelledby="abouttitle">
+<div class="drawerhead"><b id="abouttitle">About Gallium</b><button id="aboutclose" type="button" aria-label="Close">×</button></div>
+<nav aria-label="About sections"><button type="button" data-go="ab-how">How it works</button><button type="button" data-go="ab-criteria">Criteria and algorithms</button><button type="button" data-go="ab-faq">FAQ</button></nav>
+<div class="aboutbody" tabindex="0">
+<p>Gallium draws a field of literature as a network: each dot is a paper, and a line joins two papers that are related. It runs entirely in your browser and uses open bibliographic databases.</p>
+
+<h3 id="ab-how">How it works</h3>
+<h4>1. Where you start</h4>
+<ul>
+<li><b>A search:</b> words, MeSH terms or a query with AND, OR and quotes, in PubMed, Europe PMC, OpenAlex, Semantic Scholar, Crossref, arXiv or DBLP.</li>
+<li><b>One paper:</b> type its DOI or PMID, or drop its PDF. The PDF stays on your computer: Gallium reads the DOI from its metadata or first two pages and sends only that.</li>
+<li><b>A reference list:</b> drop a RIS file (the first 300 references); terms are completed from PubMed.</li>
+<li><b>A saved map:</b> open the file to get it back as you left it.</li>
+</ul>
+<h4>2. Which papers are collected</h4>
+<ul>
+<li><b>By topics, from a search:</b> the number of papers you ask for (5 to 500), ranked by the relevance of the database. Duplicates are removed.</li>
+<li><b>By topics, from one paper:</b> that paper and its closest “similar articles” according to PubMed.</li>
+<li><b>By citations, from one paper:</b> that paper and the 39 most similar to it by shared references and shared citers.</li>
+</ul>
+<h4>3. From papers to graph</h4>
+<ol>
+<li>Each paper is described by its terms, or by its references and citations.</li>
+<li>Every pair of papers is compared and given a link strength.</li>
+<li>Only the strongest links are drawn.</li>
+<li>Groups of closely linked papers are detected and named.</li>
+<li>The dots are placed on screen, coloured and sized.</li>
+</ol>
+
+<h3 id="ab-criteria">Criteria and algorithms</h3>
+<h4>Terms</h4>
+<p>PubMed papers use their MeSH headings and author keywords. Very general headings (such as Humans, Male or Adult) are ignored. Where a source provides no keywords, terms are taken from titles and abstracts.</p>
+<h4>Links by topics</h4>
+<p>Two papers are linked when they share at least a minimum number of terms (2 by default). Terms present in more than 60% of the results do not count. Rare terms weigh more:</p>
+<p class="formula">strength = Σ ln(N / n<sub>t</sub>) over the shared terms t</p>
+<p>N is the number of papers and n<sub>t</sub> the number that have term t. A link is kept if it is among the strongest 4 of either paper (you can choose 4, 6, 8 or all).</p>
+<h4>Links by citations</h4>
+<p>Similarity is the average of bibliographic coupling (shared references) and co-citation (papers that cite both), each as a cosine:</p>
+<p class="formula">½ [ shared refs / √(refs<sub>A</sub> · refs<sub>B</sub>) + shared citers / √(citers<sub>A</sub> · citers<sub>B</sub>) ]</p>
+<p>Each paper keeps its 4 most similar. Data come from iCite (PubMed only), Crossref with OpenCitations, OpenAlex or Semantic Scholar. For very highly cited papers a sample of references and citers is used, so values are estimates.</p>
+<h4>Groups and their names</h4>
+<p>Groups are found by modularity (the first level of the Louvain method) on the weighted network. The 8 largest groups with at least 3 papers get a colour; the rest are “no topic”. A group is named with up to 3 terms that are frequent inside it and uncommon outside.</p>
+<h4>Positions, sizes and colours</h4>
+<ul>
+<li>With <b>Separate by topics</b> (topic maps), each group has its own circle, with the most connected papers near its centre. Otherwise a force-directed layout (CoSE) places linked papers closer together.</li>
+<li>Dot size grows with the number of links. The star is the paper you started from.</li>
+<li>By default the topic gives the colour and newer papers are darker.</li>
+<li>The 3 most connected papers of each group are labelled (all of them in small maps).</li>
+<li>Tapping a paper in a citation map highlights its path of strongest links to the starting paper.</li>
+</ul>
+<h4>Filters</h4>
+<ul>
+<li><b>Search scope</b> (PubMed): 1 title only, 2 title or abstract, 3 all of PubMed with MeSH synonyms, 4 any one of the words.</li>
+<li><b>Include / Exclude:</b> words filter the results; a DOI or PMID adds or removes that paper.</li>
+<li><b>Preprints</b> (optional) come from Europe PMC and have a dashed border.</li>
+<li><b>Prior works</b> are the papers most cited by those in the map; <b>Derivative works</b> are the ones that cite most of them.</li>
+</ul>
+
+<h3 id="ab-faq">FAQ</h3>
+<details><summary>Does the distance between two groups mean anything?</summary><p>No. Read the links, not the distance: groups are arranged to be easy to see.</p></details>
+<details><summary>Is the biggest dot the most important paper?</summary><p>No. Size shows how many links it has in this map, not its quality or its citation count.</p></details>
+<details><summary>Why are some papers missing?</summary><p>Papers without links are hidden unless you turn on <b>Show papers without links</b> in Filters. A database may also return fewer results than you asked for, and filters remove papers.</p></details>
+<details><summary>Why is a link not drawn?</summary><p>It may share too few terms, not be among the strongest of either paper, or have been cut by you. Open a paper and press <b>Hidden links</b> to see them.</p></details>
+<details><summary>Why did the same search give a different map?</summary><p>The databases change every day. Use <b>Save</b> to keep a map exactly as it is.</p></details>
+<details><summary>Is it enough for a systematic review?</summary><p>No. Gallium helps you explore a field. It does not replace a documented search strategy, screening or reading the papers.</p></details>
+<details><summary>Is my data uploaded anywhere?</summary><p>Gallium has no server of its own. Your browser sends searches, DOIs and PMIDs to the databases you use. API keys and the Unpaywall email are kept in your browser and sent only to their own service.</p></details>
+<details><summary>Which formats can I export?</summary><p>PNG, PDF, PowerPoint (PPTX) and CSV. Use <b>Export → Preview</b> to set margins, caption and legend.</p></details>
+
+<p class="love">Made with <b aria-label="love">♥</b> from Chile</p>
+</div>
+</dialog>
 <dialog id="preview" aria-label="Export preview">
 <div class="drawerhead"><b>Export preview</b><button id="pvclose" type="button" aria-label="Close">×</button></div>
 <div class="pvbody">
@@ -4441,6 +4538,11 @@ $('pvopen').onclick=()=>{
   $('pvtitle').value=$('title').value;paintExportControls();$('preview').showModal();refreshPreview();
 };
 $('pvclose').onclick=()=>$('preview').close();
+$('aboutbtn').onclick=()=>{$('about').showModal();$('about').querySelector('.aboutbody').scrollTop=0};
+$('aboutclose').onclick=()=>$('about').close();
+// un toque fuera de la ventana también la cierra
+$('about').onclick=ev=>{if(ev.target===$('about'))$('about').close()};
+document.querySelectorAll('#about [data-go]').forEach(b=>b.onclick=()=>$(b.dataset.go).scrollIntoView({block:'start',behavior:'smooth'}));
 $('pvas').onchange=changed;
 ['size','orient','w','h'].forEach(x=>$('pg'+x).oninput=()=>{
   const p=exportStyle.pages[$('pvas').value],v=$('pg'+x).value;
