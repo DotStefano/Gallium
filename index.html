@@ -553,7 +553,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <nav>
 <button id="open" type="button" title="Open a PDF, a RIS file or a saved map">Open</button>
 <button id="savemap" type="button" title="Save the map to a file">Save</button>
-<input id="file" type="file" accept=".pdf,.ris,.txt,.json" hidden>
+<input id="file" type="file" accept=".pdf,.ris,.txt,.json" multiple hidden>
 <details class="menu" id="exportmenu"><summary>Export ▾</summary>
 <div class="pop">
 <button id="pvopen" type="button">Preview, margins and legend</button>
@@ -650,7 +650,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <text x="16" y="76" font-family="Space Grotesk,Inter,sans-serif" font-size="40" font-weight="600">Ga</text></g>
 </svg>
 <strong>Drop your paper here</strong>
-<span>PDF, RIS or map · or click to choose a file</span>
+<span>One or more PDFs, RIS or map · or click to choose</span>
 <span>The PDF is not uploaded: only its DOI or title is sent.</span>
 </button>
 <div id="corner" hidden><button id="helpbtn" type="button" title="How to read the map" aria-label="How to read the map" aria-expanded="false">?</button><button id="toseed" type="button" title="Center on the seed paper" aria-label="Center on the seed paper"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="yearbtn" type="button" title="Timeline by year" aria-label="Timeline by year" aria-pressed="true"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-6M9.3 20V8M14.6 20v-9M20 20V4"/></svg></button></div>
@@ -724,6 +724,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <h4>1. Where you start</h4>
 <ul>
 <li><b>A search:</b> words, MeSH terms or a query with AND, OR and quotes, in PubMed, Europe PMC, OpenAlex, Semantic Scholar, Crossref, arXiv or DBLP.</li>
+<li><b>Several papers:</b> type up to 20 DOIs or PMIDs separated by spaces or commas, or drop several PDFs. All are marked large and the map gathers what is related to most of them.</li>
 <li><b>One paper:</b> type its DOI or PMID, or drop its PDF. The PDF stays on your computer: Gallium reads its DOI, arXiv number or PMID from the first pages, or else its title, and sends only that.</li>
 <li><b>A reference list:</b> drop a RIS file (the first 300 references); terms are completed from PubMed.</li>
 <li><b>A saved map:</b> open the file to get it back as you left it.</li>
@@ -912,6 +913,8 @@ const API='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
 const GENERIC=new Set(['humans','animals','male','female','adult','middle aged','aged','mice','rats','aged, 80 and over','young adult','adolescent','child']);
 const $=id=>document.getElementById(id);
 let papers=[],cy=null,seed=null,label='',job=0,selected=new Set();
+// con varios artículos de partida: sus ids en el mapa y lo que se escribió
+let seeds=[],seedQueries=[];
 
 function parse(xml){
   const doc=new DOMParser().parseFromString(xml,'text/xml');
@@ -2542,7 +2545,7 @@ function draw(){
   // etiquetas principales: los tres más conectados de cada tema (todos en mapas pequeños)
   const main=new Set(papers.length<=25?papers.map(p=>p.id):gs.flatMap(g=>[...g.ids].sort((a,b)=>(deg[b]||0)-(deg[a]||0)).slice(0,3)));
   if(!citeEdges)e.forEach(x=>x.data.cross=color[x.data.source]!==color[x.data.target]?1:0);
-  const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]||p.id===seed||p.pre||p.added);
+  const shown=$('iso').checked?papers:papers.filter(p=>deg[p.id]||p.id===seed||seeds.includes(p.id)||p.pre||p.added);
   // lo cortado no cambia los grupos ni qué artículos se ven
   const df=frequencies(),links=e.map(x=>({d:linkData(x.data,df)})).filter(x=>x.d).map(x=>({data:{...x.d}}));
   cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,wheelSensitivity:0.2,
@@ -2550,6 +2553,7 @@ function draw(){
     style:netStyle(),
     layout:quick?{name:'preset'}:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:!$('bylen').checked?110:citeEdges?x=>60+20*(10-x.data('w')):x=>linkLength(x.data('shared')),nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   if(seed)cy.getElementById(seed).addClass('seed');
+  seeds.forEach(id=>cy.getElementById(id).addClass('seed'));
   if(!citeEdges&&$('bytopic').checked&&gs.length>1){
     const at=clusters(gs,new Set(shown.map(p=>p.id)),deg,links);
     cy.nodes().forEach(n=>n.position(at.get(n.id())));
@@ -2626,7 +2630,7 @@ function start(message){
   famClose();
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   panel('list',false);panel('detail',false);$('detail').replaceChildren();detailId=null;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
-  papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;hiddenFor=null;selected=new Set();seedColor='';topicStyle={};nodeStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
+  seeds=[];seedQueries=[];papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;hiddenFor=null;selected=new Set();seedColor='';topicStyle={};nodeStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
   layoutStage();
   $('status').textContent=message;
   $('empty').hidden=true;
@@ -2794,7 +2798,7 @@ $('n').addEventListener('change',()=>{$('n').value=wantedN();paintSuggest()});
 $('scopen').oninput=()=>{const v=+$('scopen').value;if(Number.isInteger(v)&&v>=1&&v<=4){$('scope').value=v;paintFilters();countHits()}};
 $('scopen').onchange=()=>$('scopen').value=$('scope').value;
 $('filtclear').onclick=()=>{$('scope').value='3';$('finc').value=$('fex').value='';paintFilters();countHits()};
-$('filtgo').onclick=()=>{filtersOpen(false);if(!$('q').value.trim()&&seed)fromSeed(seed);else search()};
+$('filtgo').onclick=()=>{filtersOpen(false);if(!$('q').value.trim()&&seed)reseed();else search()};
 // quitar un artículo sin rehacer el mapa
 function removeFromMap(p){
   $('fex').value=[$('fex').value.trim().replace(/,$/,''),p.pmid||p.doi].filter(Boolean).join(', ');
@@ -2812,6 +2816,7 @@ function removeFromMap(p){
 async function search(){
   const text=$('q').value.trim();
   if(!text){$('status').textContent='Type at least one word.';return}
+  if(splitSeeds(text).length>1)return fromSeed(text);
   if(/^\d{6,9}$/.test(text)||/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)?10\.\d{4,9}\/\S+$/i.test(text))return fromSeed(text);
   if(mode==='cites'){$('status').textContent='A citation map starts from one paper: enter its DOI or PMID.';return}
   const y1=$('y1').value,y2=$('y2').value;
@@ -2852,7 +2857,7 @@ document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
   if(b.dataset.mode===mode)return;
   const current=seed;
   setMode(b.dataset.mode);
-  if(current)fromSeed(current);
+  if(current)reseed();
   else if(mode==='cites')$('status').textContent='Enter a paper’s DOI or PMID, or drop its PDF.';
 });
 
@@ -3001,9 +3006,13 @@ async function fromOpen(input){
 }
 $('source').onchange=()=>{
   setMode('cites');
-  if(seed)fromSeed(seed);
+  if(seed)reseed();
 };
+// vuelve a armar el mapa desde sus artículos de partida (filtros, fuente o tipo de mapa)
+const reseed=()=>seeds.length>1?fromSeeds([...seedQueries]):fromSeed(seed);
 async function fromSeed(text,read){
+  const many=splitSeeds(text);
+  if(many.length>1)return fromSeeds(many);
   if(mode==='cites'&&$('source').value==='open')return fromOpen(text);
   if(mode==='cites'&&GRAPHS[$('source').value])return fromGraph(text,$('source').value);
   const id=start('Looking for the seed paper…');
@@ -3103,6 +3112,122 @@ async function outsidePubMed(id,input,read){
   if(innerWidth>900){showPaper(list.find(p=>p.id===main.id),'Seed paper (star).');fitView();syncZoom()}
   $('status').textContent+=' Not in PubMed: built with '+via+'.'+wanted.note;
   later();
+}
+
+// ---------- mapa a partir de varios artículos ----------
+const MAXSEEDS=20;
+// varios DOI o PMID separados por espacios, comas o punto y coma; si hay otra cosa, no es una lista
+function splitSeeds(text){
+  const tokens=String(text||'').replace(/\b(doi|pmid):\s*/gi,'').split(/[\s,;]+/).filter(Boolean);
+  const ids=tokens.map(t=>/^\d{6,9}$/.test(t)?t:/^(https?:\/\/(dx\.)?doi\.org\/)?10\.\d{4,9}\/\S+$/i.test(t)?cleanDoi(t):'');
+  return tokens.length>1&&ids.every(Boolean)?[...new Set(ids)]:[];
+}
+// cada artículo de partida: en PubMed si está, si no en OpenAlex
+async function findSeed(query){
+  let pmid=/^\d+$/.test(query)?query:'';
+  if(!pmid){
+    const found=await esearch({term:'"'+query+'"[AID]',retmax:5});
+    await pause();
+    if(found.length){pmid=(await efetch(found)).find(p=>p.doi.toLowerCase()===query.toLowerCase())?.pmid||'';await pause()}
+  }
+  if(pmid){const paper=(await efetch([pmid]))[0];await pause();return paper?{pmid,paper}:null}
+  const w=await openalex('works/doi:'+encodeURI(query),{select:OA_FIELDS+',related_works'});
+  return w?{pmid:'',paper:fromOA(w),open:w}:null;
+}
+async function fromSeeds(queries){
+  const all=[...queries],cites=mode==='cites';
+  queries=all.slice(0,MAXSEEDS);
+  const id=start('Looking for your '+queries.length+' papers…');
+  try{
+    const found=[],missing=[];
+    for(const q of queries){
+      $('status').textContent='Looking for your papers: '+(found.length+missing.length+1)+' of '+queries.length+'…';
+      const one=await findSeed(q);
+      if(id!==job)return;
+      if(one&&!found.some(f=>f.paper.id===one.paper.id))found.push({...one,query:q});else if(!one)missing.push(q);
+    }
+    if(!found.length)throw new Error('none of those papers was found');
+    let note=(missing.length?' Not found: '+missing.join(', ')+'.':'')+(all.length>MAXSEEDS?' Only the first '+MAXSEEDS+' were used.':'');
+    const keepSeeds=list=>{
+      seeds=found.map(f=>f.paper.id).filter(x=>list.some(p=>p.id===x));seedQueries=found.map(f=>f.query);
+      seed=seeds[0];
+    };
+    const finish=()=>{
+      $('q').value=seedQueries.join(' ');
+      summary+=' Starting from '+seeds.length+' papers.';
+      $('status').textContent+=' Starting from '+seeds.length+' papers (large marks).'+note;
+      later();
+    };
+    if(cites){
+      // citas: parecido medio con todos los artículos de partida, según iCite
+      const usable=found.filter(f=>f.pmid);
+      if(!usable.length)throw new Error('citation maps from several papers need papers that are in PubMed');
+      if(usable.length<found.length)note+=' Left out (not in PubMed): '+(found.length-usable.length)+'.';
+      found.splice(0,found.length,...usable);
+      $('status').textContent='Collecting references and citations…';
+      const pmids=found.map(f=>f.pmid),data=await icite(pmids,id),mine=pmids.map(x=>data.get(x)).filter(x=>x&&x.refs.size+x.cited.size);
+      if(!mine.length)throw new Error('iCite has no references or citations for these papers');
+      const share=Math.ceil(600/mine.length);
+      const near=[...new Set(mine.flatMap(x=>[...sample([...x.refs],share),...sample([...x.cited],share)]))].filter(x=>!data.has(x));
+      (await icite(near,id)).forEach((v,k)=>data.set(k,v));
+      const often=new Map();
+      mine.forEach(x=>sample([...x.cited],share).forEach(c=>data.get(c)?.refs.forEach(r=>{if(!data.has(r))often.set(r,(often.get(r)||0)+1)})));
+      (await icite([...often].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,150).map(x=>x[0]),id)).forEach((v,k)=>data.set(k,v));
+      if(id!==job)return;
+      const score=x=>mine.reduce((sum,m)=>sum+similarity(m,data.get(x)).sim,0)/mine.length;
+      const top=[...data.keys()].filter(x=>!pmids.includes(x)).map(x=>({x,sim:score(x)})).filter(c=>c.sim>0).sort((a,b)=>b.sim-a.sim).slice(0,Math.max(10,40-pmids.length));
+      if(!top.length)throw new Error('no papers share references or citations with these');
+      $('status').textContent='Downloading the papers…';
+      const got=await efetch([...pmids,...top.map(c=>c.x)]);
+      if(id!==job)return;
+      const list=[...pmids,...top.map(c=>c.x)].map(x=>got.find(p=>p.id===x)).filter(Boolean);
+      list.forEach(p=>{p.via='iCite';if(!data.has(p.id))data.set(p.id,{refs:new Set(),cited:new Set()})});
+      keepSeeds(list);
+      const kept=[...seeds],queriesKept=[...seedQueries];
+      // showCitations arma el mapa; los demás de partida se marcan al dibujar
+      showCitations(list,data,'Citations · '+kept.length+' seed papers',queriesKept.join(' '));
+      finish();
+      return;
+    }
+    // temas: los relacionados con más artículos de partida y en mejor posición van primero
+    const score=new Map(),open=new Map();
+    const vote=(key,value)=>{const v=score.get(key)||{count:0,sum:0};v.count++;v.sum+=value;score.set(key,v)};
+    for(const f of found){
+      $('status').textContent='Looking for related papers…';
+      if(f.pmid){
+        const links=await (await get('elink.fcgi',{dbfrom:'pubmed',db:'pubmed',cmd:'neighbor_score',retmode:'json',id:f.pmid})).json();
+        const near=(links.linksets?.[0]?.linksetdbs?.find(x=>x.linkname==='pubmed_pubmed')?.links||[]).map(x=>String(x.id??x)).filter(x=>x!==f.pmid).slice(0,100);
+        near.forEach((x,i)=>vote(x,1-i/near.length));
+        await pause();
+      }else{
+        const urls=[...new Set([...(f.open.related_works||[]),...(f.open.referenced_works||[])])].slice(0,50);
+        if(urls.length){
+          const json=await openalex('works',{filter:'openalex_id:'+urls.map(oaKey).join('|'),'per-page':50,select:OA_FIELDS});
+          (json?.results||[]).map(fromOA).forEach((p,i)=>{open.set(p.id,p);vote(p.id,1-i/50)});
+        }
+      }
+      if(id!==job)return;
+    }
+    const mine=found.map(f=>f.paper),room=Math.max(0,wantedN()-mine.length);
+    const ranked=[...score].filter(([k])=>!mine.some(p=>p.id===k)).sort((a,b)=>b[1].count-a[1].count||b[1].sum-a[1].sum).slice(0,room).map(x=>x[0]);
+    const pm=ranked.filter(k=>!open.has(k)),got=[];
+    for(const part of chunks([...found.filter(f=>f.pmid).map(f=>f.pmid),...pm],200)){got.push(...await efetch(part));await pause()}
+    const byId=new Map([...open,...got.map(p=>[p.id,p])]);
+    let list=unique([...mine.map(p=>byId.get(p.id)||p),...ranked.map(k=>byId.get(k)).filter(Boolean)]);
+    const ids=new Set(mine.map(p=>p.id));
+    list=[...list.filter(p=>ids.has(p.id)),...refine(list.filter(p=>!ids.has(p.id)),null,true)];
+    if(list.some(p=>!p.terms.length))autoTerms(list);
+    const wanted=await addWanted(list);
+    if(id!==job)return;
+    list=wanted.list;
+    if(list.length<2)throw new Error('no related papers found');
+    note+=wanted.note;
+    keepSeeds(list);
+    label=seeds.length+' seed papers';
+    ready(list);
+    finish();
+    if(innerWidth>900){fitView();syncZoom()}
+  }catch(err){fail(id,err)}
 }
 
 // ---------- otras fuentes de artículos ----------
@@ -3486,6 +3611,28 @@ async function fromRIS(file){
   }catch(err){fail(id,err)}
 }
 
+// varios PDF: cada uno aporta su identificador y el mapa parte de todos
+async function openFiles(files){
+  const pdfs=files.filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');
+  if(files.length<2||pdfs.length<2)return openFile(files[0]);
+  const id=start('Reading '+pdfs.length+' PDFs…');
+  try{
+    const ids=[],failed=[];
+    for(const file of pdfs.slice(0,MAXSEEDS)){
+      $('status').textContent='Reading PDF '+(ids.length+failed.length+1)+' of '+Math.min(pdfs.length,MAXSEEDS)+'…';
+      try{
+        if(file.size>40e6)throw new Error('too large');
+        const read=await readPdf(file),found=read.id||(read.titles.length?await findByTitle(read):'');
+        if(found&&!/^W\d+$/.test(found))ids.push(found);else failed.push(file.name);
+      }catch{failed.push(file.name)}
+      if(id!==job)return;
+    }
+    const unique_=[...new Set(ids)];
+    if(!unique_.length)throw new Error('none of the PDFs could be recognised');
+    await (unique_.length>1?fromSeeds(unique_):fromSeed(unique_[0]));
+    if(failed.length)$('status').textContent+=' Not recognised: '+failed.join(', ')+'.';
+  }catch(err){fail(id,err)}
+}
 async function openFile(file){
   if(!file)return;
   if(file.size>40e6){$('status').textContent='The file is larger than 40 MB.';return}
@@ -3511,7 +3658,7 @@ const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,summary,label,seed,citeEdges,citeExtra,seedColor,topicStyle,nodeStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,summary,label,seed,seeds,seedQueries,citeEdges,citeExtra,seedColor,topicStyle,nodeStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='There is no map to save yet.';return}
@@ -3537,6 +3684,7 @@ function restore(map){
   COLORS=PALETTES[$('palette').value];
   label=text(map.label);seed=map.seed==null?null:text(map.seed);
   const known=new Set(list.map(p=>p.id));
+  seeds=texts(map.seeds).filter(k=>known.has(k)).slice(0,20);seedQueries=texts(map.seedQueries).slice(0,20);
   citeEdges=Array.isArray(map.citeEdges)?map.citeEdges.filter(x=>known.has(x?.source)&&known.has(x?.target)&&Number.isFinite(x.w))
     .map(x=>({id:x.source+'-'+x.target,source:x.source,target:x.target,w:x.w,sim:+x.sim||0,shared:text(x.shared),
       coupled:+x.coupled||0,cocited:+x.cocited||0,refs:texts(x.refs).slice(0,20),cites:texts(x.cites).slice(0,20)})):null;
@@ -3605,16 +3753,16 @@ async function openMap(file){
   catch(err){$('status').textContent='Could not open the map: '+err.message}
 }
 $('open').onclick=$('empty').onclick=()=>$('file').click();
-$('file').onchange=()=>{openFile($('file').files[0]);$('file').value=''};
+$('file').onchange=()=>{openFiles([...$('file').files]);$('file').value=''};
 const zone=document.querySelector('main');
 document.addEventListener('dragover',ev=>{ev.preventDefault();zone.classList.add('drop')});
 document.addEventListener('dragleave',ev=>{if(!ev.relatedTarget)zone.classList.remove('drop')});
 document.addEventListener('drop',ev=>{
   ev.preventDefault();zone.classList.remove('drop');
-  const file=ev.dataTransfer.files[0];
-  if(file)return openFile(file);
+  if(ev.dataTransfer.files.length)return openFiles([...ev.dataTransfer.files]);
   const text=ev.dataTransfer.getData('text').trim();
-  if(cleanDoi(text))fromSeed(cleanDoi(text));
+  const many=splitSeeds(text);
+  if(many.length>1)fromSeeds(many);else if(cleanDoi(text))fromSeed(cleanDoi(text));
 });
 
 // Vista de lista: los artículos del mapa, los trabajos previos y los derivados
@@ -3721,7 +3869,7 @@ function showPaper(p,note){
   if((p.pmid||p.doi)&&!(here&&here.id===seed))act('Use as seed',()=>{closePaper();panel('list',false);showRelated();setMode('cites');$('q').value=p.pmid||p.doi;fromSeed(p.pmid||p.doi)});
   if(here){
     act('Center in map',()=>{if(innerWidth<=900)closePaper();centerOn(here.id)});
-    if(here.id!==seed&&(here.pmid||here.doi))act('Exclude from map',()=>removeFromMap(here),'drop exc');
+    if(here.id!==seed&&!seeds.includes(here.id)&&(here.pmid||here.doi))act('Exclude from map',()=>removeFromMap(here),'drop exc');
     paperTools(here,box);
   }
   add('div',p.abstract||'No abstract available.','abstract');

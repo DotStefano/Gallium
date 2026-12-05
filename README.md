@@ -30,6 +30,8 @@
 
 You can also drop a **PDF** or a **RIS** file on the canvas. The PDF is read in your browser: Gallium looks for its DOI, arXiv number or PMID, and otherwise searches OpenAlex for its title.
 
+**Several papers at once:** type up to 20 DOIs or PMIDs separated by spaces or commas, or drop several PDFs. Your papers are drawn large. In **By topics** the map gathers the papers related to most of them (PubMed similar articles, or OpenAlex for papers outside PubMed); in **By citations** it ranks by average similarity with all of them, using iCite, so it needs papers that are in PubMed.
+
 Papers that are not in PubMed work too: the map is then built with OpenAlex (related papers, similar titles, references and citing papers), or Crossref if OpenAlex does not have the paper. A scanned PDF without readable text cannot be recognised.
 
 ## Topic map
