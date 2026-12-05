@@ -16,7 +16,7 @@ body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--bg);col
 .brand span{display:block;color:var(--mute);font-size:11px}
 .searchwrap{position:relative;flex:1 1 660px;min-width:min(660px,100%);display:flex;justify-content:center}
 #f{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;max-width:760px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--canvas)}
-#f #q{flex:1 1 150px;min-width:110px;border:0;height:36px;background:transparent}
+#f #q{flex:1 1 110px;min-width:110px;border:0;height:36px;background:transparent}
 nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pop{position:absolute;z-index:20;top:calc(100% + 8px);width:300px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(20,26,36,.18);font-size:13px}
 .pop[hidden]{display:none}
@@ -345,7 +345,8 @@ main.drop #net{border:2px dashed var(--accent)}
 #empty span{color:var(--mute);font-size:13px}
 main.drop #empty{border-color:var(--accent)}
 #mode{display:flex;flex:none;gap:2px;padding:2px;border-radius:10px;background:var(--bg)}
-#mode button{border:0;height:32px;padding:0 10px;background:transparent}
+#mode button{border:0;height:32px;padding:0 8px;background:transparent}
+#mode:has(#autbtn[aria-pressed=true]) button[data-mode]{background:transparent;color:inherit;font-weight:400}
 #mode button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 #sourcerow,#dbrow{flex:none;font-size:0}
 #sourcerow select,#dbrow select{width:148px;height:36px;font-size:13px}
@@ -505,6 +506,42 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 #famcard .x{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0}
 #famcard .tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #famcard a{color:var(--link)}
+#aut{position:absolute;inset:10px;z-index:12;display:flex;flex-direction:column;overflow:hidden;background:var(--canvas);border:1px solid var(--line);border-radius:20px}
+#aut[hidden],#autcard[hidden],#autpick[hidden],#autlegend[hidden],#autempty[hidden]{display:none}
+#aut header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px}
+#autform{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
+#aut header input,#aut header select{height:32px;margin:0;font-size:13px}
+#autq{width:220px}#autinst{width:170px}#auty1,#auty2{width:74px;padding:0 6px}#autdb{width:auto}
+#aut header button{height:32px;font-size:13px}
+#aut header label{display:flex;gap:6px;align-items:center;margin:0}
+#aut header label em{font-style:normal;color:var(--mute)}
+#autn{width:110px}
+#aut header input[type=checkbox]{height:auto}
+#autstage{position:relative;flex:1;min-height:0}
+#autnet{position:absolute;inset:0}
+#autempty{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 40px));margin:0;text-align:center;color:var(--mute)}
+#autstatus{position:absolute;left:12px;top:10px;margin:0;max-width:min(560px,calc(100% - 24px));padding:5px 12px;border-radius:14px;background:var(--panel);font-size:12px;color:var(--mute);pointer-events:none}
+#autstatus:empty{display:none}
+#autpick{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));max-height:calc(100% - 140px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--canvas);box-shadow:0 8px 30px rgba(20,26,36,.2);z-index:3}
+#autpick p{margin:0;font-weight:600}
+#autpick button{display:flex;flex-direction:column;align-items:flex-start;flex:none;height:auto;padding:8px 12px;text-align:left}
+#autpick span{font-size:12px;color:var(--mute)}
+#autlegend{position:absolute;right:12px;bottom:12px;width:230px;max-height:40%;overflow-y:auto;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:12px}
+#autlegend p{display:flex;gap:6px;align-items:center;margin:3px 0}
+#autlegend i{flex:none;width:10px;height:10px;border-radius:50%}
+#autlegend span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#autlegend em{font-style:normal;color:var(--mute)}
+#auttools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}
+#auttools button{width:34px;height:34px;padding:0;background:var(--panel)}
+#autcard{position:absolute;right:12px;top:10px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--canvas);box-shadow:0 8px 30px rgba(20,26,36,.2);font-size:13px;z-index:2}
+#autcard h3{margin:0 28px 6px 0;font-size:15px}
+#autcard p{margin:4px 0}
+#autcard ul{margin:8px 0 0;padding-left:18px}
+#autcard li{margin:0 0 5px}
+#autcard .x{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0}
+#autcard .tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#autcard a{color:var(--link)}
+@media(max-width:700px){#aut{inset:4px}#aut header{gap:6px;padding:6px 8px;font-size:12px;max-height:46%;overflow-y:auto}#aut header label span{display:none}#autq,#autinst{width:100%}#autform{width:100%}#autlegend{width:150px;right:8px;bottom:8px;max-height:28%;font-size:11px}#auttools{left:8px;bottom:8px}#autcard{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:60%}}
 @media(max-width:700px){#fam{inset:4px}#fam header{gap:6px;padding:6px 8px;font-size:12px}#fam header label span,#famlegend small{display:none}#fam header button,#fam header select{height:30px;font-size:12px;padding:0 8px}#famlegend{width:158px;padding:6px 10px;font-size:11px;right:8px;bottom:8px}#famtools{left:8px;bottom:8px}#famtitle{flex-basis:100%;order:-1}#famn{width:74px}#fam header{max-height:38%;overflow-y:auto}#famcard{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:42%;z-index:2}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -516,7 +553,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <div class="brand"><h1>Gallium</h1><span>PubMed · OpenAlex · and more</span></div>
 <div class="searchwrap">
 <form id="f">
-<div id="mode" role="group" aria-label="Map type"><button type="button" data-mode="terms" aria-pressed="true">By topics</button><button type="button" data-mode="cites" aria-pressed="false">By citations</button></div>
+<div id="mode" role="group" aria-label="Map type"><button type="button" data-mode="terms" aria-pressed="true">By topics</button><button type="button" data-mode="cites" aria-pressed="false">By citations</button><button type="button" id="autbtn" aria-pressed="false" title="Map of an author and their coauthors">By authors</button></div>
 <input id="q" aria-label="Search" placeholder="MeSH term, Keyword, PMID, DOI">
 <label id="dbrow">Search in<select id="db"><option value="pubmed">PubMed</option><option value="epmc">Europe PMC</option><option value="openalex">OpenAlex</option><option value="s2">Semantic Scholar</option><option value="crossref">Crossref</option><option value="arxiv">arXiv (via DataCite)</option><option value="dblp">DBLP</option></select></label>
 <label id="sourcerow" hidden>Citation source<select id="source"><option value="icite">iCite (PubMed only)</option><option value="open">Crossref + OpenCitations</option><option value="openalex">OpenAlex</option><option value="s2">Semantic Scholar</option></select></label>
@@ -680,6 +717,8 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <p>Gallium draws a field of literature as a network: each dot is a paper, and a line joins two papers that are related. It runs entirely in your browser and uses open bibliographic databases.</p>
 
 <h3 id="ab-how">How it works</h3>
+<h4>Author map</h4>
+<p><b>By authors</b> opens a separate view. Type a name or an ORCID (institution and years are optional) and choose PubMed (default) or OpenAlex. The searched author is the star in the centre; each sphere is a coauthor, bigger with more publications together, coloured and grouped by main institution; lines join people who published together. Up to the 200 most recent publications are read. PubMed identifies people by name or ORCID, so homonyms can be mixed, and its affiliations are free text, so institution grouping is approximate. In OpenAlex you first pick the right person.</p>
 <h4>The steps and decisions at a glance</h4>
 <div class="flow" role="group" aria-label="Diagram of the steps and decisions">
 <div class="box start">What do you give Gallium?</div>
@@ -904,6 +943,24 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <div id="famlegend"><b id="famlegt"></b><i></i><span><em>0 · less related</em><em id="fammax"></em></span><small><span id="famglyph">★</span> your paper · dashed circle: no data</small></div>
 <div id="famtools"><button id="famout_" type="button" aria-label="Zoom out">−</button><button id="famin" type="button" aria-label="Zoom in">+</button><button id="famfit" type="button" title="Fit to window" aria-label="Fit the tree to the window">⤢</button></div>
 <div id="famcard" hidden></div></div>
+</section>
+<section id="aut" hidden aria-label="Author map">
+<header><button id="autback" type="button">← Back to map</button>
+<form id="autform"><input id="autq" aria-label="Author name or ORCID" placeholder="Author name or ORCID" autocomplete="off">
+<input id="autinst" aria-label="Institution, optional" placeholder="Institution (optional)">
+<input id="auty1" type="number" min="1800" max="2100" aria-label="From year" placeholder="From"><input id="auty2" type="number" min="1800" max="2100" aria-label="To year" placeholder="To">
+<select id="autdb" aria-label="Source"><option value="pubmed">PubMed</option><option value="openalex">OpenAlex</option></select>
+<button type="submit">Search author</button></form>
+<label title="How many coauthors are drawn, the most frequent first"><span>Coauthors</span><input id="autn" type="range" min="10" max="100" step="5" value="30" aria-label="Number of coauthors"><em id="autnnn"></em></label>
+<label class="check"><input id="autinstlink" type="checkbox"> Institution links</label>
+<span class="famout"><button id="autpng" type="button">PNG</button><button id="autcsv" type="button" title="All coauthors, their institutions and shared publications">CSV list</button></span></header>
+<div id="autstage"><div id="autnet"></div>
+<p id="autempty">Search an author to see who they publish with. Spheres are coauthors: bigger means more publications together, and colour is their main institution.</p>
+<p id="autstatus" role="status"></p>
+<div id="autpick" hidden></div>
+<div id="autlegend" hidden></div>
+<div id="auttools"><button id="autout" type="button" aria-label="Zoom out">−</button><button id="autin" type="button" aria-label="Zoom in">+</button><button id="autfit" type="button" title="Fit to window" aria-label="Fit the map to the window">⤢</button></div>
+<div id="autcard" hidden></div></div>
 </section>
 </main>
 <aside id="detail" hidden aria-label="Paper details"></aside>
@@ -2627,7 +2684,7 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 // texto de la viñeta con el número de papers y enlaces, para exportarlo
 let summary='';
 function start(message){
-  famClose();
+  famClose();autClose();
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   panel('list',false);panel('detail',false);$('detail').replaceChildren();detailId=null;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
   seeds=[];seedQueries=[];papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;hiddenFor=null;selected=new Set();seedColor='';topicStyle={};nodeStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
@@ -2845,7 +2902,7 @@ async function search(){
 // Semilla: el artículo y sus "similar articles" de PubMed
 function setMode(next){
   mode=next;
-  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  document.querySelectorAll('#mode button[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   const cites=mode==='cites';
   ['n','y1','y2','min'].forEach(x=>$(x).disabled=cites);
   $('nsug').hidden=cites;paintSuggest();
@@ -2853,7 +2910,8 @@ function setMode(next){
   paintFilters();
   $('sourcerow').hidden=!cites;$('dbrow').hidden=cites;
 }
-document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('#mode button[data-mode]').forEach(b=>b.onclick=()=>{
+  autClose();
   if(b.dataset.mode===mode)return;
   const current=seed;
   setMode(b.dataset.mode);
@@ -5556,6 +5614,279 @@ $('famin').onclick=()=>famZoom(1.25);
 $('famout_').onclick=()=>famZoom(0.8);
 $('theme').addEventListener('click',()=>famDraw(false));
 addEventListener('resize',()=>{if(!$('fam').hidden)famFit()});
+
+// ---------- mapa de autores ----------
+// vista aparte: el autor buscado en el centro, sus coautores alrededor, agrupados por institución
+const AUT_COLORS=['#aab8ff','#ffbfa8','#b5e5cf','#dcbcf0','#ffdf9a','#a8dde9','#f6b8cd','#c8d99a'],AUT_OTHER='#c9ccd6';
+const AUT_MAX=200;
+let aut=null,autCy=null,autRun=0;
+const autNorm=s=>String(s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[-’'.]/g,' ').replace(/\s+/g,' ').trim();
+const autOrcid=s=>String(s||'').match(/\d{4}-\d{4}-\d{4}-\d{3}[\dXx]/)?.[0].toUpperCase()||'';
+const autSay=t=>{$('autstatus').textContent=t};
+function autClose(){
+  const el=document.getElementById('aut');
+  if(el&&!el.hidden){autRun++;el.hidden=true;$('autbtn').setAttribute('aria-pressed','false')}
+}
+function autOpen(){
+  famClose();closePaper();
+  $('aut').hidden=false;$('autbtn').setAttribute('aria-pressed','true');
+  if(autCy){autCy.resize();autCy.fit(undefined,30)}
+  if(!aut)$('autq').focus();
+}
+// nombre de la institución dentro de una afiliación escrita como texto libre
+function autInstitution(affiliation){
+  const parts=String(affiliation||'').split(';')[0].replace(/\S+@\S+/g,'').replace(/electronic address:?/ig,'').split(',').map(x=>x.trim().replace(/\.$/,'')).filter(Boolean);
+  const sub=/^(the )?(department|dept|division|unit|section|service|faculty|school|laboratory|lab|program|group|chair|office)\b/i;
+  const find=re=>parts.find(x=>re.test(x)&&!sub.test(x));
+  return find(/univ|hospital|h[ôo]pital|klinik|clinic|\bchu\b/i)||find(/instit|cent(er|re|ro)|foundation|agency|council|academy|college|ministry/i)||parts.find(x=>!sub.test(x)&&x.length>3)||parts[0]||'';
+}
+// lo escrito puede venir como «Apellido, Nombre», «Apellido AB» o «Nombre Apellido»
+function autSame(person,query){
+  const tokens=autNorm(query.replace(/,/g,' ')).split(' ').filter(Boolean),last=autNorm(person.last).split(' ').filter(Boolean);
+  if(!last.length||!last.every(t=>tokens.includes(t)))return false;
+  const rest=[...tokens];last.forEach(t=>rest.splice(rest.indexOf(t),1));
+  const first=autNorm(person.first||person.initials)[0];
+  return !rest.length||!first||rest.some(t=>t[0]===first);
+}
+function autParse(xml){
+  const doc=new DOMParser().parseFromString(xml,'text/xml');
+  return [...doc.querySelectorAll('PubmedArticle')].map(a=>{
+    const t=(s,el=a)=>el.querySelector(s)?.textContent.trim()||'';
+    return {title:t('ArticleTitle'),year:t('JournalIssue Year')||t('JournalIssue MedlineDate').slice(0,4),
+      url:'https://pubmed.ncbi.nlm.nih.gov/'+t('MedlineCitation > PMID')+'/',
+      people:[...a.querySelectorAll('Article > AuthorList > Author')].map(x=>({last:t('LastName',x),first:t('ForeName',x),initials:t('Initials',x),
+        orcid:autOrcid(t('Identifier[Source="ORCID"]',x)),inst:[...new Set([...x.querySelectorAll('AffiliationInfo > Affiliation')].map(f=>autInstitution(f.textContent)).filter(Boolean))]})).filter(x=>x.last)};
+  });
+}
+async function autPubMed(who,filters,run){
+  const orcid=who.orcid||autOrcid(who.name),clean=s=>s.replace(/["\[\]()]/g,' ').trim();
+  let term=orcid?'"'+orcid+'"[auid]':clean(who.name)+'[au]';
+  if(filters.inst)term+=' AND '+clean(filters.inst)+'[ad]';
+  if(filters.y1||filters.y2)term+=' AND ("'+(filters.y1||1800)+'"[dp] : "'+(filters.y2||2100)+'"[dp])';
+  const found=(await (await get('esearch.fcgi',{db:'pubmed',retmode:'json',sort:'pub_date',retmax:AUT_MAX,term})).json()).esearchresult;
+  const ids=found.idlist||[];
+  if(!ids.length)return {works:[],total:0};
+  await pause();
+  if(run!==autRun)return null;
+  const works=autParse(await (await get('efetch.fcgi',{db:'pubmed',retmode:'xml',id:ids.join(',')})).text());
+  // las personas se identifican por apellido y nombre; el ORCID separa homónimos
+  const mine=p=>orcid?p.orcid===orcid||(!p.orcid&&who.name&&!autOrcid(who.name)&&autSame(p,who.name)):autSame(p,who.name);
+  let name='';
+  works.forEach(w=>w.people.forEach(p=>{
+    p.me=mine(p);
+    p.name=[p.last,p.first||p.initials].filter(Boolean).join(', ');
+    if(p.me&&p.name.length>name.length)name=p.name;
+  }));
+  // una sola persona por artículo puede ser el autor buscado
+  works.forEach(w=>{let seen=false;w.people.forEach(p=>{if(p.me){if(seen)p.me=false;seen=true}})});
+  const given=p=>autNorm(p.first||p.initials).split(' ')[0]||'';
+  const full=new Map(),orcids=new Map();
+  works.forEach(w=>w.people.forEach(p=>{
+    const base=autNorm(p.last)+'|'+given(p)[0];
+    if(given(p).length>1)(full.get(base)||full.set(base,new Set()).get(base)).add(given(p));
+    if(p.orcid)(orcids.get(base)||orcids.set(base,new Set()).get(base)).add(p.orcid);
+  }));
+  works.forEach(w=>w.people.forEach(p=>{
+    const base=autNorm(p.last)+'|'+given(p)[0],names=full.get(base),several=orcids.get(base)?.size>1;
+    p.key=several&&p.orcid?p.orcid:given(p).length>1?autNorm(p.last)+'|'+given(p):names?.size===1?autNorm(p.last)+'|'+[...names][0]:base;
+    p.again={name:p.name,orcid:p.orcid};
+  }));
+  return {works,total:+found.count||works.length,name:name||who.name,orcid};
+}
+// en OpenAlex hay que elegir primero a la persona entre los homónimos
+async function autCandidates(who,filters){
+  const orcid=autOrcid(who.name);
+  const json=orcid?await openalex('authors',{filter:'orcid:'+orcid}):await openalex('authors',{search:who.name,'per-page':25});
+  let list=(json?.results||[]).map(a=>({id:oaKey(a.id),name:a.display_name,orcid:autOrcid(a.orcid),works:a.works_count,
+    inst:[...(a.last_known_institutions||[]),...(a.affiliations||[]).map(x=>x.institution)].map(x=>x?.display_name).filter(Boolean)}));
+  if(filters.inst){const want=autNorm(filters.inst);list=list.filter(a=>a.inst.some(x=>autNorm(x).includes(want)))}
+  return list.slice(0,8);
+}
+async function autOpenAlex(who,filters){
+  const filter=['author.id:'+who.id,...(filters.y1||filters.y2?['publication_year:'+(filters.y1||1800)+'-'+(filters.y2||2100)]:[])].join(',');
+  const json=await openalex('works',{filter,sort:'publication_date:desc','per-page':AUT_MAX,select:'id,doi,display_name,publication_year,authorships'});
+  const works=(json?.results||[]).map(w=>({title:unmark(w.display_name),year:String(w.publication_year||''),url:w.doi||w.id,
+    people:(w.authorships||[]).filter(a=>a.author?.id).map(a=>{const id=oaKey(a.author.id),name=a.author.display_name||'?',orcid=autOrcid(a.author.orcid);
+      return {key:id,me:id===who.id,name,orcid,inst:[...new Set((a.institutions||[]).map(x=>x.display_name).filter(Boolean))],again:{id,name,orcid}}})}));
+  return {works,total:json?.meta?.count||works.length,name:who.name,orcid:who.orcid};
+}
+// junta publicaciones en personas y vínculos
+function autBuild(found){
+  const people=new Map(),pairs=new Map(),me={name:found.name,orcid:found.orcid||'',works:found.works,inst:new Map()};
+  let big=0;
+  const count=(map,k)=>map.set(k,(map.get(k)||0)+1);
+  found.works.forEach((w,i)=>{
+    const here=new Map();
+    w.people.forEach(p=>{
+      if(p.me){p.inst.forEach(x=>count(me.inst,x));me.orcid=me.orcid||p.orcid;return}
+      if(here.has(p.key))return;
+      here.set(p.key,p);
+      const node=people.get(p.key)||people.set(p.key,{key:p.key,name:p.name,orcid:'',again:p.again,works:[],inst:new Map()}).get(p.key);
+      node.works.push(i);p.inst.forEach(x=>count(node.inst,x));
+      if(p.name.length>node.name.length)node.name=p.name;
+      if(p.orcid&&!node.orcid){node.orcid=p.orcid;node.again=p.again}
+    });
+    // en trabajos de consorcio no se dibujan las parejas
+    if(here.size>40){big++;return}
+    const keys=[...here.keys()].sort();
+    for(let a=0;a<keys.length;a++)for(let b=a+1;b<keys.length;b++)count(pairs,keys[a]+'\n'+keys[b]);
+  });
+  const ranked=map=>[...map].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  people.forEach(p=>{p.insts=ranked(p.inst);p.main=p.insts[0]||''});
+  me.insts=ranked(me.inst);
+  const list=[...people.values()].sort((a,b)=>b.works.length-a.works.length||a.name.localeCompare(b.name));
+  return {me,list,pairs,big,total:found.total,works:found.works};
+}
+const autShown=()=>aut.list.slice(0,+$('autn').value);
+// instituciones presentes en lo que se muestra, con su color; las que se repiten primero
+function autGroups(shown){
+  const groups=new Map();
+  shown.forEach(p=>{const k=autNorm(p.main);const g=groups.get(k)||groups.set(k,{key:k,name:p.main||'Institution not given',people:[],weight:0}).get(k);g.people.push(p);g.weight+=p.works.length});
+  const list=[...groups.values()].sort((a,b)=>!a.key-!b.key||b.weight-a.weight);
+  let used=0;
+  list.forEach(g=>g.color=g.key&&used<AUT_COLORS.length?AUT_COLORS[used++]:AUT_OTHER);
+  return list;
+}
+// cada institución ocupa un sector; dentro, los coautores más frecuentes quedan más cerca del centro
+function autPlace(groups,total){
+  const at=new Map(),marks=[],GAP=95,STEP=92;
+  const base=Math.max(220,total*STEP/(2*Math.PI*2.2));
+  const spans=groups.map(g=>g.people.length+1.2),sum=spans.reduce((a,b)=>a+b,0);
+  let angle=-Math.PI/2;
+  groups.forEach((g,i)=>{
+    const span=2*Math.PI*spans[i]/sum,mid=angle+span/2;
+    let done=0,ring=0,radius=base;
+    while(done<g.people.length){
+      radius=base+ring*GAP;
+      const room=Math.max(1,Math.floor(radius*span*0.9/STEP)),row=g.people.slice(done,done+room);
+      row.forEach((p,j)=>{const a=mid+(j-(row.length-1)/2)*Math.min(span/row.length,STEP*1.3/radius);at.set(p.key,{x:radius*Math.cos(a),y:radius*Math.sin(a)})});
+      done+=row.length;ring++;
+    }
+    if(g.key&&g.people.length>1){const text=g.name.length>34?g.name.slice(0,33)+'…':g.name;
+      marks.push({text,x:(radius+62)*Math.cos(mid)+text.length*3.6*Math.cos(mid),y:(radius+62)*Math.sin(mid)})}
+    angle+=span;
+  });
+  return {at,marks};
+}
+function autDraw(){
+  if(!aut)return;
+  $('autcard').hidden=true;
+  const shown=autShown(),groups=autGroups(shown),{at,marks}=autPlace(groups,shown.length),color=new Map();
+  groups.forEach(g=>g.people.forEach(p=>color.set(p.key,g.color)));
+  const most=Math.max(1,shown[0]?.works.length||1),els=[],ink=css('--ink'),mute=css('--mute');
+  const short=n=>{const [last,first]=n.split(',');if(first)return last+' '+first.trim().split(/[\s.-]+/).map(x=>x[0]).join('');return n};
+  els.push({data:{id:'me',label:short(aut.me.name),size:62,color:'#f2b84b'},position:{x:0,y:0},classes:'me'});
+  shown.forEach((p,i)=>{
+    els.push({data:{id:'a'+i,key:p.key,label:short(p.name),size:18+26*Math.sqrt(p.works.length/most),color:color.get(p.key)},position:at.get(p.key),classes:'who'});
+    els.push({data:{id:'m'+i,source:'me',target:'a'+i,w:1+5*p.works.length/most},classes:'mine'});
+  });
+  const index=new Map(shown.map((p,i)=>[p.key,i])),linked=new Set();
+  aut.pairs.forEach((n,k)=>{const [a,b]=k.split('\n').map(x=>index.get(x));if(a==null||b==null)return;
+    linked.add(Math.min(a,b)+'-'+Math.max(a,b));els.push({data:{id:'p'+a+'_'+b,source:'a'+a,target:'a'+b,w:Math.min(4,0.6+n*0.4)},classes:'pair'})});
+  if($('autinstlink').checked)for(let a=0;a<shown.length;a++)for(let b=a+1;b<shown.length;b++)
+    if(shown[a].main&&autNorm(shown[a].main)===autNorm(shown[b].main)&&!linked.has(a+'-'+b))els.push({data:{id:'i'+a+'_'+b,source:'a'+a,target:'a'+b},classes:'inst'});
+  marks.forEach((m,i)=>els.push({data:{id:'g'+i,label:m.text},position:{x:m.x,y:m.y},classes:'mark',selectable:false}));
+  autCy?.destroy();
+  autCy=cytoscape({container:$('autnet'),elements:els,layout:{name:'preset'},autoungrabify:false,minZoom:0.15,maxZoom:3,wheelSensitivity:0.3,style:[
+    {selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(color)',label:'data(label)','font-size':11,color:ink,'text-valign':'bottom','text-margin-y':4,'font-family':'Inter, system-ui, sans-serif'}},
+    {selector:'node.me',style:{shape:'star','border-width':2,'border-color':ink,'font-size':14,'font-weight':700}},
+    {selector:'node.mark',style:{width:1,height:1,'background-opacity':0,label:'data(label)','font-size':13,'font-weight':600,color:mute,'text-valign':'center',events:'no'}},
+    {selector:'edge',style:{width:'data(w)','line-color':mute,'curve-style':'straight'}},
+    {selector:'edge.mine',style:{opacity:0.35}},
+    {selector:'edge.pair',style:{opacity:0.22}},
+    {selector:'edge.inst',style:{width:1,'line-style':'dashed',opacity:0.3}},
+    {selector:'.faded',style:{opacity:0.08}},
+    {selector:'node:selected',style:{'border-width':3,'border-color':ink}}
+  ]});
+  autCy.on('tap','node.who,node.me',ev=>autCard(ev.target.id()));
+  autCy.on('tap',ev=>{if(ev.target===autCy){$('autcard').hidden=true;autCy.elements().removeClass('faded')}});
+  autCy.fit(undefined,40);
+  $('autnnn').textContent=shown.length+' of '+aut.list.length;
+  const legend=$('autlegend');legend.replaceChildren();
+  groups.filter(g=>g.color!==AUT_OTHER).forEach(g=>{
+    const row=document.createElement('p'),dot=document.createElement('i'),name=document.createElement('span'),n=document.createElement('em');
+    dot.style.background=g.color;name.textContent=g.name;n.textContent=g.people.length;row.append(dot,name,n);legend.append(row);
+  });
+  if(groups.some(g=>g.color===AUT_OTHER)){const row=document.createElement('p'),dot=document.createElement('i'),name=document.createElement('span');dot.style.background=AUT_OTHER;name.textContent='Other or not given';row.append(dot,name);legend.append(row)}
+  legend.hidden=!shown.length;
+}
+function autCard(id){
+  const box=$('autcard'),p=id==='me'?aut.me:autShown()[+id.slice(1)];
+  autCy.elements().addClass('faded');
+  const node=autCy.getElementById(id);
+  (id==='me'?autCy.elements():node.closedNeighborhood().union(autCy.nodes('.mark'))).removeClass('faded');
+  box.replaceChildren();box.hidden=false;
+  const add=(tag,text,cls,parent=box)=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
+  add('button','×','x').onclick=()=>{box.hidden=true;autCy.elements().removeClass('faded')};
+  add('h3',p.name);
+  const works=id==='me'?aut.works:p.works.map(i=>aut.works[i]);
+  add('p',id==='me'?works.length+' publications read':works.length+' publication'+(works.length>1?'s':'')+' with '+aut.me.name);
+  add('p',p.insts.length?'Institutions: '+p.insts.slice(0,6).join('; '):'Institution not given');
+  if(p.orcid){const line=add('p'),a=add('a','ORCID '+p.orcid,'',line);a.href='https://orcid.org/'+p.orcid;a.target='_blank';a.rel='noopener'}
+  if(id!=='me')add('button','Put in the centre','',add('div','','tools')).onclick=()=>{$('autq').value=p.again.name;$('autinst').value='';autLoad({...p.again})};
+  const list=add('ul');
+  works.slice(0,30).forEach(w=>{const item=add('li','','',list),a=add('a',w.title||'(untitled)','',item);
+    if(/^https:\/\//.test(w.url)){a.href=w.url;a.target='_blank';a.rel='noopener'}item.append(' '+w.year)});
+  if(works.length>30)add('p','and '+(works.length-30)+' more');
+}
+const autFilters=()=>({inst:$('autinst').value.trim(),y1:parseInt($('auty1').value,10)||0,y2:parseInt($('auty2').value,10)||0});
+async function autLoad(who){
+  const run=++autRun,source=$('autdb').value,filters=autFilters();
+  $('autcard').hidden=true;$('autpick').hidden=true;
+  autSay('Searching '+(source==='pubmed'?'PubMed':'OpenAlex')+'…');
+  try{
+    if(source==='openalex'&&!who.id){
+      const list=await autCandidates(who,filters);
+      if(run!==autRun)return;
+      if(!list.length)return autSay('No author found in OpenAlex with that name'+(filters.inst?' and institution':'')+'.');
+      if(list.length>1)return autPick(list);
+      who=list[0];
+    }
+    const found=source==='openalex'?await autOpenAlex(who,filters):await autPubMed(who,filters,run);
+    if(run!==autRun||!found)return;
+    if(!found.works.length)return autSay('No publications found. Try the name as “Lastname Initials”, an ORCID, or fewer filters.');
+    aut=autBuild(found);aut.source=source;
+    $('autempty').hidden=true;
+    autDraw();
+    autSay(aut.me.name+': '+aut.list.length+' coauthors in '+(aut.works.length<aut.total?'the '+aut.works.length+' most recent of '+aut.total+' publications':aut.works.length+' publications')
+      +' ('+(source==='pubmed'?'PubMed':'OpenAlex')+').'+(aut.big?' '+aut.big+' with more than 40 authors do not draw lines between coauthors.':'')
+      +(!who.orcid&&!autOrcid(who.name)&&!who.id?' People with the same name can be mixed: check the card, or search by ORCID.':''));
+  }catch(err){if(run===autRun)autSay('Error: '+err.message)}
+}
+function autPick(list){
+  const box=$('autpick');box.replaceChildren();box.hidden=false;
+  const head=document.createElement('p');head.textContent='Which one?';box.append(head);
+  list.forEach(a=>{
+    const b=document.createElement('button'),name=document.createElement('b'),more=document.createElement('span');
+    b.type='button';name.textContent=a.name;more.textContent=(a.inst[0]||'Institution not given')+' · '+a.works+' works'+(a.orcid?' · ORCID':'');
+    b.append(name,more);b.onclick=()=>autLoad(a);box.append(b);
+  });
+  autSay('Several authors match.');
+}
+function autCsv(){
+  const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const rows=[['Coauthor','Shared publications','Main institution','Other institutions','ORCID','Titles'],
+    ...aut.list.map(p=>[p.name,p.works.length,p.main,p.insts.slice(1).join('; '),p.orcid,p.works.map(i=>aut.works[i].title+' ('+aut.works[i].year+')').join(' | ')])];
+  return new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+}
+$('autbtn').onclick=autOpen;
+$('autback').onclick=autClose;
+$('autform').onsubmit=ev=>{
+  ev.preventDefault();
+  const name=$('autq').value.trim();
+  if(!name)return autSay('Type an author name or an ORCID.');
+  autLoad({name});
+};
+$('autn').oninput=()=>{if(aut)autDraw()};
+$('autinstlink').onchange=autDraw;
+$('autpng').onclick=()=>{if(autCy)save(URL.createObjectURL(autCy.png({full:true,scale:2,bg:css('--canvas'),output:'blob'})),'gallium-authors.png')};
+$('autcsv').onclick=()=>{if(aut)save(URL.createObjectURL(autCsv()),'gallium-coauthors.csv')};
+$('autfit').onclick=()=>autCy?.fit(undefined,40);
+const autZoom=f=>autCy?.zoom({level:autCy.zoom()*f,renderedPosition:{x:autCy.width()/2,y:autCy.height()/2}});
+$('autin').onclick=()=>autZoom(1.25);
+$('autout').onclick=()=>autZoom(0.8);
+$('theme').addEventListener('click',()=>{if(!$('aut').hidden)autDraw()});
+addEventListener('resize',()=>{if(!$('aut').hidden&&autCy){autCy.resize();autCy.fit(undefined,40)}});
 
 document.querySelectorAll('.pagectl').forEach(pageControls);paintPageControls();
 </script>

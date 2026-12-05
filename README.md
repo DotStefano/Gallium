@@ -17,6 +17,7 @@
 | [Groups and style](#groups-and-style) | Rename and restyle each topic |
 | [Legend](#legend) | Place and style the topic legend |
 | [Family tree](#family-tree) | Follow what a paper cites and who cites it, shaded by how related they are |
+| [Author map](#author-map) | See who an author publishes with, grouped by institution |
 | [Years and timeline](#years-and-timeline) | Tell old from new papers and filter by year |
 | [Paper list and details](#paper-list-and-details) | Read the papers as a list, open each one and find the ones around the map |
 | [Export](#export) | Get a figure as PNG, PDF or PowerPoint |
@@ -126,6 +127,18 @@ Press **Family tree** on a map (it starts from the seed paper, or from the paper
 - **Export:** PNG, PDF or PowerPoint with editable shapes.
 
 Citations come from OpenAlex, whose coverage is not complete. The tree is not stored in saved maps.
+
+## Author map
+
+Press **By authors** (next to the two map types). It is a separate view; **Back to map** returns to your map.
+
+- **Search:** a name (“Lorenzo Bermejo J” or “Justo Lorenzo Bermejo”) or an ORCID, with optional institution and years.
+- **Source:** **PubMed** (default) or **OpenAlex**. In OpenAlex you first choose the right person among namesakes.
+- **Reading the map:** the star is the author; spheres are coauthors, bigger with more publications together; colour and position group them by main institution; lines join people who published together. **Institution links** adds dashed lines between colleagues of the same institution.
+- **Explore:** click a coauthor to see institutions and shared publications, and **Put in the centre** to follow the network. The **Coauthors** slider sets how many are drawn (10 to 100).
+- **Export:** PNG figure, or a CSV list of all coauthors.
+
+Up to the 200 most recent publications are read. In PubMed, people with the same name can be mixed (an ORCID avoids it), and affiliations are free text, so institution grouping is approximate. Papers with more than 40 authors do not draw lines between coauthors. The author map is not stored in saved maps.
 
 ## Years and timeline
 
