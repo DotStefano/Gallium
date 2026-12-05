@@ -75,7 +75,7 @@ To keep the map readable, each paper only keeps its strongest links. Click a pap
 
 Click a group's name or area to change it, one group or all at once.
 
-Each cluster also has its own **Cluster opacity %** slider with a number box (1 to 100), to fade it into the background or bring it back. It fades the cluster’s papers, links, ring and title, in the map and in exported figures.
+Each cluster also has its own opacity: point at its name and press the two-circles button next to the anchor, then move the slider or type a number from 1 to 100 (the same control is in the cluster’s options). It fades the cluster’s papers, links, ring and title, in the map and in exported figures.
 
 ![Options of one topic: name, ring, background and node color and shape](docs/img/group-options.jpg)
 

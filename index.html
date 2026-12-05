@@ -68,12 +68,15 @@ nav .step:disabled{opacity:.35;cursor:default}
 .menu .pop{right:0;width:260px}
 main{flex:1;min-height:0;position:relative;min-width:0;background-color:var(--paper,var(--canvas));
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
-#anchor{position:absolute;z-index:4;width:28px;height:28px;padding:4px;border-radius:50%;color:var(--ink);border:1px solid transparent;backdrop-filter:blur(2px)}
-#anchor[hidden]{display:none}
-#anchor svg{width:100%;height:100%;display:block}
-#anchor[aria-pressed=true]{background:rgba(128,132,140,.45)}
-#anchor[aria-pressed=false]{background:rgba(128,132,140,.16);border:1px dashed rgba(128,132,140,.9);color:var(--mute)}
-#anchor:hover{border-color:rgba(128,132,140,.9)}
+#anchor,#opbtn{position:absolute;z-index:4;width:28px;height:28px;padding:4px;border-radius:50%;color:var(--ink);border:1px solid transparent;backdrop-filter:blur(2px)}
+#anchor[hidden],#opbtn[hidden],#oppop[hidden]{display:none}
+#anchor svg,#opbtn svg{width:100%;height:100%;display:block}
+#anchor[aria-pressed=true],#opbtn[aria-pressed=true]{background:rgba(128,132,140,.45)}
+#anchor[aria-pressed=false],#opbtn[aria-pressed=false]{background:rgba(128,132,140,.16);border:1px dashed rgba(128,132,140,.9);color:var(--mute)}
+#anchor:hover,#opbtn:hover{border-color:rgba(128,132,140,.9)}
+#oppop{position:absolute;z-index:8;display:flex;align-items:center;gap:8px;width:232px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(20,26,36,.18)}
+#oppop input[type=range]{flex:1;min-width:0;margin:0}
+#oppop input[type=number]{width:68px;height:30px;padding:0 6px;flex:none}
 #seedicon{font-size:16px;line-height:1;width:26px;height:26px;padding:0;margin:-4px -7px;border:1px solid var(--line);border-radius:7px;background:none;cursor:pointer}
 #seedpick{display:flex;gap:4px;padding:4px 8px}
 #seedpick[hidden]{display:none}
@@ -488,6 +491,8 @@ main.slim.ruled #timeline{left:calc(var(--nl,16px) + 28px)}
 <canvas id="frame" hidden></canvas>
 <div id="aids"><canvas id="aidc"></canvas><div id="guides"></div><canvas id="rulerx" class="ruler"></canvas><canvas id="rulery" class="ruler"></canvas></div>
 <button id="anchor" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M8 11h8M4 14c0 4 3.5 7 8 7s8-3 8-7M4 14l-1.5 2M4 14l2.5 1M20 14l1.5 2M20 14l-2.5 1"/></svg></button>
+<button id="opbtn" type="button" hidden aria-label="Cluster opacity" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="15" r="6.5"/><circle cx="15" cy="9" r="6.5"/><path d="M17.1 2.9L8.9 11.1M19.6 4.4L10.4 13.6M21.1 6.9L12.9 15.1"/></svg></button>
+<div id="oppop" hidden role="dialog" aria-label="Cluster opacity"><input id="oprange" type="range" min="1" max="100" step="1" aria-label="Cluster opacity %"><input id="opnum" type="number" min="1" max="100" step="1" aria-label="Cluster opacity, as a number from 1 to 100"></div>
 <aside id="drawer" hidden aria-label="Chart settings">
 <div class="drawerhead"><b>Chart settings</b><button id="styleclose" type="button" aria-label="Close">×</button></div>
 <div id="style">
@@ -1346,7 +1351,7 @@ addEventListener('pointerdown',ev=>{if(!ev.target.closest('#keystyle,#keyedge,#u
 
 // ancla: decide si una esfera arrastra su tema o se mueve sola
 let anchorId=null,anchorKey=null,anchorTimer=0;
-function hideAnchor(){clearTimeout(anchorTimer);$('anchor').hidden=true;anchorId=anchorKey=null}
+function hideAnchor(){clearTimeout(anchorTimer);$('anchor').hidden=true;$('opbtn').hidden=true;anchorId=anchorKey=null}
 function paintAnchor(){
   const group=anchorKey!==null,on=group?fixed.has(anchorKey):!loose.has(anchorId),b=$('anchor');
   b.setAttribute('aria-pressed',on);
@@ -1359,7 +1364,46 @@ function placeAnchor(x,y){
   clearTimeout(anchorTimer);paintAnchor();b.hidden=false;
   b.style.left=net.offsetLeft+Math.min(Math.max(x,0),net.clientWidth-30)+'px';
   b.style.top=net.offsetTop+Math.max(y,0)+'px';
+  // en un grupo, el botón de opacidad va junto al ancla
+  const o=$('opbtn');
+  o.hidden=anchorKey===null;
+  if(o.hidden)return;
+  const left=net.offsetLeft+Math.min(Math.max(x,0),net.clientWidth-62);
+  b.style.left=left+'px';o.style.left=left+32+'px';o.style.top=b.style.top;
+  o.dataset.key=anchorKey;paintOpButton(anchorKey);
 }
+let opKey=null;
+function paintOpButton(key){
+  const o=$('opbtn'),a=alphaOf(key);
+  o.setAttribute('aria-pressed',a<100);
+  o.title='Cluster opacity: '+a+'%';
+}
+function closeOpacity(){$('oppop').hidden=true;$('opbtn').setAttribute('aria-expanded',false);opKey=null}
+function setAlpha(v){
+  if(opKey===null||!cy)return;
+  (topicStyle[opKey]=topicStyle[opKey]||{}).alpha=v;
+  paintTopics();placeTitles();paintOpButton(opKey);
+  if(!$('topicpop').hidden)topicPanel();
+}
+$('opbtn').onclick=()=>{
+  const key=$('opbtn').dataset.key,box=$('oppop');
+  if(opKey===key)return closeOpacity();
+  opKey=key;closeTopicPop();
+  $('oprange').value=$('opnum').value=alphaOf(key);
+  box.hidden=false;$('opbtn').setAttribute('aria-expanded',true);
+  const area=box.parentElement,b=$('opbtn');
+  box.style.left=Math.max(8,Math.min(b.offsetLeft-100,area.clientWidth-box.offsetWidth-8))+'px';
+  box.style.top=Math.min(b.offsetTop+34,area.clientHeight-box.offsetHeight-8)+'px';
+};
+$('oprange').oninput=()=>{const v=+$('oprange').value;$('opnum').value=v;setAlpha(v)};
+$('opnum').oninput=()=>{const v=Math.round(+$('opnum').value);if(v>=1&&v<=100){$('oprange').value=v;setAlpha(v);later()}};
+$('opnum').onchange=()=>{
+  const typed=$('opnum').value,v=typed===''?+$('oprange').value:Math.min(100,Math.max(1,Math.round(+typed)));
+  $('opnum').value=$('oprange').value=v;setAlpha(v);later();
+};
+$('oprange').onchange=()=>later();
+document.addEventListener('pointerdown',ev=>{if(opKey!==null&&!ev.target.closest('#oppop,#opbtn'))closeOpacity()},true);
+addEventListener('keydown',ev=>{if(ev.key==='Escape')closeOpacity()});
 function showAnchor(n){
   if(!$('branch').checked||!topics.some(t=>t.ids.includes(n.id())))return hideAnchor();
   anchorId=n.id();anchorKey=null;
@@ -1392,6 +1436,8 @@ $('anchor').onclick=()=>{
 };
 $('anchor').onpointerenter=()=>clearTimeout(anchorTimer);
 $('anchor').onpointerleave=hideAnchorSoon;
+$('opbtn').onpointerenter=()=>clearTimeout(anchorTimer);
+$('opbtn').onpointerleave=hideAnchorSoon;
 addEventListener('keydown',ev=>{if(ev.key==='Escape')hideTip()});
 $('tfix').onclick=()=>{
   const key=$('tsel').value,keys=key==='all'?topicSets().map(x=>x.key):[key],on=keys.every(k=>fixed.has(k));
@@ -2106,13 +2152,13 @@ function dragTopics(){
   cy.on('free','node',ev=>{drag=null;if(!ev.target.hasClass('ring'))showAnchor(ev.target)});
   cy.on('mouseover tap','node[^ring]',ev=>showAnchor(ev.target));
   cy.on('mouseout','node[^ring]',hideAnchorSoon);
-  cy.on('viewport',hideAnchor);
+  cy.on('viewport',()=>{hideAnchor();closeOpacity()});
 }
 function draw(){
   const all=citeEdges?citeEdges.map(x=>({data:{...x}})):edges(papers,+$('min').value);
   const e=citeEdges?all:prune(all,+$('knn').value);
   const deg={};e.forEach(x=>{deg[x.data.source]=(deg[x.data.source]||0)+1;deg[x.data.target]=(deg[x.data.target]||0)+1});
-  closeTopicPop();cy?.destroy();
+  closeTopicPop();hideAnchor();closeOpacity();cy?.destroy();
   const gs=groups(papers,communities(papers,all)),color={};
   gs.forEach((g,i)=>g.ids.forEach(id=>color[id]=COLORS[i]));
   // etiquetas principales: los tres más conectados de cada tema (todos en mapas pequeños)
