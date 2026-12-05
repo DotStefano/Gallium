@@ -114,11 +114,13 @@ Solid lines are links by shared terms and dashed lines are links by citations. T
 
 Press **Family tree** on a map (it starts from the seed paper, or from the paper you have open), or in any paper's card. It is a separate view; **Back to map** returns to the map as you left it.
 
-- **Generations:** it opens with the 5 most cited references of your paper and the 5 most cited papers that cite it.
-- **Branches:** tap a reference to open what it cites, or a citing paper to open who cites it, and keep going. Only one path stays open on each side: tapping another paper of the same level closes the previous branch and opens the new one. Tap it again to close it. The paper's card has a button to show more.
+- **Generations:** it opens with the references of your paper and the papers that cite it.
+- **How many and which:** the **Per branch** slider (1 to 30, 5 at first) sets how many each branch shows; **Order** puts the closest first (what they share with the paper they hang from), the most cited or the most recent. When a paper has more than 200 citing papers, the order is applied among its 200 most cited. The labels on the left say how many are shown out of the total.
+- **Branches:** tap a reference to open what it cites, or a citing paper to open who cites it, and keep going. Only one path stays open on each side: tapping another paper of the same level closes the previous branch and opens the new one. Tap it again to close it.
 - **Your paper:** choose its icon and colour (remembered in your browser).
 - **Heat map:** each circle is shaded by what it shares with the previous paper (one step closer to yours): lighter means less, darker means more. Choose **Shared references** or **Shared terms**. A dashed circle means there is no data.
 - **Layout:** by generation or by year. Solid lines form the tree; dashed lines are other citations between the papers shown.
+- **Full list:** **Excel list** downloads every related paper of your paper and of the open branches (up to 5,000 citing papers each), one row per paper, coloured by generation, with a sheet that explains the colours. **CSV list** has the same rows, with the colour written in a column (CSV files cannot hold colours).
 - **Export:** PNG, PDF or PowerPoint with editable shapes.
 
 Citations come from OpenAlex, whose coverage is not complete. The tree is not stored in saved maps.

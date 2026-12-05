@@ -483,7 +483,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 #fam header select{width:auto;height:30px}
 #fam header button{height:32px;font-size:13px}
 #famtitle{flex:1;min-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.famout{display:flex;gap:6px}
+.famout{display:flex;flex-wrap:wrap;gap:6px}
 #famstage{position:relative;flex:1;min-height:0}
 #famnet{position:absolute;inset:0}
 #famstatus{position:absolute;left:12px;top:10px;margin:0;max-width:min(520px,calc(100% - 24px));padding:5px 12px;border-radius:14px;background:var(--panel);font-size:12px;color:var(--mute);pointer-events:none}
@@ -491,6 +491,8 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 #famlegend{position:absolute;right:12px;bottom:12px;width:210px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:12px}
 #famlegend i{display:block;height:10px;margin:6px 0 3px;border-radius:5px;background:linear-gradient(90deg,#eef0ff,#232a6b)}
 #famlegend>span{display:flex;justify-content:space-between}
+#famn{width:90px}
+#fam header input[type=number]{width:54px;height:30px;padding:0 6px}
 #famcolor{width:34px;height:30px;padding:2px;cursor:pointer}
 #famlegend em{font-style:normal;color:var(--mute)}
 #famlegend small span{display:inline}
@@ -503,7 +505,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 #famcard .x{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0}
 #famcard .tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #famcard a{color:var(--link)}
-@media(max-width:700px){#fam{inset:4px}#fam header{gap:6px;padding:6px 8px;font-size:12px}#fam header label span,#famlegend small{display:none}#fam header button,#fam header select{height:30px;font-size:12px;padding:0 8px}#famlegend{width:158px;padding:6px 10px;font-size:11px;right:8px;bottom:8px}#famtools{left:8px;bottom:8px}#famtitle{flex-basis:100%;order:-1}#famcard{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:42%;z-index:2}}
+@media(max-width:700px){#fam{inset:4px}#fam header{gap:6px;padding:6px 8px;font-size:12px}#fam header label span,#famlegend small{display:none}#fam header button,#fam header select{height:30px;font-size:12px;padding:0 8px}#famlegend{width:158px;padding:6px 10px;font-size:11px;right:8px;bottom:8px}#famtools{left:8px;bottom:8px}#famtitle{flex-basis:100%;order:-1}#famn{width:74px}#fam header{max-height:38%;overflow-y:auto}#famcard{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:42%;z-index:2}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -769,7 +771,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <li><b>Search scope</b> (PubMed): 1 title only, 2 title or abstract, 3 all of PubMed with MeSH synonyms, 4 any one of the words.</li>
 <li><b>Include / Exclude:</b> words filter the results; a DOI or PMID adds or removes that paper.</li>
 <li><b>Preprints</b> (optional) come from Europe PMC and have a dashed border.</li>
-<li><b>Family tree</b> (button on the map, or in a paper’s card) is a separate view: what your paper cites and who cites it, from OpenAlex. Tap a paper to open its own branch, one path at a time on each side. Darker circles share more references (or terms) with the previous paper; the map stays as it was.</li>
+<li><b>Family tree</b> (button on the map, or in a paper’s card) is a separate view: what your paper cites and who cites it, from OpenAlex. Tap a paper to open its own branch, one path at a time on each side. Choose how many each branch shows and their order, or download the full list as Excel or CSV. Darker circles share more references (or terms) with the previous paper; the map stays as it was.</li>
 <li><b>Prior works</b> are the papers most cited by those in the map; <b>Derivative works</b> are the ones that cite most of them.</li>
 </ul>
 
@@ -891,9 +893,11 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <header><button id="famback" type="button">← Back to map</button><b id="famtitle">Family tree</b>
 <label><span>Heat</span><select id="famheat" aria-label="Heat map by"><option value="refs">Shared references</option><option value="terms">Shared terms</option></select></label>
 <label><span>Levels</span><select id="famby" aria-label="Levels"><option value="gen">By generation</option><option value="year">By year</option></select></label>
+<label title="How many related papers each branch shows"><span>Per branch</span><input id="famn" type="range" min="1" max="30" value="5" aria-label="Papers per branch"><input id="famnn" type="number" min="1" max="30" value="5" aria-label="Papers per branch, as a number"></label>
+<label><span>Order</span><select id="famorder" aria-label="Order of the papers"><option value="close">Closest first</option><option value="cited">Most cited</option><option value="recent">Most recent</option></select></label>
 <label class="check"><input id="famall" type="checkbox" checked> All citations</label>
 <label title="Icon and colour of your paper"><span>Your paper</span><select id="famshape" aria-label="Icon of your paper"><option value="star">★ Star</option><option value="ellipse">● Circle</option><option value="rectangle">■ Square</option><option value="diamond">◆ Diamond</option><option value="triangle">▲ Triangle</option><option value="hexagon">⬢ Hexagon</option></select><input id="famcolor" type="color" value="#ffc94d" aria-label="Colour of your paper"></label>
-<span class="famout"><button id="fampng" type="button">PNG</button><button id="fampdf" type="button">PDF</button><button id="fampptx" type="button">PowerPoint</button></span></header>
+<span class="famout"><button id="fampng" type="button">PNG</button><button id="fampdf" type="button">PDF</button><button id="fampptx" type="button">PowerPoint</button><button id="famxlsx" type="button" title="Every related paper of the open branches, coloured by generation">Excel list</button><button id="famcsv" type="button" title="The same list as a CSV file">CSV list</button></span></header>
 <div id="famstage"><div id="famnet"></div>
 <p id="famstatus" role="status"></p>
 <div id="famlegend"><b id="famlegt"></b><i></i><span><em>0 · less related</em><em id="fammax"></em></span><small><span id="famglyph">★</span> your paper · dashed circle: no data</small></div>
@@ -4891,14 +4895,20 @@ paintLengths();
 // ---------- árbol genealógico ----------
 // vista aparte: no cambia el mapa; generaciones hacia atrás (lo que cita) y hacia adelante (quién lo cita)
 const FAM_SELECT=()=>({select:OA_FIELDS});
-const FAM_STEP=5,FAM_LIGHT='#eef0ff',FAM_DARK='#232a6b';
+const FAM_POOL=200,FAM_LIGHT='#eef0ff',FAM_DARK='#232a6b';
 // forma del artículo principal: puntos para exportar, nombre en PowerPoint y símbolo
 const FAM_SHAPES={star:{ppt:'star5',glyph:'★'},ellipse:{ppt:'ellipse',glyph:'●'},rectangle:{ppt:'rect',glyph:'■'},diamond:{ppt:'diamond',glyph:'◆'},
   triangle:{ppt:'triangle',glyph:'▲'},hexagon:{ppt:'hexagon',glyph:'⬢'}};
 let fam=null,famCy=null,famRun=0;
-// un artículo con lo que se ha traído de sus dos lados y cuántos se muestran
+// un artículo con lo que se ha traído de sus dos lados
 const famNode=w=>({id:oaKey(w.id),paper:fromOA(w),refs:new Set((w.referenced_works||[]).map(oaKey)),citedBy:w.cited_by_count||0,
-  side:{back:{pool:[],count:FAM_STEP,page:0,done:false},forward:{pool:[],count:FAM_STEP,page:0,done:false}}});
+  side:{back:{pool:[],done:false},forward:{pool:[],done:false}}});
+const famCount=()=>Math.min(30,Math.max(1,Math.round(+$('famn').value)||5));
+// cuánto se parecen dos artículos
+function famCommon(x,y,by){
+  const a=by==='refs'?x.refs:new Set(x.paper.terms),b=by==='refs'?y.refs:new Set(y.paper.terms);
+  return a.size&&b.size?common(a,b):null;
+}
 const famSay=t=>$('famstatus').textContent=t;
 async function famWork(p){
   const key=/openalex/.test(p.url||'')&&/^W\d+$/.test(oaKey(p.url))?oaKey(p.url):p.doi?'doi:'+encodeURI(p.doi):p.pmid?'pmid:'+p.pmid:'';
@@ -4915,7 +4925,7 @@ function famVisible(){
   ['back','forward'].forEach(side=>{
     let parent=root;
     for(let depth=1;;depth++){
-      const ids=famShown(parent,side,seen),next=fam.open[side][depth-1];
+      const next=fam.open[side][depth-1],ids=famShown(parent,side,seen,next);
       ids.forEach(id=>{seen.add(id);list.push({...fam.nodes.get(id),parent:parent.id,gen:side==='back'?-depth:depth,open:id===next})});
       if(!ids.includes(next))break;
       parent=fam.nodes.get(next);
@@ -4923,9 +4933,19 @@ function famVisible(){
   });
   return list;
 }
-const famShown=(node,side,seen)=>node.side[side].pool.filter(id=>!seen.has(id)).slice(0,node.side[side].count);
-// trae lo que falte de un lado: 'back' son sus referencias, 'forward' quienes lo citan
-function famLoad(id,side,seen){
+// los que se muestran de un lado, en el orden elegido; el abierto no se pierde aunque quede fuera
+function famShown(node,side,seen,keep){
+  const by=$('famheat').value,order=$('famorder').value,all=node.side[side].pool.filter(id=>!seen.has(id));
+  if(order!=='cited'){
+    const value=new Map(all.map(id=>{const n=fam.nodes.get(id);return [id,order==='recent'?+n.paper.year||0:famCommon(n,node,by)??-1]}));
+    all.sort((a,b)=>value.get(b)-value.get(a)); // a igualdad, queda primero el más citado
+  }
+  const out=all.slice(0,famCount());
+  if(keep&&all.includes(keep)&&!out.includes(keep))out[out.length-1]=keep;
+  return out;
+}
+// trae un lado: 'back' son sus referencias, 'forward' los 200 más citados de quienes lo citan
+function famLoad(id,side){
   const f=fam,node=f.nodes.get(id),q=node.side[side];
   const put=w=>{
     const key=oaKey(w.id);
@@ -4934,26 +4954,27 @@ function famLoad(id,side,seen){
     q.pool.push(key);
   };
   const run=async()=>{
+    if(q.done)return;
+    let got=[];
     if(side==='back'){
-      if(q.done)return;
-      const all=[];
-      for(const part of chunks([...node.refs].slice(0,200),50)){
+      for(const part of chunks([...node.refs].slice(0,FAM_POOL),50)){
         const json=await openalex('works',{filter:'openalex_id:'+part.join('|'),'per-page':50,...FAM_SELECT()});
-        all.push(...(json?.results||[]));
+        got.push(...(json?.results||[]));
       }
-      all.sort((a,b)=>(b.cited_by_count||0)-(a.cited_by_count||0)).forEach(put);
-      q.done=true;
-    }else while(!q.done&&famShown(node,side,seen).length<q.count){
-      const json=await openalex('works',{filter:'cites:'+id,sort:'cited_by_count:desc','per-page':50,page:q.page+1,...FAM_SELECT()});
-      const got=json?.results||[];
-      q.page++;got.forEach(put);
-      if(got.length<50||q.page>=10)q.done=true;
+      got.sort((a,b)=>(b.cited_by_count||0)-(a.cited_by_count||0));
+    }else{
+      const json=await openalex('works',{filter:'cites:'+id,sort:'cited_by_count:desc','per-page':FAM_POOL,...FAM_SELECT()});
+      got=json?.results||[];
+      q.total=json?.meta?.count;
     }
+    got.forEach(put);q.done=true;
   };
   // dos clics seguidos no piden lo mismo dos veces
   q.busy=(q.busy||Promise.resolve()).catch(()=>{}).then(run);
   return q.busy;
 }
+const famTotal=(node,side)=>side==='back'?node.refs.size:node.side.forward.total??node.citedBy;
+const famNum=n=>n.toLocaleString('en-US');
 async function famOpen(p){
   if(!p)return;
   const run=++famRun;
@@ -4970,11 +4991,11 @@ async function famOpen(p){
     const root=famNode(w),mine={from:p.id,root:root.id,nodes:new Map([[root.id,root]]),open:{back:[],forward:[]}};
     fam=mine;
     famSay('Collecting the papers it cites…');
-    await famLoad(root.id,'back',new Set([root.id]));
+    await famLoad(root.id,'back');
     if(run!==famRun)return;
     famDraw(true);
     famSay('Collecting the papers that cite it…');
-    await famLoad(root.id,'forward',new Set(famVisible().map(n=>n.id)));
+    await famLoad(root.id,'forward');
     if(run!==famRun)return;
     mine.complete=true;
     famDraw(true);
@@ -4993,40 +5014,47 @@ async function famBranch(id,gen){
   const mine=fam,run=famRun,node=mine.nodes.get(id);
   famSay(side==='back'?'Collecting what it cites…':'Collecting who cites it…');
   try{
-    await famLoad(id,side,new Set(famVisible().map(n=>n.id)));
+    await famLoad(id,side);
     // mientras tanto se pudo elegir otra rama
     if(fam!==mine||run!==famRun||mine.open[side][depth-1]!==id)return;
     famDraw(true);
-    if(!famVisible().some(n=>n.parent===id&&Math.sign(n.gen)===Math.sign(gen)))
-      famSay(side==='back'?(node.refs.size?'Its references are already shown closer to your paper.':'OpenAlex lists no references for this paper.'):'No other citing papers found.');
+    const shown=famVisible().filter(n=>n.parent===id&&Math.sign(n.gen)===Math.sign(gen)).length,total=famTotal(node,side);
+    famSay(!shown?(side==='back'?(node.refs.size?'Its references are already shown closer to your paper.':'OpenAlex lists no references for this paper.'):'No other citing papers found.')
+      :'Showing '+shown+' of '+famNum(total)+(side==='back'?' papers it cites':' papers that cite it')
+        +($('famorder').value!=='cited'&&total>FAM_POOL?' (ordered among its '+FAM_POOL+' most cited). Download the list to see more.':'.'));
     if(!$('famcard').hidden&&$('famcard').dataset.id===id)famCard(id);
   }catch(err){if(fam===mine&&run===famRun)famSay('Error: '+err.message)}
 }
 // cuánto se relaciona cada artículo con el anterior (el que está un paso más cerca del tuyo)
 function famScore(n,by){
   const prev=n.parent&&fam.nodes.get(n.parent);
-  if(!prev)return null;
-  const a=by==='refs'?n.refs:new Set(n.paper.terms),b=by==='refs'?prev.refs:new Set(prev.paper.terms);
-  return a.size&&b.size?common(a,b):null;
+  return prev?famCommon(n,prev,by):null;
 }
 const famRoot=()=>({shape:Object.hasOwn(FAM_SHAPES,$('famshape').value)?$('famshape').value:'star',color:$('famcolor').value});
 // posiciones y colores: lo usan la pantalla y las exportaciones
 function famModel(){
   const by=$('famheat').value,years=$('famby').value==='year',nodes=famVisible(),me=famRoot();
-  const SLOT=118,LEVEL=165,x=new Map([[fam.root,0]]),y=new Map(),marks=[];
-  // cada nivel se centra sobre el paper abierto del que cuelga
+  const SLOT=118,LEVEL=165,SUB=88,WRAP=10,x=new Map([[fam.root,0]]),y=new Map([[fam.root,0]]),marks=[],levels=new Map([[0,{y:0}]]);
+  const edge={'-1':0,'1':0};
+  // cada nivel se centra sobre el paper abierto del que cuelga; muchos se reparten en varias filas
   [...new Set(nodes.map(n=>n.gen))].filter(g=>g).sort((a,b)=>Math.abs(a)-Math.abs(b)).forEach(g=>{
-    const row=nodes.filter(n=>n.gen===g).sort((a,b)=>(+a.paper.year||0)-(+b.paper.year||0)),mid=x.get(row[0].parent);
-    row.forEach((n,i)=>x.set(n.id,mid+(i-(row.length-1)/2)*SLOT));
+    const row=nodes.filter(n=>n.gen===g),sign=Math.sign(g),mid=x.get(row[0].parent),start=edge[sign]+sign*LEVEL;
+    const lines=Math.ceil(row.length/WRAP),per=Math.ceil(row.length/lines);
+    row.forEach((n,i)=>{
+      const line=Math.floor(i/per),size=Math.min(per,row.length-line*per);
+      x.set(n.id,mid+(i%per-(size-1)/2)*SLOT+(line%2?SLOT/2:0));
+      y.set(n.id,start+sign*line*SUB);
+    });
+    edge[sign]=start+sign*(lines-1)*SUB;
+    levels.set(g,{y:start,parent:row[0].parent,shown:row.length});
   });
-  nodes.forEach(n=>y.set(n.id,n.gen*LEVEL));
   if(years){
     const list=[...new Set(nodes.map(n=>+n.paper.year||0))].sort((a,b)=>a-b);
     list.forEach((year,i)=>{
       const row=nodes.filter(n=>(+n.paper.year||0)===year).sort((a,b)=>x.get(a.id)-x.get(b.id));
       let last=-Infinity;
       row.forEach(n=>{y.set(n.id,i*100);const at=Math.max(x.get(n.id),last+SLOT*0.9);x.set(n.id,at);last=at});
-      marks.push({y:i*100,text:year?String(year):'no year'});
+      marks.push({id:'year '+year,y:i*100,text:year?String(year):'no year'});
     });
   }
   const scores=new Map(nodes.map(n=>[n.id,famScore(n,by)])),max=Math.max(1,...[...scores.values()].map(v=>v||0));
@@ -5048,8 +5076,9 @@ function famModel(){
   if($('famall').checked)nodes.forEach(young=>young.refs.forEach(old=>{
     if(where.has(old)&&old!==young.id&&!tree.has(old+' '+young.id)&&!tree.has(young.id+' '+old))links.push({a:old,b:young.id,main:false});
   }));
-  const names=years?[]:[...new Set(nodes.map(n=>n.gen))].map(g=>({y:g*LEVEL,x:left-130,
-    text:g===0?'Your paper':g===-1?'It cites':g<-1?'Cited '+(-g)+' steps back':g===1?'Cite it':g===2?'Cite those':'Generation +'+g}));
+  const names=years?[]:[...levels].map(([g,v])=>({id:'level '+g,y:v.y,x:left-150,
+    text:(g===0?'Your paper':g===-1?'It cites':g<-1?'Cited '+(-g)+' steps back':g===1?'Cite it':g===2?'Cite those':'Generation +'+g)
+      +(g?'\n'+v.shown+' of '+famNum(famTotal(fam.nodes.get(v.parent),g<0?'back':'forward')):'')}));
   return {points,where,links,marks:years?marks:names,max:Math.max(0,...[...scores.values()].map(v=>v||0)),by};
 }
 const famStyle=()=>[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(fill)','border-width':1.5,'border-color':css('--ink'),label:'data(label)',
@@ -5059,7 +5088,7 @@ const famStyle=()=>[{selector:'node',style:{width:'data(size)',height:'data(size
   {selector:'.unknown',style:{'border-style':'dashed'}},
   // el paper cuya rama está abierta
   {selector:'.open',style:{'border-width':4,'font-weight':600,'underlay-color':css('--accent'),'underlay-opacity':0.55,'underlay-padding':7,'underlay-shape':'ellipse'}},
-  {selector:'.mark',style:{width:1,height:1,'background-opacity':0,'border-width':0,color:css('--mute'),'font-size':14,'text-valign':'center','text-margin-y':0,events:'no'}},
+  {selector:'.mark',style:{'text-wrap':'wrap',width:1,height:1,'background-opacity':0,'border-width':0,color:css('--mute'),'font-size':14,'text-valign':'center','text-margin-y':0,events:'no'}},
   {selector:'edge',style:{width:'data(w)','line-color':css('--mute'),opacity:0.75,'curve-style':'straight'}},
   {selector:'.extra',style:{'line-style':'dashed',opacity:0.18,'curve-style':'unbundled-bezier','control-point-distances':45,'control-point-weights':0.5}}];
 // actualiza el dibujo sin rehacerlo, para que lo que se mantiene se desplace hasta su lugar
@@ -5077,7 +5106,7 @@ function famDraw(fit){
     famCy.on('tap',ev=>{if(ev.target===famCy)$('famcard').hidden=true});
   }
   const nodes=[...m.points.map(p=>({data:{id:p.id,fill:p.fill,size:2*p.r,shape:p.shape,label:p.lines.join('\n')},at:{x:p.x,y:p.y},from:p.parent,classes:[p.root?'root':'',p.unknown?'unknown':'',p.open?'open':''].join(' ').trim()})),
-    ...m.marks.map(k=>({data:{id:'mark '+k.text,label:k.text},at:{x:k.x,y:k.y},classes:'mark',fixed:true}))];
+    ...m.marks.map(k=>({data:{id:k.id,label:k.text},at:{x:k.x,y:k.y},classes:'mark',fixed:true}))];
   const links=m.links.map(l=>({data:{id:(l.main?'t ':'x ')+l.a+' '+l.b,source:l.a,target:l.b,w:l.main?1.2+2.8*l.heat:0.8},classes:l.main?'':'extra'}));
   const wanted=new Set([...nodes,...links].map(e=>e.data.id));
   famCy.elements().stop(true);
@@ -5140,33 +5169,118 @@ function famCard(id){
   }
   const tools=add('div','','tools');
   const act=(text,run)=>{const b=add('button',text,'',tools);b.type='button';b.onclick=()=>run(b);return b};
-  const more=side=>async b=>{
-    b.disabled=true;famSay('Collecting papers…');
-    const mine=fam,run=famRun,node=mine.nodes.get(id),before=famVisible().length;
-    node.side[side].count+=FAM_STEP;
-    try{
-      await famLoad(id,side,new Set(famVisible().map(v=>v.id)));
-      if(fam!==mine||run!==famRun)return;
-      famDraw(true);
-      if(famVisible().length===before)famSay(side==='back'?'No more references listed for this paper.':'No more citing papers found.');
-      else b.disabled=false;
-    }catch(err){b.disabled=false;famSay('Error: '+err.message)}
-  };
-  if(!n.gen){act('More of what it cites',more('back'));act('More that cite it',more('forward'))}
-  else{
-    const side=n.gen<0?'back':'forward';
-    if(fam.open[side][Math.abs(n.gen)-1]===id)act(side==='back'?'More of what it cites':'More that cite it',more(side));
-    act('Start a tree here',()=>famOpen(p));
-  }
+  if(n.gen)act('Start a tree here',()=>famOpen(p));
   const url=link(p);
   if(url){const a=add('a','Open paper ↗');a.href=url;a.target='_blank';a.rel='noopener'}
   add('p',p.abstract||'No abstract available.','abstract');
 }
+// ---------- lista de todo lo relacionado con las ramas abiertas ----------
+const FAM_CAP=5000;
+const FAM_COLORS={'0':['Yellow','FFE699'],'-1':['Light orange','FCE4D6'],'-2':['Orange','F4B183'],'-3':['Brown','C9A27E'],'1':['Light blue','DDEBF7'],'2':['Blue','9DC3E6'],'3':['Purple','C5B4E3']};
+const famColor=g=>FAM_COLORS[Math.max(-3,Math.min(3,g))];
+async function famEvery(node,side,tell){
+  const select='id,doi,title,publication_year,authorships,primary_location,cited_by_count,referenced_works,keywords,mesh,ids',out=[];
+  if(side==='back'){
+    for(const part of chunks([...node.refs],50)){
+      out.push(...((await openalex('works',{filter:'openalex_id:'+part.join('|'),'per-page':50,select}))?.results||[]));
+      tell(out.length);
+    }
+    return {works:out,total:node.refs.size};
+  }
+  let cursor='*',total=0;
+  while(cursor&&out.length<FAM_CAP){
+    const json=await openalex('works',{filter:'cites:'+node.id,sort:'cited_by_count:desc','per-page':200,cursor,select});
+    out.push(...(json?.results||[]));
+    total=json?.meta?.count||out.length;
+    cursor=json?.results?.length?json.meta?.next_cursor:null;
+    tell(out.length,total);
+  }
+  return {works:out,total};
+}
+// generación 0 es tu paper; negativas, hacia atrás; positivas, hacia adelante
+async function famRows(){
+  const mine=fam,root=mine.nodes.get(mine.root),inTree=new Set(famVisible().map(n=>n.id));
+  const branches=[[root,'back',-1],[root,'forward',1]];
+  ['back','forward'].forEach(side=>mine.open[side].forEach((id,i)=>{if(inTree.has(id))branches.push([mine.nodes.get(id),side,(i+2)*(side==='back'?-1:1)])}));
+  const name=n=>((n.paper.author||'?')+' '+n.paper.year).trim(),cut=[];
+  const row=(n,gen,relation,from)=>{
+    const p=n.paper;
+    return {gen,cells:[gen,famColor(gen)[0],relation,from?name(from):'',inTree.has(n.id)?'yes':'no',(p.authors||[]).join('; '),+p.year||'',p.title,p.journal,p.doi,n.citedBy,
+      from?famCommon(n,from,'refs')??'':'',from?famCommon(n,from,'terms')??'':'']};
+  };
+  const rows=[row(root,0,'your paper')];
+  for(const [node,side,gen] of branches){
+    const got=await famEvery(node,side,(n,total)=>famSay('Collecting the list: '+famNum(n)+(total?' of '+famNum(Math.min(total,FAM_CAP)):'')+' ('+name(node)+')…'));
+    if(got.works.length<got.total)cut.push(name(node)+': '+famNum(got.works.length)+' of '+famNum(got.total)+(side==='back'?' references found in OpenAlex':' citing papers, the most cited ones'));
+    got.works.map(famNode).sort((a,b)=>(famCommon(b,node,'refs')??-1)-(famCommon(a,node,'refs')??-1)||b.citedBy-a.citedBy)
+      .forEach(n=>rows.push(row(n,gen,side==='back'?'cited by':'cites',node)));
+  }
+  return {rows,cut,title:root.paper.title};
+}
+const FAM_HEAD=['Generation','Colour','Relation','Connected to','In the tree','Authors','Year','Title','Journal','DOI','Citations','Shared references','Shared terms'];
+async function famXlsx(data){
+  const esc=v=>String(v).replace(/[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,'').slice(0,32000).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const col=i=>String.fromCharCode(65+i);
+  // las celdas de texto van como texto, nunca como fórmulas
+  const sheet=(rows,widths,extra)=>'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    +'<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'
+    +rows.map((r,y)=>'<row r="'+(y+1)+'">'+r.cells.map((v,x)=>{const at='r="'+col(x)+(y+1)+'" s="'+r.style+'"';
+      return typeof v==='number'?'<c '+at+'><v>'+v+'</v></c>':'<c '+at+' t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>'}).join('')+'</row>').join('')
+    +'</sheetData>'+(extra||'')+'</worksheet>';
+  const keys=Object.keys(FAM_COLORS),style=g=>2+keys.indexOf(String(Math.max(-3,Math.min(3,g))));
+  const fills=keys.map(k=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+FAM_COLORS[k][1]+'"/><bgColor indexed="64"/></patternFill></fill>').join('');
+  const styles='<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+    +'<fills count="'+(2+keys.length)+'"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fills+'</fills>'
+    +'<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="'+(2+keys.length)+'"><xf/><xf fontId="1" applyFont="1"/>'
+    +keys.map((k,i)=>'<xf fillId="'+(i+2)+'" applyFill="1"/>').join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const meaning={'0':'Your paper','-1':'Cited by your paper','-2':'Two steps back','-3':'Three or more steps back','1':'Cite your paper','2':'Cite a paper of generation 1','3':'Generation 3 or later'};
+  const legend=[{style:1,cells:['Colour','Generation','Meaning']},
+    ...['-3','-2','-1','0','1','2','3'].map(k=>({style:style(+k),cells:[FAM_COLORS[k][0],+k,meaning[k]]})),
+    {style:0,cells:['']},{style:0,cells:['Family tree of: '+data.title]},{style:0,cells:['Source: OpenAlex. Its citation coverage is not complete.']},
+    ...data.cut.map(t=>({style:0,cells:['Not complete: '+t]}))];
+  const zip=new JSZip(),ns='http://schemas.openxmlformats.org/',doc=ns+'officeDocument/2006/relationships';
+  const type='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+type+'sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="'+type+'styles+xml"/>'
+    +[1,2].map(i=>'<Override PartName="/xl/worksheets/sheet'+i+'.xml" ContentType="'+type+'worksheet+xml"/>').join('')+'</Types>');
+  zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+doc+'/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  zip.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="'+ns+'spreadsheetml/2006/main" xmlns:r="'+doc+'"><sheets><sheet name="Papers" sheetId="1" r:id="rId1"/><sheet name="Colour code" sheetId="2" r:id="rId2"/></sheets></workbook>');
+  zip.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="'+ns+'package/2006/relationships">'
+    +[1,2].map(i=>'<Relationship Id="rId'+i+'" Type="'+doc+'/worksheet" Target="worksheets/sheet'+i+'.xml"/>').join('')+'<Relationship Id="rId3" Type="'+doc+'/styles" Target="styles.xml"/></Relationships>');
+  zip.file('xl/styles.xml',styles);
+  zip.file('xl/worksheets/sheet1.xml',sheet([{style:1,cells:FAM_HEAD},...data.rows.map(r=>({style:style(r.gen),cells:r.cells}))],
+    [11,13,11,18,10,40,7,70,28,28,10,16,13],'<autoFilter ref="A1:'+col(FAM_HEAD.length-1)+(data.rows.length+1)+'"/>'));
+  zip.file('xl/worksheets/sheet2.xml',sheet(legend,[14,12,50]));
+  return zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:type+'sheet'});
+}
+function famCsv(data){
+  const q=v=>'"'+String(v).replace(/^[=+\-@](?!\d+$)/,"'$&").replace(/"/g,'""')+'"';
+  return new Blob(['\ufeff'+[FAM_HEAD,...data.rows.map(r=>r.cells)].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+}
+async function famDownload(kind){
+  if(!fam)return;
+  if(kind==='xlsx'&&typeof JSZip==='undefined')return famSay('The Excel library did not load; use the CSV list.');
+  const buttons=[$('famxlsx'),$('famcsv')];buttons.forEach(b=>b.disabled=true);
+  try{
+    const data=await famRows();
+    save(URL.createObjectURL(kind==='xlsx'?await famXlsx(data):famCsv(data)),'gallium-family-list.'+kind);
+    famSay('List downloaded: '+famNum(data.rows.length)+' rows.'+(data.cut.length?' Not complete: '+data.cut.join('; ')+'.':''));
+  }catch(err){famSay('Error: '+err.message)}
+  buttons.forEach(b=>b.disabled=false);
+}
+$('famxlsx').onclick=()=>famDownload('xlsx');
+$('famcsv').onclick=()=>famDownload('csv');
+$('famn').oninput=()=>{$('famnn').value=$('famn').value;famDraw(false)};
+$('famn').onchange=()=>famDraw(true);
+$('famnn').onchange=()=>{$('famn').value=$('famnn').value;$('famn').value=famCount();$('famnn').value=famCount();famDraw(true)};
+$('famorder').onchange=()=>famDraw(true);
+
 // exportar: el mismo modelo dibujado en lienzo, PDF o PowerPoint
 function famPage(){
   const m=famModel();
   const xs=[...m.points.map(p=>p.x),...m.marks.map(k=>k.x)],ys=m.points.map(p=>p.y);
-  const x0=Math.min(...xs)-70,y0=Math.min(...ys)-80,w=Math.max(Math.max(...xs)+70-x0,640),h=Math.max(...ys)+130-y0;
+  const x0=Math.min(...xs)-90,y0=Math.min(...ys)-80,w=Math.max(Math.max(...xs)+70-x0,640),h=Math.max(...ys)+130-y0;
   return {m,x0,y0,w,h,title:'Family tree · '+fam.nodes.get(fam.root).paper.title,
     legend:(m.by==='refs'?'Shared references':'Shared terms')+' with the previous paper: lighter = less (0), darker = more ('+m.max+'). Source: OpenAlex.'};
 }
@@ -5180,7 +5294,7 @@ function famPaint(page,pen){
     pen.text(p.lines[0],X(p.x),Y(p.y)+p.r+14,11,ink,'center');
     pen.text(p.lines[1],X(p.x),Y(p.y)+p.r+27,10,mute,'center');
   });
-  m.marks.forEach(k=>pen.text(k.text,X(k.x),Y(k.y)+5,14,mute,'center'));
+  m.marks.forEach(k=>k.text.split('\n').forEach((t,i)=>pen.text(t,X(k.x),Y(k.y)+5+i*17,14,mute,'center')));
   pen.text(page.title.length>90?page.title.slice(0,89)+'…':page.title,16,24,16,ink,'left');
   // barra del mapa de calor
   const top=page.h-36;
@@ -5264,7 +5378,8 @@ $('famshape').onchange=$('famcolor').oninput=()=>{
   try{localStorage.setItem('gallium-fam',JSON.stringify(famRoot()))}catch{}
   famDraw(false);
 };
-$('famheat').onchange=$('famall').onchange=()=>famDraw(false);
+$('famheat').onchange=()=>famDraw(true);
+$('famall').onchange=()=>famDraw(false);
 $('famby').onchange=()=>famDraw(true);
 $('famfit').onclick=famFit;
 const famZoom=f=>famCy?.zoom({level:famCy.zoom()*f,renderedPosition:{x:famCy.width()/2,y:famCy.height()/2}});
