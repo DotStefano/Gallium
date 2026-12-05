@@ -211,6 +211,17 @@ label.check{display:flex;gap:8px;align-items:center;margin-top:6px}
 .aboutbody .formula{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
 .aboutbody details{border-top:1px solid var(--line);padding:8px 0}
 .aboutbody summary{cursor:pointer;font-weight:600}
+.flow{display:flex;flex-direction:column;align-items:stretch;margin:8px 0 14px;font-size:12px;line-height:1.35;text-align:center}
+.flow>*+*,.lane>*+*{margin-top:18px;position:relative}
+.flow>*+*::before,.lane>*+*::before{content:'↓';position:absolute;left:0;right:0;top:-17px;height:16px;line-height:16px;color:var(--mute);font-size:13px}
+.flow .box{padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+.flow .box b{display:block;font-size:11px;letter-spacing:.02em;color:var(--link)}
+.flow .start,.flow .head{font-weight:700;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.flow .ask{align-self:center;max-width:100%;padding:7px 16px;border:1.5px dashed var(--accent);border-radius:999px;font-weight:600}
+.flow .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.flow .split.four{grid-template-columns:repeat(4,1fr)}
+.flow .lane{display:flex;flex-direction:column;min-width:0}
+@media(max-width:700px){.flow .split.four{grid-template-columns:1fr 1fr}.flow .split:has(>.lane){grid-template-columns:1fr}.flow .split:has(>.lane)>.lane+.lane{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}}
 .aboutbody .love{margin:22px 0 0;text-align:center;color:var(--mute)}
 .aboutbody .love b{color:#d52b1e;font-weight:400;font-size:16px}
 @media(max-width:700px){#about{width:100vw;height:100dvh;border-radius:0;border:0}}
@@ -635,6 +646,45 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <p>Gallium draws a field of literature as a network: each dot is a paper, and a line joins two papers that are related. It runs entirely in your browser and uses open bibliographic databases.</p>
 
 <h3 id="ab-how">How it works</h3>
+<h4>The steps and decisions at a glance</h4>
+<div class="flow" role="group" aria-label="Diagram of the steps and decisions">
+<div class="box start">What do you give Gallium?</div>
+<div class="split four">
+<div class="box"><b>IF a search</b>Ask the chosen database</div>
+<div class="box"><b>IF a DOI, PMID or PDF</b>Find that paper (a PDF only gives its DOI)</div>
+<div class="box"><b>IF a RIS file</b>Read up to 300 references</div>
+<div class="box"><b>IF a saved map</b>Draw it as saved. End</div>
+</div>
+<div class="ask">Which map type?</div>
+<div class="split">
+<div class="lane">
+<div class="box head">By topics</div>
+<div class="box">Collect the search results, or PubMed’s similar articles</div>
+<div class="box">Apply filters, remove duplicates</div>
+<div class="ask">Do two papers share at least the minimum number of terms?</div>
+<div class="split"><div class="box"><b>YES</b>Link; rarer terms weigh more</div><div class="box"><b>NO</b>No link</div></div>
+<div class="ask">Is the link among the strongest of either paper?</div>
+<div class="split"><div class="box"><b>YES</b>Solid line ───</div><div class="box"><b>NO</b>Hidden link</div></div>
+</div>
+<div class="lane">
+<div class="box head">By citations</div>
+<div class="box">Start from one paper: get its references and citers</div>
+<div class="box">Keep it and the 39 most similar papers</div>
+<div class="ask">Do two papers share references or citers?</div>
+<div class="split"><div class="box"><b>YES</b>Link, with its similarity</div><div class="box"><b>NO</b>No link</div></div>
+<div class="ask">Is the link among the 4 most similar of either paper?</div>
+<div class="split"><div class="box"><b>YES</b>Dashed line - - -</div><div class="box"><b>NO</b>Hidden link</div></div>
+</div>
+</div>
+<div class="box">Detect groups of closely linked papers</div>
+<div class="ask">Is the group one of the 8 largest, with 3 papers or more?</div>
+<div class="split"><div class="box"><b>YES</b>Colour and name</div><div class="box"><b>NO</b>“No topic”</div></div>
+<div class="ask">Does the paper have a link? (or is it the starting paper, a preprint or one you added)</div>
+<div class="split"><div class="box"><b>YES</b>Show it</div><div class="box"><b>NO</b>Hide it, unless “Show papers without links” is on</div></div>
+<div class="ask">By topics with “Separate by topics” on?</div>
+<div class="split"><div class="box"><b>YES</b>One circle per group; inside it, more shared terms mean a shorter link</div><div class="box"><b>NO</b>Force-directed layout; stronger links pull closer</div></div>
+<div class="box start">Graph: size by links, colour by topic, darker is newer</div>
+</div>
 <h4>1. Where you start</h4>
 <ul>
 <li><b>A search:</b> words, MeSH terms or a query with AND, OR and quotes, in PubMed, Europe PMC, OpenAlex, Semantic Scholar, Crossref, arXiv or DBLP.</li>
@@ -672,7 +722,9 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <p>Groups are found by modularity (the first level of the Louvain method) on the weighted network. The 8 largest groups with at least 3 papers get a colour; the rest are “no topic”. A group is named with up to 3 terms that are frequent inside it and uncommon outside.</p>
 <h4>Positions, sizes and colours</h4>
 <ul>
-<li>With <b>Separate by topics</b> (topic maps), each group has its own circle, with the most connected papers near its centre. Otherwise a force-directed layout (CoSE) places linked papers closer together.</li>
+<li><b>Line style:</b> solid lines are links by shared terms; dashed lines are links by citations.</li>
+<li><b>Line length:</b> the more terms two papers share (or the more similar their citations), the shorter the line tends to be. A flat drawing cannot respect every length at once.</li>
+<li>With <b>Separate by topics</b> (topic maps), each group has its own circle, so the length of lines between groups carries no meaning. Otherwise a force-directed layout (CoSE) is used.</li>
 <li>Dot size grows with the number of links. The star is the paper you started from.</li>
 <li>By default the topic gives the colour and newer papers are darker.</li>
 <li>The 3 most connected papers of each group are labelled (all of them in small maps).</li>
@@ -687,7 +739,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 </ul>
 
 <h3 id="ab-faq">FAQ</h3>
-<details><summary>Does the distance between two groups mean anything?</summary><p>No. Read the links, not the distance: groups are arranged to be easy to see.</p></details>
+<details><summary>Does the distance between two groups mean anything?</summary><p>With <b>Separate by topics</b>, no: groups are placed so that they are easy to see. Inside a group, shorter lines tend to mean more shared terms. For the exact terms, tap the line.</p></details>
 <details><summary>Is the biggest dot the most important paper?</summary><p>No. Size shows how many links it has in this map, not its quality or its citation count.</p></details>
 <details><summary>Why are some papers missing?</summary><p>Papers without links are hidden unless you turn on <b>Show papers without links</b> in Filters. A database may also return fewer results than you asked for, and filters remove papers.</p></details>
 <details><summary>Why is a link not drawn?</summary><p>It may share too few terms, not be among the strongest of either paper, or have been cut by you. Open a paper and press <b>Hidden links</b> to see them.</p></details>
@@ -850,16 +902,62 @@ function prune(e,k){
 }
 
 // Cada tema en su propio círculo: los más conectados al centro, y los círculos sin solaparse
-function clusters(gs,ids,deg){
+// largo buscado para un enlace: corto si comparten muchos términos, largo si pocos
+const linkLength=shared=>35+105/(1+0.6*Math.max(0,String(shared||'').split('; ').length-num('min')));
+// acomoda los artículos de un tema para que cada enlace se acerque a su largo
+// (mayorización del estrés; los pares sin enlace usan el camino más corto)
+function byLength(ids,at,links){
+  const n=ids.length,index=new Map(ids.map((id,i)=>[id,i]));
+  const D=new Float64Array(n*n).fill(Infinity),direct=new Uint8Array(n*n),near=ids.map(()=>[]);
+  links.forEach(({data})=>{
+    const i=index.get(data.source),j=index.get(data.target);
+    if(i===undefined||j===undefined)return;
+    const L=linkLength(data.shared);
+    near[i].push([j,L]);near[j].push([i,L]);
+  });
+  if(!near.some(x=>x.length))return;
+  for(let from=0;from<n;from++){
+    const best=D.subarray(from*n,(from+1)*n),done=new Uint8Array(n);
+    best[from]=0;
+    for(;;){
+      let u=-1;
+      for(let i=0;i<n;i++)if(!done[i]&&best[i]<Infinity&&(u<0||best[i]<best[u]))u=i;
+      if(u<0)break;
+      done[u]=1;
+      near[u].forEach(([v,L])=>{if(best[u]+L<best[v])best[v]=best[u]+L});
+    }
+  }
+  near.forEach((list,i)=>list.forEach(([j,L])=>{D[i*n+j]=L;direct[i*n+j]=1}));
+  const p=ids.map(id=>({...at.get(id)}));
+  for(let it=0;it<(n>200?60:150);it++)for(let i=0;i<n;i++){
+    let x=0,y=0,total=0;
+    for(let j=0;j<n;j++){
+      if(i===j)continue;
+      const k=i*n+j,apart=D[k]===Infinity,d=apart?160:D[k];
+      // los enlaces mandan; el resto solo evita que se amontonen
+      const w=(direct[k]?1:apart?0.03:0.12)/(d*d);
+      let dx=p[i].x-p[j].x,dy=p[i].y-p[j].y,r=Math.hypot(dx,dy);
+      if(!r){dx=Math.cos(i);dy=Math.sin(i);r=1}
+      x+=w*(p[j].x+d*dx/r);y+=w*(p[j].y+d*dy/r);total+=w;
+    }
+    p[i]={x:x/total,y:y/total};
+  }
+  const cx=p.reduce((a,q)=>a+q.x,0)/n,cy_=p.reduce((a,q)=>a+q.y,0)/n;
+  ids.forEach((id,i)=>at.set(id,{x:p[i].x-cx,y:p[i].y-cy_}));
+}
+function clusters(gs,ids,deg,links){
   const grouped=new Set(gs.flatMap(g=>g.ids));
   const sets=[...gs.map(g=>g.ids.filter(id=>ids.has(id))),[...ids].filter(id=>!grouped.has(id))].filter(x=>x.length);
   const discs=sets.map(x=>({ids:[...x].sort((a,b)=>(deg[b]||0)-(deg[a]||0)),r:34*Math.sqrt(x.length)+30,rest:!grouped.has(x[0])})).sort((a,b)=>a.rest-b.rest||b.r-a.r);
   const placed=[],out=new Map();
   discs.forEach(d=>{
+    const own=new Map(d.ids.map((id,i)=>{const a=i*2.39996,q=34*Math.sqrt(i+0.3);return [id,{x:q*Math.cos(a),y:q*Math.sin(a)}]}));
+    byLength(d.ids,own,links);
+    d.r=Math.max(...[...own.values()].map(q=>Math.hypot(q.x,q.y)))+30;
     for(let t=0;;t+=0.08){
       const x=6*t*Math.cos(t)*1.4,y=6*t*Math.sin(t);
       if(placed.every(o=>Math.hypot(o.x-x,o.y-y)>=o.r+d.r+($('halo').checked?110:55))){placed.push({x,y,r:d.r});
-        d.ids.forEach((id,i)=>{const a=i*2.39996,q=34*Math.sqrt(i+0.3);out.set(id,{x:x+q*Math.cos(a),y:y+q*Math.sin(a)})});
+        own.forEach((q,id)=>out.set(id,{x:x+q.x,y:y+q.y}));
         break}
     }
   });
@@ -1180,7 +1278,8 @@ function netStyle(){
   return [{selector:'node',style:{width:sizeOf,height:sizeOf,'background-color':colorOf,
       'border-width':$('outline').checked?1.5:2,'border-color':css($('outline').checked?'--ink':'--canvas'),
       label:labelOf,'font-size':9*num('stext'),'font-family':'Inter, sans-serif',color:css('--ink'),'text-valign':'bottom','text-margin-y':4,'min-zoomed-font-size':4}},
-    {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:edgeAlpha,'curve-style':'haystack'}},
+    {selector:'edge',style:{width:e=>(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge'),'line-color':css('--edge'),opacity:edgeAlpha,'curve-style':'haystack',
+      'line-style':citeEdges?'dashed':'solid','line-dash-pattern':[7,4]}},
     {selector:'node[a]',style:{opacity:'data(a)'}},
     {selector:'edge.hov, edge.sel',style:{'line-color':css('--ink'),opacity:1,width:e=>(2.5+Math.min(e.data('w'),20)*0.13)*num('sedge'),'z-index':30}},
     {selector:'node[?main]',style:{'font-size':(citeEdges?9:13)*num('stext'),'font-weight':citeEdges?400:600,'z-index':20,'text-background-color':css('--canvas'),'text-background-opacity':0.8,'text-background-padding':1}},
@@ -2395,10 +2494,10 @@ function draw(){
   cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,wheelSensitivity:0.2,
     elements:[...shown.map(p=>({data:{id:p.id,year:p.year,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||OTHER,pre:p.pre?1:0,main:main.has(p.id)?1:0,size:12+Math.sqrt(deg[p.id]||0)*4}})),...links],
     style:netStyle(),
-    layout:quick?{name:'preset'}:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:citeEdges?x=>60+20*(10-x.data('w')):110,nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
+    layout:quick?{name:'preset'}:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:citeEdges?x=>60+20*(10-x.data('w')):x=>linkLength(x.data('shared')),nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   if(seed)cy.getElementById(seed).addClass('seed');
   if(!citeEdges&&$('bytopic').checked&&gs.length>1){
-    const at=clusters(gs,new Set(shown.map(p=>p.id)),deg);
+    const at=clusters(gs,new Set(shown.map(p=>p.id)),deg,links);
     cy.nodes().forEach(n=>n.position(at.get(n.id())));
   }
   cy.nodes().forEach(n=>n.scratch('base',{...n.position()}));
@@ -3625,7 +3724,8 @@ $('helpbtn').onclick=()=>{
     'Each circle is a paper'+(seedNode()?'; the large marked one is the seed paper':'')+'.',
     $('sizeby').value==='same'?'All circles have the same size.':'Bigger circles have more '+($('sizeby').value==='links'?'links in the map':'weight (see Settings → Nodes and links)')+'.',
     how==='topic'?'Color marks the topic.':(how==='both'?'Color marks the topic; ':'')+'darker circles are newer, lighter ones older.',
-    citeEdges?'A line joins papers with shared references or citations.':'A line joins papers that share terms.',
+    citeEdges?'A dashed line joins papers with shared references or citations; the more similar, the shorter it tends to be.'
+      :'A solid line joins papers that share terms; the more terms, the shorter it tends to be.',
     'Click a paper or a line for details. The scissors cut a link. A paper’s card shows its hidden links.',
     'In Filters: Prior works are the papers most cited by those in the map, Derivative works the ones that cite most of them.'
   ].map(t=>{const el=document.createElement('p');el.textContent=t;return el}));
@@ -4150,12 +4250,14 @@ function buildPdf(format='pdf'){
     doc.setFont(undefined,'normal');
   });
   doc.setDrawColor(css('--edge'));
+  doc.setLineDashPattern(citeEdges?[1.4,0.9]:[],0);
   cy.edges().filter(e=>e.visible()).forEach(e=>{
     doc.setGState(new doc.GState({opacity:1,'stroke-opacity':num('salpha')*(e.data('a')??1)}));
     const a=pt(e.source().position()),b=pt(e.target().position());
     doc.setLineWidth(Math.max(0.05,(0.4+Math.min(e.data('w'),20)*0.13)*num('sedge')*k));
     doc.line(a.x,a.y,b.x,b.y);
   });
+  doc.setLineDashPattern([],0);
   dots().not('.out').forEach(n=>{
     fade(n.data('a')??1);
     const c=pt(n.position()),isSeed=n.hasClass('seed');
@@ -4275,7 +4377,7 @@ function buildPptx(){
   cy.edges().filter(e=>e.visible()).forEach(e=>{
     const a=pt(e.source().position()),b=pt(e.target().position());
     slide.addShape('line',{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y),
-      flipV:(b.x-a.x)*(b.y-a.y)<0,line:{color:css('--edge').slice(1),width:0.5*num('sedge'),transparency:clear(num('salpha')*(e.data('a')??1))}});
+      flipV:(b.x-a.x)*(b.y-a.y)<0,line:{dashType:citeEdges?'dash':'solid',color:css('--edge').slice(1),width:0.5*num('sedge'),transparency:clear(num('salpha')*(e.data('a')??1))}});
   });
   dots().not('.out').forEach(n=>{
     const c=pt(n.position()),d=Math.max(sizeOf(n)*k,0.08);
