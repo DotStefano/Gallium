@@ -3120,7 +3120,7 @@ async function ask(name,url,options={}){
     if(r?.ok)return r.json();
     if(r?.status===404)return null;
     if(attempt===3)throw new Error(name+(!r||r.status===429?' is limiting requests: wait a minute, add a free key in Settings → Data sources, or choose another source'
-      :r.status===401||r.status===403?' rejected the key in Settings → Data sources':' answered '+r.status));
+      :r.status===401||r.status===403?' asks for a valid free key: add it in Settings → Data sources':' answered '+r.status));
     await wait(2000*attempt);
   }
 }
@@ -5187,13 +5187,16 @@ async function famEvery(node,side,tell){
     }
     return {works:out,total:node.refs.size};
   }
-  let cursor='*',total=0;
-  while(cursor&&out.length<FAM_CAP){
-    const json=await openalex('works',{filter:'cites:'+node.id,sort:'cited_by_count:desc','per-page':200,cursor,select});
+  // por número de página: el paginado con cursor de OpenAlex exige clave
+  let total=0;
+  for(let page=1;page<=FAM_CAP/200;page++){
+    let json=null;
+    try{json=await openalex('works',{filter:'cites:'+node.id,sort:'cited_by_count:desc','per-page':200,page,select})}
+    catch(err){if(!out.length)throw err;break} // se entrega lo reunido y se avisa que falta
     out.push(...(json?.results||[]));
     total=json?.meta?.count||out.length;
-    cursor=json?.results?.length?json.meta?.next_cursor:null;
     tell(out.length,total);
+    if((json?.results?.length||0)<200)break;
   }
   return {works:out,total};
 }
