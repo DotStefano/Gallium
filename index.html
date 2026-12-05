@@ -30,6 +30,11 @@ nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .qty{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:8px;align-items:end}
 #filters .qty label{margin:0}
 .qty select{margin-top:4px}
+.qty input{margin-top:4px}
+#nsug[hidden]{display:none}
+#nsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#nsug button{height:30px;padding:0 12px;border-radius:999px;font-size:12.5px}
+#nsug button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .years{display:grid;grid-template-columns:1fr 1fr;gap:0 6px;color:var(--mute)}
 .years span{grid-column:1/-1;margin-bottom:4px}
 #filters .qty input{height:40px}
@@ -463,9 +468,10 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <p id="filthelp"></p>
 <h4>Quantity</h4>
 <div class="qty">
-<label>N° of papers<select id="n"><option>50</option><option selected>100</option><option>200</option></select></label>
+<label>N° of papers<input id="n" type="number" min="5" max="500" step="1" value="100" inputmode="numeric" title="Type any number from 5 to 500"></label>
 <div class="years"><span>Years</span><input id="y1" type="number" aria-label="From year" placeholder="From" min="1800" max="2100"><input id="y2" type="number" aria-label="To year" placeholder="To" min="1800" max="2100"></div>
 </div>
+<div id="nsug" role="group" aria-label="Suggested number of papers"></div>
 <label class="check"><input id="pre" class="inc" type="checkbox"> Include preprints (topic search)</label>
 <h4>Links</h4>
 <label>Minimum shared terms: <b id="minv">2</b><input id="min" type="range" min="1" max="6" value="2"></label>
@@ -484,6 +490,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <button id="pvopen" type="button">Preview, margins and legend</button>
 <div class="export"><button id="png" type="button">PNG</button><button id="pdf" type="button">PDF</button><button id="pptx" type="button">PPTX</button><button id="csv" type="button">CSV</button></div>
 <label>Export title<input id="title" type="text" placeholder="Gallium"></label>
+<label class="check"><input id="withstats" class="inc" type="checkbox"> Include papers and links count</label>
 <label>PNG resolution<select id="res"><option value="2" data-name="Standard">Standard</option><option value="4" data-name="High" selected>High</option><option value="8" data-name="Maximum">Maximum</option></select></label>
 <p id="sizes" role="status"></p>
 </div></details>
@@ -607,6 +614,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <div id="pvcustom" hidden><label>Width (mm)<input id="pgw" type="number" min="80" max="1000"></label><label>Height (mm)<input id="pgh" type="number" min="80" max="1000"></label></div>
 </div>
 <label>Title<input id="pvtitle" type="text" placeholder="Empty: the PNG has no title"></label>
+<label class="check"><input id="pvstats" class="inc" type="checkbox"> Include papers and links count</label>
 <details class="rich" data-key="caption"><summary>Figure caption</summary>
 <div class="rtbar" role="group" aria-label="Text style"><button type="button" data-cmd="bold" title="Bold"><b>B</b></button><button type="button" data-cmd="italic" title="Italic"><i>I</i></button><button type="button" data-cmd="superscript" title="Superscript">x²</button><button type="button" data-cmd="subscript" title="Subscript">x₂</button></div>
 <div class="rtedit" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Figure caption text" data-placeholder="Empty: no caption"></div>
@@ -2345,6 +2353,7 @@ function draw(){
   paintHidden();
   const hidden=papers.length-shown.length;
   $('status').textContent=papers.length+' papers, '+links.length+(citeEdges?' citation connections':' links')+(hidden?', '+hidden+' without links hidden':'')+'.';
+  summary=$('status').textContent;
   later();
 }
 
@@ -2360,6 +2369,8 @@ const pause=()=>new Promise(r=>setTimeout(r,400)); // límite de 3 consultas por
 const cleanDoi=d=>(String(d||'').match(/10\.\d{4,9}\/[^\s"<>]+/)?.[0]||'').replace(/[.,;:)\]}]+$/,'');
 const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'/':p.url?p.url:/^[0-9a-f]{40}$/.test(p.id)?'https://www.semanticscholar.org/paper/'+p.id:'';
 
+// texto de la viñeta con el número de papers y enlaces, para exportarlo
+let summary='';
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   panel('list',false);panel('detail',false);$('detail').replaceChildren();detailId=null;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
@@ -2487,17 +2498,32 @@ function paintFilters(){
   $('filthelp').textContent=cites?'In “By citations”, Exclude applies and Include words filter the result; scope has no effect.'
     :'Separate with commas. A word filters the search; a DOI or PMID adds or removes that paper.';
 }
+// número de papers pedido: cualquiera entre 5 y 500
+const wantedN=()=>Math.min(500,Math.max(5,Math.round(+$('n').value)||100));
+let hitCount=null;
+// sugiere todos los resultados si son pocos y, si no, 100
+function paintSuggest(){
+  const all=hitCount!==null&&hitCount<=200,best=all?Math.max(5,hitCount):100;
+  $('nsug').replaceChildren(...[...new Set([best,50,100,200])].map((n,i)=>{
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',wantedN()===n);
+    b.textContent=i?n:'Suggested: '+(all?'all '+hitCount:n);
+    b.onclick=()=>{$('n').value=n;$('n').dispatchEvent(new Event('input'));later()};
+    return b;
+  }));
+}
 // cuántos resultados daría PubMed con estos filtros
 function countHits(){
   clearTimeout(hitsTimer);
   const run=++hitsJob,text=$('q').value.trim();
-  $('hits').textContent='';
+  $('hits').textContent='';hitCount=null;paintSuggest();
   if($('filters').hidden||mode==='cites'||$('db').value!=='pubmed'||!text||/^\d{6,9}$/.test(text)||cleanDoi(text))return;
   hitsTimer=setTimeout(async()=>{
     const y1=$('y1').value,y2=$('y2').value,dates=y1||y2?{datetype:'pdat',mindate:y1||'1800',maxdate:y2||'2100'}:{};
     try{
       const json=await (await get('esearch.fcgi',{db:'pubmed',retmode:'json',rettype:'count',term:composed(text),...dates})).json();
-      if(run===hitsJob)$('hits').textContent=Number(json.esearchresult.count).toLocaleString('en-US')+' papers in PubMed; showing up to '+$('n').value+'.';
+      if(run!==hitsJob)return;
+      hitCount=Number(json.esearchresult.count);paintSuggest();
+      $('hits').textContent=hitCount.toLocaleString('en-US')+' papers in PubMed; showing up to '+wantedN()+'.';
     }catch{}
   },700);
 }
@@ -2508,8 +2534,11 @@ function filtersOpen(open){
 $('db').addEventListener('change',paintFilters);
 $('filtbtn').onclick=()=>filtersOpen($('filters').hidden);
 ['scope','finc','fex'].forEach(x=>$(x).addEventListener('input',()=>{paintFilters();countHits()}));
-['q','y1','y2','n'].forEach(x=>$(x).addEventListener('input',countHits));
-['finc','fex'].forEach(x=>$(x).addEventListener('keydown',ev=>{if(ev.key==='Enter')$('filtgo').click()}));
+['q','y1','y2'].forEach(x=>$(x).addEventListener('input',countHits));
+// al cambiar solo la cantidad no hace falta volver a contar
+$('n').addEventListener('input',()=>{paintSuggest();if(hitCount!==null)$('hits').textContent=hitCount.toLocaleString('en-US')+' papers in PubMed; showing up to '+wantedN()+'.'});
+$('n').addEventListener('change',()=>{$('n').value=wantedN();paintSuggest()});
+['finc','fex','n'].forEach(x=>$(x).addEventListener('keydown',ev=>{if(ev.key==='Enter')$('filtgo').click()}));
 $('scopen').oninput=()=>{const v=+$('scopen').value;if(Number.isInteger(v)&&v>=1&&v<=4){$('scope').value=v;paintFilters();countHits()}};
 $('scopen').onchange=()=>$('scopen').value=$('scope').value;
 $('filtclear').onclick=()=>{$('scope').value='3';$('finc').value=$('fex').value='';paintFilters();countHits()};
@@ -2539,7 +2568,7 @@ async function search(){
   const dates=y1||y2?{datetype:'pdat',mindate:y1||'1800',maxdate:y2||'2100'}:{};
   const id=start('Searching…');label=text;
   try{
-    const ids=await esearch({sort:'relevance',retmax:$('n').value,term:composed(text),...dates});
+    const ids=await esearch({sort:'relevance',retmax:wantedN(),term:composed(text),...dates});
     if(id!==job)return;
     const wanted=await addWanted(refine(ids.length?await efetch(ids):[]));
     const list=wanted.list;
@@ -2562,6 +2591,7 @@ function setMode(next){
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   const cites=mode==='cites';
   ['n','y1','y2','min'].forEach(x=>$(x).disabled=cites);
+  $('nsug').hidden=cites;paintSuggest();
   $('q').placeholder=cites?'PMID, DOI':'MeSH term, Keyword, PMID, DOI';
   paintFilters();
   $('sourcerow').hidden=!cites;$('dbrow').hidden=cites;
@@ -2739,7 +2769,7 @@ async function fromSeed(text){
     await pause();
     const links=await (await get('elink.fcgi',{dbfrom:'pubmed',db:'pubmed',cmd:'neighbor_score',retmode:'json',id:pmid})).json();
     const near=(links.linksets?.[0]?.linksetdbs?.find(x=>x.linkname==='pubmed_pubmed')?.links||[])
-      .map(x=>String(x.id??x)).filter(x=>x!==pmid).slice(0,+$('n').value-1);
+      .map(x=>String(x.id??x)).filter(x=>x!==pmid).slice(0,wantedN()-1);
     await pause();
     const found=await efetch([pmid,...near]);
     if(id!==job)return;
@@ -2811,18 +2841,27 @@ const SEARCH={
   }},
   openalex:{name:'OpenAlex',run:async(q,y1,y2,n)=>{
     const out=[];
-    for(let page=1;out.length<n&&page<=2;page++){
-      const json=await openalex('works',{search:q,'per-page':Math.min(n,100),page,select:OA_FIELDS,...(y1||y2?{filter:'publication_year:'+(y1||'1800')+'-'+(y2||'2100')}:{})});
+    const size=Math.min(n,100);
+    for(let page=1;out.length<n&&page<=Math.ceil(n/size);page++){
+      const json=await openalex('works',{search:q,'per-page':size,page,select:OA_FIELDS,...(y1||y2?{filter:'publication_year:'+(y1||'1800')+'-'+(y2||'2100')}:{})});
       out.push(...(json?.results||[]).map(fromOA));
-      if((json?.results||[]).length<100)break;
+      if((json?.results||[]).length<size)break;
     }
-    return out;
+    return out.slice(0,n);
   }},
   s2:{name:'Semantic Scholar',run:async(q,y1,y2,n)=>{
     const when=y1||y2?{year:(y1||'')+'-'+(y2||'')}:{};
     let json=null;
     // la búsqueda por relevancia está muy limitada sin clave; la masiva es la alternativa
-    try{json=await s2('paper/search?'+new URLSearchParams({query:q,fields:S2_FIELDS,limit:Math.min(n,100),...when}))}
+    try{
+      const data=[];
+      for(let offset=0;offset<n;offset+=100){
+        const part=await s2('paper/search?'+new URLSearchParams({query:q,fields:S2_FIELDS,offset,limit:Math.min(n-offset,100),...when}));
+        data.push(...(part?.data||[]));
+        if((part?.data||[]).length<Math.min(n-offset,100))break;
+      }
+      json={data};
+    }
     catch{json=await s2('paper/search/bulk?'+new URLSearchParams({query:q,fields:S2_FIELDS,sort:'citationCount:desc',...when}))}
     return (json?.data||[]).slice(0,n).map(fromS2);
   }},
@@ -2885,7 +2924,7 @@ async function searchOther(text,y1,y2){
   const source=SEARCH[$('db').value],id=start('Searching '+source.name+'…');label=text;
   try{
     const query=[text,...included().words].join(' ');
-    let list=unique(await source.run(query,y1,y2,+$('n').value));
+    let list=unique(await source.run(query,y1,y2,wantedN()));
     if(id!==job)return;
     list=refine(list.filter(p=>!excluded().words.some(w=>hasWord(p,w))));
     autoTerms(list);
@@ -2893,7 +2932,9 @@ async function searchOther(text,y1,y2){
     if(id!==job)return;
     if(!wanted.list.length){$('status').textContent='No results in '+source.name+'.'+wanted.note;$('empty').hidden=false;return}
     ready(wanted.list);
+    summary+=' Source: '+source.name+'.';
     $('status').textContent+=' Source: '+source.name+'.'+wanted.note;
+    later();
   }catch(err){fail(id,err)}
 }
 
@@ -3109,12 +3150,12 @@ async function openFile(file){
   else $('status').textContent='Unsupported format: use a PDF, a RIS file or a saved map.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['db','shade','n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['db','shade','n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','withstats','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,label,seed,citeEdges,citeExtra,seedColor,topicStyle,nodeStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,summary,label,seed,citeEdges,citeExtra,seedColor,topicStyle,nodeStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='There is no map to save yet.';return}
@@ -3125,7 +3166,7 @@ const text=v=>String(v??'');
 const texts=v=>Array.isArray(v)?v.map(text):[];
 const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x,y:p.y}:null;
 function restore(map){
-  if(map?.app!=='gallium'||!Array.isArray(map.papers)||!map.papers.length||map.papers.length>500)throw new Error('not a valid Gallium map');
+  if(map?.app!=='gallium'||!Array.isArray(map.papers)||!map.papers.length||map.papers.length>700)throw new Error('not a valid Gallium map');
   const list=map.papers.map(p=>({pre:p.pre===true,added:p.added===true,id:text(p.id),pmid:/^\d*$/.test(p.pmid)?text(p.pmid):'',doi:text(p.doi),year:text(p.year),author:text(p.author),
     title:text(p.title),journal:text(p.journal),abstract:text(p.abstract),authors:texts(p.authors),terms:texts(p.terms),url:/^https:\/\//.test(p.url)?text(p.url):'',source:text(p.source).slice(0,40),via:text(p.via).slice(0,40)}));
   start('Opening the map…');
@@ -3186,6 +3227,7 @@ function restore(map){
   });
   quick=!!map.nodes;
   try{ready(list)}finally{quick=false}
+  if(typeof map.summary==='string'&&map.summary)summary=map.summary.slice(0,200);
   paintPresets();paintKeyMenu();
   guides=(Array.isArray(map.guides)?map.guides:[]).filter(g=>(g?.axis==='x'||g?.axis==='y')&&Number.isFinite(g.at)).slice(0,40).map(g=>({axis:g.axis,at:g.at}));
   syncAids();
@@ -3914,12 +3956,14 @@ function canvasRich(g,st,box,x,y,maxW,align){
   placeRich(box,x,y,maxW,align,(p,px,py,size)=>{g.font=richFont(st,p,size);g.fillText(p.t,px,py)});
   g.restore();
 }
+const statsText=()=>$('withstats').checked?summary:'';
 // espacio que piden en una página (mm): etiqueta arriba a la izquierda, pie abajo
 function pageText(format,measure){
   const [W]=pageSize(format),m=margins(),full=Math.max(20,W-m.left-m.right),mm=25.4/72;
   const make=(st,maxW)=>hasText(st)?wrapRich(st,maxW,st.size*mm,measure?.(st)):null;
   const tag=make(exportStyle.tag,full/2),cap=make(exportStyle.caption,full);
-  return {full,tag,cap,top:Math.max(10,tag?tag.h+2:0),bottom:cap?cap.h+3:0};
+  const head=Math.max(10,tag?tag.h+2:0);
+  return {full,tag,cap,stats:statsText(),statsY:head,top:head+(statsText()?10:0),bottom:cap?cap.h+3:0};
 }
 // dónde van en la página el título, la red y la leyenda (en mm)
 let lastKey=null;
@@ -3967,6 +4011,14 @@ function buildPdf(format='pdf'){
   if(words.tag)writeRich(exportStyle.tag,words.tag,m.left,m.top,words.tag.w+0.5,'left');
   doc.setTextColor(css('--ink'));doc.setFont('helvetica','normal');doc.setFontSize(format==='pptx'?20:14);
   doc.text(doc.splitTextToSize(plain(title()),W-m.left-m.right-after)[0],m.left+after,m.top+(format==='pptx'?6:4));
+  if(words.stats){
+    const size=format==='pptx'?11:9,y=m.top+words.statsY+0.5,text=plain(words.stats);
+    doc.setFontSize(size);
+    const w=Math.min(words.full,doc.getTextWidth(text)+8);
+    doc.setFillColor(css('--panel'));doc.setDrawColor(css('--line'));doc.setLineWidth(0.25);
+    doc.roundedRect(m.left,y,w,7.5,3.75,3.75,'FD');
+    doc.setTextColor(css('--mute'));doc.text(text,m.left+4,y+3.75,{baseline:'middle',maxWidth:words.full-8});
+  }
   const box=cy.elements().boundingBox();
   const area=page.graph;
   const k=Math.min(area.w/box.w,area.h/box.h);
@@ -4089,6 +4141,9 @@ function buildPptx(){
   const after=words.tag?words.tag.w+4:0;
   if(words.tag)richBox(exportStyle.tag,words.tag,m.left,m.top,words.tag.w+4,'left');
   slide.addText(title(),{x:inch(m.left+after),y:inch(m.top),w:inch(W-m.left-m.right-after),h:inch(8),fontSize:20,bold:true,color:ink,margin:0});
+  if(words.stats)slide.addText(words.stats,{shape:'roundRect',rectRadius:inch(4),x:inch(m.left),y:inch(m.top+words.statsY+0.5),
+    w:inch(Math.min(words.full,words.stats.length*2.1+10)),h:inch(8),fill:{color:css('--panel').slice(1)},line:{color:css('--line').slice(1),width:0.75},
+    fontSize:11,color:css('--mute').slice(1),align:'center',valign:'middle',margin:0});
   if(words.cap)richBox(exportStyle.caption,words.cap,m.left,H-m.bottom-words.cap.h,words.full,exportStyle.caption.align);
   const box=cy.elements().boundingBox();
   const area={x:inch(page.graph.x),y:inch(page.graph.y),w:inch(page.graph.w),h:inch(page.graph.h)};
@@ -4205,7 +4260,7 @@ async function buildPng(res=num('res')){
   const unit=c.width/297,space=x=>Math.round(m[x]*unit),px=st=>st.size*25.4/72*unit;
   const tag=hasText(exportStyle.tag)?wrapRich(exportStyle.tag,c.width/2,px(exportStyle.tag)):null;
   const cap=hasText(exportStyle.caption)?wrapRich(exportStyle.caption,c.width,px(exportStyle.caption)):null;
-  const top=Math.round(Math.max(heading?56*k:0,tag?tag.h+2*unit:0)),bottom=cap?Math.ceil(cap.h+3*unit):0;
+  const stats=statsText(),head=Math.round(Math.max(heading?56*k:0,tag?tag.h+2*unit:0)),top=head+(stats?Math.round(56*k):0),bottom=cap?Math.ceil(cap.h+3*unit):0;
   const out=document.createElement('canvas'),o=out.getContext('2d');
   out.width=c.width+space('left')+space('right');out.height=c.height+top+bottom+space('top')+space('bottom');
   o.fillStyle=css('--canvas');o.fillRect(0,0,out.width,out.height);
@@ -4216,7 +4271,14 @@ async function buildPng(res=num('res')){
   if(heading){
     o.fillStyle=css('--ink');o.font='600 '+Math.round(30*k)+'px Inter, system-ui, sans-serif';o.textBaseline='middle';
     const after=tag?tag.w+4*unit:24*k;
-    o.fillText(heading,space('left')+after,space('top')+(tag?Math.min(top,56*k):top)/2,c.width-after-24*k);
+    o.fillText(heading,space('left')+after,space('top')+(tag?Math.min(head,56*k):head)/2,c.width-after-24*k);
+  }
+  if(stats){
+    o.save();o.font=Math.round(20*k)+'px Inter, system-ui, sans-serif';o.textBaseline='middle';
+    const px=space('left')+12*k,py=space('top')+head+8*k,pw=Math.min(c.width-24*k,o.measureText(stats).width+36*k),ph=40*k;
+    o.beginPath();o.roundRect(px,py,pw,ph,ph/2);
+    o.fillStyle=css('--panel');o.fill();o.strokeStyle=css('--line');o.lineWidth=1.5*k;o.stroke();
+    o.fillStyle=css('--mute');o.fillText(stats,px+18*k,py+ph/2,pw-36*k);o.restore();
   }
   if(tag)canvasRich(o,exportStyle.tag,tag,space('left'),space('top'),tag.w,'left');
   if(cap)canvasRich(o,exportStyle.caption,cap,space('left'),y+c.height+3*unit,c.width,exportStyle.caption.align);
@@ -4228,6 +4290,7 @@ function paintExportControls(){
   const l=exportStyle.legend,m=exportStyle.margin,idle=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
   $('pvtitle').value!==$('title').value&&idle('pvtitle',$('title').value);
   $('pvkey').checked=$('withkey').checked;
+  $('pvstats').checked=$('withstats').checked;
   $('mgsame').checked=m.same;$('mguni').hidden=!m.same;$('mgsides').hidden=m.same;
   $('mgall').value=m.all;idle('mgalln',m.all);
   ['top','right','bottom','left'].forEach(x=>idle('mg'+x,m[x]));
@@ -4385,6 +4448,7 @@ $('pvas').onchange=changed;
   changed();
 });
 $('pvtitle').oninput=()=>{$('title').value=$('pvtitle').value;refreshPreview()};
+$('pvstats').onchange=()=>{$('withstats').checked=$('pvstats').checked;changed();later()};
 $('pvkey').onchange=()=>{$('withkey').checked=$('pvkey').checked;changed()};
 $('mgsame').onchange=()=>{
   const m=exportStyle.margin;m.same=$('mgsame').checked;
@@ -4422,7 +4486,7 @@ async function pngSizes(){
   }catch{if(run===sizeJob)$('sizes').textContent='Could not calculate the size.'}
 }
 $('exportmenu').addEventListener('toggle',pngSizes);
-['title','withkey'].forEach(x=>$(x).addEventListener('change',pngSizes));
+['title','withkey','withstats'].forEach(x=>$(x).addEventListener('change',pngSizes));
 $('png').onclick=async()=>{
   if(!cy)return;
   try{(await buildPng()).toBlob(b=>save(URL.createObjectURL(b),'gallium.png'))}
@@ -4451,6 +4515,7 @@ $('tcsv').onclick=()=>{
 paintFilters();
 document.fonts?.addEventListener('loadingdone',()=>placeTitles());
 // al final: necesita todo lo anterior declarado
+paintSuggest();
 document.querySelectorAll('.pagectl').forEach(pageControls);paintPageControls();
 </script>
 </body>

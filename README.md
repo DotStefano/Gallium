@@ -86,6 +86,8 @@ Click a group's name or area to change it, one group or all at once.
 
 The graph sits on a rounded canvas over a squared backdrop. While you drag the legend, alignment guides show when its edges or centre line up with the canvas or the graph (turn them off with **Alignment guides while dragging**).
 
+Under **Filters**, type how many papers you want (5 to 500) or pick one of the suggestions. In **Export**, tick **Include papers and links count** to print that summary on the PNG, PDF or PPTX.
+
 **Settings** has the rest: palettes, background and outer border, grid, guides and ruler, nodes, links and layout. There is also a dark theme.
 
 | Settings | Dark theme |
