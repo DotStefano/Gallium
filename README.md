@@ -114,7 +114,9 @@ Solid lines are links by shared terms and dashed lines are links by citations. T
 
 Press **Family tree** on a map (it starts from the seed paper, or from the paper you have open), or in any paper's card. It is a separate view; **Back to map** returns to the map as you left it.
 
-- **Generations:** the papers it cites, the papers that cite it and the papers that cite those. It opens with the 5 most cited references, the 5 most cited citing papers and 3 for each of them. Tap a paper to open more of its branch, or to start a tree from it.
+- **Generations:** it opens with the 5 most cited references of your paper and the 5 most cited papers that cite it.
+- **Branches:** tap a reference to open what it cites, or a citing paper to open who cites it, and keep going. Only one path stays open on each side: tapping another paper of the same level closes the previous branch and opens the new one. Tap it again to close it. The paper's card has a button to show more.
+- **Your paper:** choose its icon and colour (remembered in your browser).
 - **Heat map:** each circle is shaded by what it shares with the previous paper (one step closer to yours): lighter means less, darker means more. Choose **Shared references** or **Shared terms**. A dashed circle means there is no data.
 - **Layout:** by generation or by year. Solid lines form the tree; dashed lines are other citations between the papers shown.
 - **Export:** PNG, PDF or PowerPoint with editable shapes.
