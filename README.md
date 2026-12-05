@@ -16,6 +16,7 @@
 | [Links and scissors](#links-and-scissors) | See why two papers are joined, and cut the link |
 | [Groups and style](#groups-and-style) | Rename and restyle each topic |
 | [Legend](#legend) | Place and style the topic legend |
+| [Family tree](#family-tree) | Follow what a paper cites and who cites it, shaded by how related they are |
 | [Years and timeline](#years-and-timeline) | Tell old from new papers and filter by year |
 | [Paper list and details](#paper-list-and-details) | Read the papers as a list, open each one and find the ones around the map |
 | [Export](#export) | Get a figure as PNG, PDF or PowerPoint |
@@ -108,6 +109,17 @@ Solid lines are links by shared terms and dashed lines are links by citations. T
 - Drag it by its title, or use the 8 alignment buttons in the **⋯** menu. **Free mode** lets it go anywhere.
 - Drag its corners to scale it, or its sides to change width or height.
 - Click its border to set background, border style, thickness, color and corners.
+
+## Family tree
+
+Press **Family tree** on a map (it starts from the seed paper, or from the paper you have open), or in any paper's card. It is a separate view; **Back to map** returns to the map as you left it.
+
+- **Generations:** the papers it cites, the papers that cite it and the papers that cite those. It opens with the 5 most cited references, the 5 most cited citing papers and 3 for each of them. Tap a paper to open more of its branch, or to start a tree from it.
+- **Heat map:** each circle is shaded by what it shares with the previous paper (one step closer to yours): lighter means less, darker means more. Choose **Shared references** or **Shared terms**. A dashed circle means there is no data.
+- **Layout:** by generation or by year. Solid lines form the tree; dashed lines are other citations between the papers shown.
+- **Export:** PNG, PDF or PowerPoint with editable shapes.
+
+Citations come from OpenAlex, whose coverage is not complete. The tree is not stored in saved maps.
 
 ## Years and timeline
 

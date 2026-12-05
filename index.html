@@ -476,6 +476,32 @@ body.wide #bar{display:none}
 }
 main.slim #timeline{right:auto;left:calc(var(--nl,24px) + 14px);bottom:calc(var(--nb,24px) + 102px);width:min(250px,calc(100% - 28px))}
 main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
+#fam{position:absolute;inset:10px;z-index:12;display:flex;flex-direction:column;overflow:hidden;background:var(--canvas);border:1px solid var(--line);border-radius:20px}
+#fam[hidden],#famcard[hidden]{display:none}
+#fam header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px}
+#fam header label{display:flex;gap:6px;align-items:center;margin:0}
+#fam header select{width:auto;height:30px}
+#fam header button{height:32px;font-size:13px}
+#famtitle{flex:1;min-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.famout{display:flex;gap:6px}
+#famstage{position:relative;flex:1;min-height:0}
+#famnet{position:absolute;inset:0}
+#famstatus{position:absolute;left:12px;top:10px;margin:0;max-width:min(520px,calc(100% - 24px));padding:5px 12px;border-radius:14px;background:var(--panel);font-size:12px;color:var(--mute);pointer-events:none}
+#famstatus:empty{display:none}
+#famlegend{position:absolute;right:12px;bottom:12px;width:210px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:12px}
+#famlegend i{display:block;height:10px;margin:6px 0 3px;border-radius:5px;background:linear-gradient(90deg,#eef0ff,#232a6b)}
+#famlegend span{display:flex;justify-content:space-between}
+#famlegend em{font-style:normal;color:var(--mute)}
+#famlegend small{display:block;margin-top:4px;color:var(--mute)}
+#famtools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}
+#famtools button{width:34px;height:34px;padding:0;background:var(--panel)}
+#famcard{position:absolute;right:12px;top:10px;bottom:auto;width:min(320px,calc(100% - 24px));max-height:calc(100% - 130px);overflow-y:auto;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--canvas);box-shadow:0 8px 30px rgba(20,26,36,.2);font-size:13px}
+#famcard h3{margin:0 24px 6px 0;font-size:15px}
+#famcard p{margin:4px 0}
+#famcard .x{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0}
+#famcard .tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#famcard a{color:var(--link)}
+@media(max-width:700px){#fam{inset:4px}#fam header{gap:6px;padding:6px 8px;font-size:12px}#fam header label span,#famlegend small{display:none}#fam header button,#fam header select{height:30px;font-size:12px;padding:0 8px}#famlegend{width:158px;padding:6px 10px;font-size:11px;right:8px;bottom:8px}#famtools{left:8px;bottom:8px}#famtitle{flex-basis:100%;order:-1}#famcard{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:55%;z-index:2}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -741,6 +767,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <li><b>Search scope</b> (PubMed): 1 title only, 2 title or abstract, 3 all of PubMed with MeSH synonyms, 4 any one of the words.</li>
 <li><b>Include / Exclude:</b> words filter the results; a DOI or PMID adds or removes that paper.</li>
 <li><b>Preprints</b> (optional) come from Europe PMC and have a dashed border.</li>
+<li><b>Family tree</b> (button on the map, or in a paper’s card) is a separate view: what your paper cites, who cites it and who cites those, from OpenAlex. Darker circles share more references (or terms) with the previous paper; the map stays as it was.</li>
 <li><b>Prior works</b> are the papers most cited by those in the map; <b>Derivative works</b> are the ones that cite most of them.</li>
 </ul>
 
@@ -855,9 +882,21 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <button id="tcsv" type="button"></button>
 <button id="tcolorreset" type="button">Back to palette colors</button>
 </div>
-<div id="views" hidden><button id="listbtn" type="button">List view</button></div>
+<div id="views" hidden><button id="listbtn" type="button">List view</button><button id="fambtn" type="button" title="Family tree of the seed paper (or of the open paper): what it cites and who cites it">Family tree</button></div>
 
 
+<section id="fam" hidden aria-label="Family tree">
+<header><button id="famback" type="button">← Back to map</button><b id="famtitle">Family tree</b>
+<label><span>Heat</span><select id="famheat" aria-label="Heat map by"><option value="refs">Shared references</option><option value="terms">Shared terms</option></select></label>
+<label><span>Levels</span><select id="famby" aria-label="Levels"><option value="gen">By generation</option><option value="year">By year</option></select></label>
+<label class="check"><input id="famall" type="checkbox" checked> All citations</label>
+<span class="famout"><button id="fampng" type="button">PNG</button><button id="fampdf" type="button">PDF</button><button id="fampptx" type="button">PowerPoint</button></span></header>
+<div id="famstage"><div id="famnet"></div>
+<p id="famstatus" role="status"></p>
+<div id="famlegend"><b id="famlegt"></b><i></i><span><em>0 · less related</em><em id="fammax"></em></span><small>★ your paper · dashed circle: no data</small></div>
+<div id="famtools"><button id="famout_" type="button" aria-label="Zoom out">−</button><button id="famin" type="button" aria-label="Zoom in">+</button><button id="famfit" type="button" title="Fit to window" aria-label="Fit the tree to the window">⤢</button></div>
+<div id="famcard" hidden></div></div>
+</section>
 </main>
 <aside id="detail" hidden aria-label="Paper details"></aside>
 </div>
@@ -2577,6 +2616,7 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 // texto de la viñeta con el número de papers y enlaces, para exportarlo
 let summary='';
 function start(message){
+  famClose();
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   panel('list',false);panel('detail',false);$('detail').replaceChildren();detailId=null;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
   papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;hiddenFor=null;selected=new Set();seedColor='';topicStyle={};nodeStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
@@ -3670,6 +3710,7 @@ function showPaper(p,note){
   // acciones
   const acts=add('div','','tools');
   const act=(text,run,cls)=>{const b=add('button',text,cls,acts);b.type='button';b.onclick=run;return b};
+  act('Family tree',()=>famOpen(p));
   if((p.pmid||p.doi)&&!(here&&here.id===seed))act('Use as seed',()=>{closePaper();panel('list',false);showRelated();setMode('cites');$('q').value=p.pmid||p.doi;fromSeed(p.pmid||p.doi)});
   if(here){
     act('Center in map',()=>{if(innerWidth<=900)closePaper();centerOn(here.id)});
@@ -4844,6 +4885,307 @@ document.fonts?.addEventListener('loadingdone',()=>placeTitles());
 // al final: necesita todo lo anterior declarado
 paintSuggest();
 paintLengths();
+// ---------- árbol genealógico ----------
+// vista aparte: no cambia el mapa; generaciones hacia atrás (lo que cita) y hacia adelante (quién lo cita)
+const FAM_SELECT=()=>({select:OA_FIELDS});
+const FAM_FIRST=5,FAM_GRAND=3,FAM_MORE=5,FAM_LIGHT='#eef0ff',FAM_DARK='#232a6b';
+let fam=null,famCy=null,famRun=0;
+const famNode=(w,parent,gen)=>({id:oaKey(w.id),paper:fromOA(w),refs:new Set((w.referenced_works||[]).map(oaKey)),citedBy:w.cited_by_count||0,parent,gen});
+const famSay=t=>$('famstatus').textContent=t;
+async function famWork(p){
+  const key=/^W\d+$/.test(oaKey(p.url||''))&&/openalex/.test(p.url||'')?oaKey(p.url):p.doi?'doi:'+encodeURI(p.doi):p.pmid?'pmid:'+p.pmid:'';
+  let w=key?await openalex('works/'+key,FAM_SELECT()):null;
+  if(!w&&p.title){
+    const json=await openalex('works',{search:searchWords(p.title),'per-page':5,...FAM_SELECT()});
+    w=(json?.results||[]).find(x=>plainTitle(x.title)===plainTitle(p.title))||null;
+  }
+  return w;
+}
+// abre ramas: 'back' son las referencias, 'forward' quienes lo citan
+async function famGrow(id,side,count){
+  const f=fam,node=f.nodes.get(id);
+  let queue=node[side];
+  if(!queue)queue=node[side]={list:[],page:0,done:false};
+  if(side==='back'&&!queue.page){
+    const all=[];
+    for(const part of chunks([...node.refs].slice(0,200),50)){
+      const json=await openalex('works',{filter:'openalex_id:'+part.join('|'),'per-page':50,...FAM_SELECT()});
+      all.push(...(json?.results||[]));
+    }
+    queue.list=all.sort((a,b)=>(b.cited_by_count||0)-(a.cited_by_count||0));queue.page=1;queue.done=true;
+  }
+  let added=0;
+  while(added<count){
+    if(!queue.list.length){
+      if(queue.done)break;
+      const json=await openalex('works',{filter:'cites:'+id,sort:'cited_by_count:desc','per-page':50,page:++queue.page,...FAM_SELECT()});
+      queue.list=json?.results||[];
+      if(queue.list.length<50||queue.page>=10)queue.done=true;
+      if(!queue.list.length)break;
+    }
+    const w=queue.list.shift(),key=oaKey(w.id);
+    if(f.nodes.has(key)||sameTitle(w.title)===sameTitle(node.paper.title))continue;
+    f.nodes.set(key,famNode(w,id,node.gen+(side==='back'?-1:1)));added++;
+  }
+  return added;
+}
+async function famOpen(p){
+  if(!p)return;
+  const run=++famRun;
+  closePaper();panel('list',false);
+  $('fam').hidden=false;$('famcard').hidden=true;
+  if(fam&&fam.from===p.id&&fam.complete){famDraw(true);return}
+  fam=null;famCy?.destroy();famCy=null;
+  $('famtitle').textContent='Family tree · '+p.title;
+  famSay('Looking for this paper in OpenAlex…');
+  try{
+    const w=await famWork(p);
+    if(run!==famRun)return;
+    if(!w)throw new Error('OpenAlex does not have this paper, so its citations are unknown');
+    const root=famNode(w,null,0),mine={from:p.id,root:root.id,nodes:new Map([[root.id,root]])};
+    fam=mine;
+    famSay('Collecting the papers it cites…');
+    await famGrow(root.id,'back',FAM_FIRST);
+    if(run!==famRun)return;
+    famDraw(true);
+    famSay('Collecting the papers that cite it…');
+    await famGrow(root.id,'forward',FAM_FIRST);
+    for(const child of [...mine.nodes.values()].filter(n=>n.gen===1)){
+      if(run!==famRun)return;
+      famDraw(true);famSay('Collecting the next generation…');
+      await famGrow(child.id,'forward',FAM_GRAND);
+    }
+    if(run!==famRun)return;
+    mine.complete=true;
+    famDraw(true);
+  }catch(err){if(run===famRun){if(fam)famDraw(true);famSay('Error: '+err.message)}}
+}
+function famClose(){
+  const el=document.getElementById('fam');
+  if(el&&!el.hidden){famRun++;el.hidden=true}
+}
+// cuánto se relaciona cada artículo con el anterior (el que está un paso más cerca del tuyo)
+function famScore(n,by){
+  const prev=n.parent&&fam.nodes.get(n.parent);
+  if(!prev)return null;
+  const a=by==='refs'?n.refs:new Set(n.paper.terms),b=by==='refs'?prev.refs:new Set(prev.paper.terms);
+  return a.size&&b.size?common(a,b):null;
+}
+// posiciones y colores: lo usan la pantalla y las exportaciones
+function famModel(){
+  const by=$('famheat').value,years=$('famby').value==='year',nodes=[...fam.nodes.values()];
+  const kids=new Map();
+  nodes.forEach(n=>{if(n.parent)(kids.get(n.parent)||kids.set(n.parent,[]).get(n.parent)).push(n)});
+  kids.forEach(list=>list.sort((a,b)=>(+a.paper.year||0)-(+b.paper.year||0)));
+  const SLOT=118,LEVEL=165,x=new Map();
+  const side=sign=>{
+    let next=0;
+    const place=n=>{
+      const below=(kids.get(n.id)||[]).filter(k=>Math.sign(k.gen)===sign);
+      if(!below.length){x.set(n.id,next*SLOT);next++;return x.get(n.id)}
+      const at=below.map(place),mid=(at[0]+at.at(-1))/2;
+      x.set(n.id,mid);return mid;
+    };
+    const first=(kids.get(fam.root)||[]).filter(k=>Math.sign(k.gen)===sign);
+    if(!first.length)return;
+    const at=first.map(place),mid=(at[0]+at.at(-1))/2;
+    const shift=id=>{x.set(id,x.get(id)-mid);(kids.get(id)||[]).forEach(k=>{if(Math.sign(k.gen)===sign)shift(k.id)})};
+    first.forEach(k=>shift(k.id));
+  };
+  side(-1);side(1);x.set(fam.root,0);
+  const y=new Map(nodes.map(n=>[n.id,n.gen*LEVEL])),marks=[];
+  if(years){
+    const list=[...new Set(nodes.map(n=>+n.paper.year||0))].sort((a,b)=>a-b);
+    list.forEach((year,i)=>{
+      const row=nodes.filter(n=>(+n.paper.year||0)===year).sort((a,b)=>x.get(a.id)-x.get(b.id));
+      let last=-Infinity;
+      row.forEach(n=>{y.set(n.id,i*100);const at=Math.max(x.get(n.id),last+SLOT*0.9);x.set(n.id,at);last=at});
+      // la fila se centra donde estaba
+      marks.push({y:i*100,text:year?String(year):'no year'});
+    });
+  }
+  const scores=new Map(nodes.map(n=>[n.id,famScore(n,by)])),max=Math.max(1,...[...scores.values()].map(v=>v||0));
+  const left=Math.min(...x.values());
+  marks.forEach(m=>m.x=left-110);
+  const points=nodes.map(n=>{
+    const v=scores.get(n.id),root=n.id===fam.root,unknown=!root&&v===null;
+    return {id:n.id,x:x.get(n.id),y:y.get(n.id),root,unknown,score:v,heat:v===null?0:v/max,
+      fill:root?'#ffc94d':unknown?'#ffffff':mix(FAM_LIGHT,FAM_DARK,v/max),
+      r:root?24:17,
+      lines:[(n.paper.author?n.paper.author+' ':'')+n.paper.year,root?'your paper':v===null?'no data':v+(by==='refs'?' shared ref'+(v===1?'':'s'):' shared term'+(v===1?'':'s'))]};
+  });
+  const where=new Map(points.map(p=>[p.id,p])),tree=new Set(),links=[];
+  // de la referencia (antigua) al que la cita (nuevo)
+  nodes.forEach(n=>{
+    if(!n.parent)return;
+    const [old,young]=n.gen<0?[n.id,n.parent]:[n.parent,n.id];
+    tree.add(old+' '+young);links.push({a:old,b:young,heat:where.get(n.id).heat,main:true});
+  });
+  if($('famall').checked)nodes.forEach(young=>young.refs.forEach(old=>{
+    if(fam.nodes.has(old)&&old!==young.id&&!tree.has(old+' '+young.id)&&!tree.has(young.id+' '+old))links.push({a:old,b:young.id,main:false});
+  }));
+  const names=years?[]:[...new Set(nodes.map(n=>n.gen))].map(g=>({y:g*LEVEL,x:left-130,
+    text:g===0?'Your paper':g===-1?'It cites':g<-1?'Cited '+(-g)+' steps back':g===1?'Cite it':g===2?'Cite those':'Generation +'+g}));
+  return {points,where,links,marks:years?marks:names,max:Math.max(0,...[...scores.values()].map(v=>v||0)),by};
+}
+function famDraw(fit){
+  if(!fam||$('fam').hidden)return;
+  const m=famModel(),keep=famCy&&{zoom:famCy.zoom(),pan:{...famCy.pan()}},picked=famCy?.$(':selected').first().id();
+  famCy?.destroy();
+  famCy=cytoscape({container:$('famnet'),minZoom:0.05,maxZoom:4,wheelSensitivity:0.2,layout:{name:'preset'},
+    elements:[...m.points.map(p=>({data:{id:p.id,fill:p.fill,size:2*p.r,label:p.lines.join('\n')},position:{x:p.x,y:p.y},classes:p.root?'root':p.unknown?'unknown':''})),
+      ...m.marks.map((k,i)=>({data:{id:'mark'+i,label:k.text},position:{x:k.x,y:k.y},classes:'mark',grabbable:false,selectable:false})),
+      ...m.links.map((l,i)=>({data:{id:'link'+i,source:l.a,target:l.b,w:l.main?1.2+2.8*l.heat:0.8},classes:l.main?'':'extra'}))],
+    style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(fill)','border-width':1.5,'border-color':css('--ink'),label:'data(label)',
+        'text-wrap':'wrap','text-valign':'bottom','text-margin-y':4,'font-size':11,'font-family':'Inter, sans-serif',color:css('--ink'),'min-zoomed-font-size':5,
+        'text-background-color':css('--canvas'),'text-background-opacity':0.85,'text-background-padding':1}},
+      {selector:'.root',style:{shape:'star','border-width':2.5,'font-weight':600}},
+      {selector:'.unknown',style:{'border-style':'dashed'}},
+      {selector:'.mark',style:{width:1,height:1,'background-opacity':0,'border-width':0,color:css('--mute'),'font-size':14,'text-valign':'center','text-margin-y':0,events:'no'}},
+      {selector:'node:selected',style:{'border-width':5}},
+      {selector:'edge',style:{width:'data(w)','line-color':css('--mute'),opacity:0.75,'curve-style':'straight','target-arrow-shape':'none'}},
+      {selector:'.extra',style:{'line-style':'dashed',opacity:0.18,'curve-style':'unbundled-bezier','control-point-distances':45,'control-point-weights':0.5}}]});
+  famCy.on('tap','node[fill]',ev=>famCard(ev.target.id()));
+  famCy.on('tap',ev=>{if(ev.target===famCy)$('famcard').hidden=true});
+  if(fit||!keep)famFit();else famCy.viewport(keep);
+  if(picked)famCy.getElementById(picked).select();
+  $('famlegt').textContent=(m.by==='refs'?'Shared references':'Shared terms')+' with the previous paper';
+  $('fammax').textContent=m.max+' · more';
+  const back=m.points.length-1,none=!fam.nodes.get(fam.root).refs.size;
+  famSay(back+' related papers. Tap one to see it and open its branch.'+(none?' OpenAlex lists no references for your paper, so there are no ancestors.':''));
+}
+function famFit(){
+  if(!famCy)return;
+  famCy.fit(famCy.elements(),48);
+  // en pantallas angostas no se achica tanto que no se lea: se centra en tu artículo
+  const least=Math.min(0.55,famCy.height()/500);
+  if(famCy.zoom()<least){famCy.zoom(least);famCy.center(famCy.getElementById(fam.root))}
+  if(famCy.zoom()>1.4){famCy.zoom(1.4);famCy.center()}
+}
+function famCard(id){
+  const node=fam.nodes.get(id),p=node.paper,box=$('famcard');box.replaceChildren();box.scrollTop=0;box.hidden=false;
+  const add=(tag,text,cls,parent=box)=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el};
+  const x=add('button','✕','x');x.type='button';x.setAttribute('aria-label','Close');x.onclick=()=>box.hidden=true;
+  add('h3',p.title);
+  add('p',[p.authors?.slice(0,3).join(', ')+(p.authors?.length>3?' …':''),p.year,p.journal].filter(Boolean).join(' · '),'muted');
+  add('p',node.citedBy+' citations (OpenAlex)','muted');
+  if(node.parent){
+    const prev=fam.nodes.get(node.parent),v=famScore(node,'refs'),t=famScore(node,'terms');
+    add('p','With '+(prev.paper.author||'the previous paper')+' '+prev.paper.year+': '+(v===null?'references unknown':v+' shared references')+' · '+(t===null?'terms unknown':t+' shared terms'));
+  }
+  const tools=add('div','','tools');
+  const act=(text,run)=>{const b=add('button',text,'',tools);b.type='button';b.onclick=()=>run(b);return b};
+  const grow=side=>async b=>{
+    b.disabled=true;famSay('Collecting papers…');
+    const mine=fam,run=famRun;
+    try{
+      const added=await famGrow(id,side,FAM_MORE);
+      if(fam!==mine||run!==famRun)return;
+      famDraw(false);
+      if(added)famFit();else famSay(side==='back'?'No more references listed for this paper.':'No more citing papers found.');
+      b.disabled=!added;
+    }catch(err){b.disabled=false;famSay('Error: '+err.message)}
+  };
+  if(node.gen<=0)act(node.back?'More of what it cites':'Show what it cites',grow('back'));
+  if(node.gen>=0)act(node.forward?'More that cite it':'Show who cites it',grow('forward'));
+  if(node.gen!==0)act('Start a tree here',()=>famOpen(p));
+  const url=link(p);
+  if(url){const a=add('a','Open paper ↗');a.href=url;a.target='_blank';a.rel='noopener'}
+  add('p',p.abstract||'No abstract available.','abstract');
+}
+// exportar: el mismo modelo dibujado en lienzo, PDF o PowerPoint
+function famPage(){
+  const m=famModel();
+  const xs=[...m.points.map(p=>p.x),...m.marks.map(k=>k.x)],ys=m.points.map(p=>p.y);
+  const x0=Math.min(...xs)-70,y0=Math.min(...ys)-80,w=Math.max(Math.max(...xs)+70-x0,640),h=Math.max(...ys)+130-y0;
+  return {m,x0,y0,w,h,title:'Family tree · '+fam.nodes.get(fam.root).paper.title,
+    legend:(m.by==='refs'?'Shared references':'Shared terms')+' with the previous paper: lighter = less (0), darker = more ('+m.max+'). Source: OpenAlex.'};
+}
+// dibuja con un «lápiz» común: line, circle, star, text
+function famPaint(page,pen){
+  const {m,x0,y0}=page,X=v=>v-x0,Y=v=>v-y0,ink=css('--ink'),mute=css('--mute');
+  m.links.forEach(l=>{const a=m.where.get(l.a),b=m.where.get(l.b);
+    pen.line(X(a.x),Y(a.y),X(b.x),Y(b.y),l.main?mute:mix(mute,css('--canvas'),0.55),l.main?1.2+2.8*l.heat:0.8,!l.main)});
+  m.points.forEach(p=>{
+    (p.root?pen.star:pen.circle)(X(p.x),Y(p.y),p.r,p.fill,ink,p.unknown);
+    pen.text(p.lines[0],X(p.x),Y(p.y)+p.r+14,11,ink,'center');
+    pen.text(p.lines[1],X(p.x),Y(p.y)+p.r+27,10,mute,'center');
+  });
+  m.marks.forEach(k=>pen.text(k.text,X(k.x),Y(k.y)+5,14,mute,'center'));
+  pen.text(page.title.length>90?page.title.slice(0,89)+'…':page.title,16,24,16,ink,'left');
+  // barra del mapa de calor
+  const top=page.h-36;
+  for(let i=0;i<20;i++)pen.circle(24+i*9,top,6,mix(FAM_LIGHT,FAM_DARK,i/19),mix(FAM_LIGHT,FAM_DARK,i/19),false);
+  pen.text(page.legend,16,top+24,11,mute,'left');
+}
+const famStar=(x,y,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*0.5:r*1.2;return [x+q*Math.cos(a),y+q*Math.sin(a)]});
+function famCanvas(page,k){
+  const c=document.createElement('canvas'),g=c.getContext('2d');
+  c.width=Math.round(page.w*k);c.height=Math.round(page.h*k);g.scale(k,k);
+  g.fillStyle=css('--canvas');g.fillRect(0,0,page.w,page.h);
+  const shape=(fill,stroke,dashed)=>{g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=1.5;g.setLineDash(dashed?[4,3]:[]);g.stroke();g.setLineDash([])};
+  famPaint(page,{
+    line:(a,b,x,y,color,w,dashed)=>{g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.strokeStyle=color;g.lineWidth=w;g.setLineDash(dashed?[6,5]:[]);g.stroke();g.setLineDash([])},
+    circle:(x,y,r,fill,stroke,dashed)=>{g.beginPath();g.arc(x,y,r,0,2*Math.PI);shape(fill,stroke,dashed)},
+    star:(x,y,r,fill,stroke,dashed)=>{g.beginPath();famStar(x,y,r).forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();shape(fill,stroke,dashed)},
+    text:(t,x,y,size,color,align)=>{g.font=size+'px Inter, system-ui, sans-serif';g.textAlign=align;g.fillStyle=color;g.fillText(t,x,y)}});
+  return c;
+}
+$('fampng').onclick=()=>{
+  if(!fam)return;
+  const page=famPage();
+  famCanvas(page,Math.min(3,8000/page.w,8000/page.h)).toBlob(blob=>{
+    const url=URL.createObjectURL(blob);save(url,'gallium-family-tree.png');
+  });
+};
+$('fampdf').onclick=()=>{
+  if(!fam)return;
+  if(typeof jspdf==='undefined')return famSay('The PDF library did not load.');
+  const page=famPage(),k=Math.min(0.75,5000/page.w,5000/page.h),W=page.w*k,H=page.h*k;
+  const doc=new jspdf.jsPDF({orientation:W>=H?'landscape':'portrait',unit:'pt',format:[W,H]});
+  doc.setFillColor(css('--canvas'));doc.rect(0,0,W,H,'F');
+  // la fuente estándar solo cubre Latin-1
+  const plain=t=>String(t).replace(/ł/g,'l').replace(/Ł/g,'L').replace(/…/g,'...').replace(/★/g,'*').replace(/[^\x20-\xff]/g,c=>c.normalize('NFKD').replace(/[^\x20-\x7e]/g,'')||'?');
+  const paint=(fill,stroke,dashed)=>{doc.setFillColor(fill);doc.setDrawColor(stroke);doc.setLineWidth(1.5*k);doc.setLineDashPattern(dashed?[4*k,3*k]:[],0)};
+  famPaint(page,{
+    line:(a,b,x,y,color,w,dashed)=>{doc.setDrawColor(color);doc.setLineWidth(w*k);doc.setLineDashPattern(dashed?[6*k,5*k]:[],0);doc.line(a*k,b*k,x*k,y*k)},
+    circle:(x,y,r,fill,stroke,dashed)=>{paint(fill,stroke,dashed);doc.circle(x*k,y*k,r*k,'FD')},
+    star:(x,y,r,fill,stroke,dashed)=>{paint(fill,stroke,dashed);const p=famStar(x,y,r);
+      doc.lines(p.map((q,i)=>{const n=p[(i+1)%p.length];return [(n[0]-q[0])*k,(n[1]-q[1])*k]}),p[0][0]*k,p[0][1]*k,[1,1],'FD',true)},
+    text:(t,x,y,size,color,align)=>{doc.setFontSize(size*k);doc.setTextColor(color);doc.text(plain(t),x*k,y*k,{align})}});
+  doc.save('gallium-family-tree.pdf');
+};
+$('fampptx').onclick=()=>{
+  if(!fam)return;
+  if(typeof PptxGenJS==='undefined')return famSay('The PowerPoint library did not load.');
+  const page=famPage(),pptx=new PptxGenJS(),W=13.333,H=7.5;
+  pptx.defineLayout({name:'wide',width:W,height:H});pptx.layout='wide';
+  const slide=pptx.addSlide(),hex=c=>c.replace('#','').toUpperCase();
+  slide.background={color:hex(css('--canvas'))};
+  const k=Math.min(W/page.w,H/page.h),dx=(W-page.w*k)/2,dy=(H-page.h*k)/2,X=v=>dx+v*k,Y=v=>dy+v*k,pt=v=>v*k*72;
+  const shape=(type,x,y,r,fill,stroke,dashed)=>slide.addShape(type,{x:X(x-r),y:Y(y-r),w:2*r*k,h:2*r*k,fill:{color:hex(fill)},line:{color:hex(stroke),width:Math.max(0.25,pt(1.5)),dashType:dashed?'dash':'solid'}});
+  famPaint(page,{
+    line:(a,b,x,y,color,w,dashed)=>slide.addShape('line',{x:X(Math.min(a,x)),y:Y(Math.min(b,y)),w:Math.abs(x-a)*k,h:Math.abs(y-b)*k,flipH:x<a,flipV:y<b,line:{color:hex(color),width:Math.max(0.25,pt(w)),dashType:dashed?'dash':'solid'}}),
+    circle:(x,y,r,fill,stroke,dashed)=>shape('ellipse',x,y,r,fill,stroke,dashed),
+    star:(x,y,r,fill,stroke,dashed)=>shape('star5',x,y,r*1.2,fill,stroke,dashed),
+    text:(t,x,y,size,color,align)=>{const w=align==='left'?page.w-x:240;
+      slide.addText(t,{x:X(align==='left'?x:x-w/2),y:Y(y-size),w:w*k,h:size*1.4*k,fontSize:Math.max(1,pt(size)),color:hex(color),fontFace:'Arial',align,valign:'middle',margin:0,wrap:false})}});
+  pptx.writeFile({fileName:'gallium-family-tree.pptx'});
+};
+$('fambtn').onclick=()=>{
+  const p=papers.find(x=>x.id===seed)||papers.find(x=>x.id===detailId);
+  if(!p){$('status').textContent='Open a paper first: tap it, then press Family tree.';return}
+  famOpen(p);
+};
+$('famback').onclick=famClose;
+$('famheat').onchange=$('famall').onchange=()=>famDraw(false);
+$('famby').onchange=()=>famDraw(true);
+$('famfit').onclick=famFit;
+const famZoom=f=>famCy?.zoom({level:famCy.zoom()*f,renderedPosition:{x:famCy.width()/2,y:famCy.height()/2}});
+$('famin').onclick=()=>famZoom(1.25);
+$('famout_').onclick=()=>famZoom(0.8);
+$('theme').addEventListener('click',()=>famDraw(false));
+
 document.querySelectorAll('.pagectl').forEach(pageControls);paintPageControls();
 </script>
 </body>
