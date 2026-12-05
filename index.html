@@ -621,7 +621,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 </svg>
 <strong>Drop your paper here</strong>
 <span>PDF, RIS or map · or click to choose a file</span>
-<span>The PDF is not uploaded: only its DOI is used.</span>
+<span>The PDF is not uploaded: only its DOI or title is sent.</span>
 </button>
 <div id="corner" hidden><button id="helpbtn" type="button" title="How to read the map" aria-label="How to read the map" aria-expanded="false">?</button><button id="toseed" type="button" title="Center on the seed paper" aria-label="Center on the seed paper"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="yearbtn" type="button" title="Timeline by year" aria-label="Timeline by year" aria-pressed="true"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-6M9.3 20V8M14.6 20v-9M20 20V4"/></svg></button></div>
 <div id="help" hidden role="dialog" aria-label="How to read the map"></div>
@@ -655,7 +655,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <div class="box start">What do you give Gallium?</div>
 <div class="split four">
 <div class="box"><b>IF a search</b>Ask the chosen database</div>
-<div class="box"><b>IF a DOI, PMID or PDF</b>Find that paper (a PDF only gives its DOI)</div>
+<div class="box"><b>IF a DOI, PMID or PDF</b>Find that paper (a PDF gives its DOI or title). Not in PubMed? Use OpenAlex</div>
 <div class="box"><b>IF a RIS file</b>Read up to 300 references</div>
 <div class="box"><b>IF a saved map</b>Draw it as saved. End</div>
 </div>
@@ -694,14 +694,14 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <h4>1. Where you start</h4>
 <ul>
 <li><b>A search:</b> words, MeSH terms or a query with AND, OR and quotes, in PubMed, Europe PMC, OpenAlex, Semantic Scholar, Crossref, arXiv or DBLP.</li>
-<li><b>One paper:</b> type its DOI or PMID, or drop its PDF. The PDF stays on your computer: Gallium reads the DOI from its metadata or first two pages and sends only that.</li>
+<li><b>One paper:</b> type its DOI or PMID, or drop its PDF. The PDF stays on your computer: Gallium reads its DOI, arXiv number or PMID from the first pages, or else its title, and sends only that.</li>
 <li><b>A reference list:</b> drop a RIS file (the first 300 references); terms are completed from PubMed.</li>
 <li><b>A saved map:</b> open the file to get it back as you left it.</li>
 </ul>
 <h4>2. Which papers are collected</h4>
 <ul>
 <li><b>By topics, from a search:</b> the number of papers you ask for (5 to 500), ranked by the relevance of the database. Duplicates are removed.</li>
-<li><b>By topics, from one paper:</b> that paper and its closest “similar articles” according to PubMed.</li>
+<li><b>By topics, from one paper:</b> that paper and its closest “similar articles” according to PubMed. If PubMed does not have it, Gallium uses OpenAlex: related papers, papers with a similar title, its references and the papers that cite it (Crossref if OpenAlex does not have it either).</li>
 <li><b>By citations, from one paper:</b> that paper and the 39 most similar to it by shared references and shared citers.</li>
 </ul>
 <h4>3. From papers to graph</h4>
@@ -2956,7 +2956,7 @@ $('source').onchange=()=>{
   setMode('cites');
   if(seed)fromSeed(seed);
 };
-async function fromSeed(text){
+async function fromSeed(text,read){
   if(mode==='cites'&&$('source').value==='open')return fromOpen(text);
   if(mode==='cites'&&GRAPHS[$('source').value])return fromGraph(text,$('source').value);
   const id=start('Looking for the seed paper…');
@@ -2969,7 +2969,16 @@ async function fromSeed(text){
       if(found.length)first=(await efetch(found)).find(p=>p.doi.toLowerCase()===doi.toLowerCase());
       pmid=first?.pmid||'';
     }
-    if(!pmid)throw new Error('that paper is not in PubMed'+(doi?' (DOI '+doi+')':''));
+    if(!pmid){
+      // fuera de PubMed se sigue con las bases abiertas
+      if(mode==='cites'){
+        if(!doi)throw new Error('citation maps need a DOI or a PMID');
+        await fromGraph(doi,'openalex');
+        if(cy&&citeEdges)$('status').textContent+=' Not in PubMed: built with OpenAlex.';
+        return;
+      }
+      return await outsidePubMed(id,text,read);
+    }
     if(mode==='cites')return await fromCitations(id,pmid,doi);
     await pause();
     const links=await (await get('elink.fcgi',{dbfrom:'pubmed',db:'pubmed',cmd:'neighbor_score',retmode:'json',id:pmid})).json();
@@ -2990,6 +2999,63 @@ async function fromSeed(text){
     if(innerWidth>900){showPaper(p,'Seed paper (star).');fitView();syncZoom()}
     $('status').textContent+=wanted.note;
   }catch(err){fail(id,err)}
+}
+
+// mapa por temas alrededor de un artículo que PubMed no tiene:
+// relacionados, búsqueda por su título, sus referencias y quienes lo citan
+async function outsidePubMed(id,input,read){
+  const n=wantedN(),each=Math.min(n,100);
+  $('status').textContent='Not in PubMed: looking in OpenAlex…';
+  let doi=cleanDoi(input);
+  const key=doi?'doi:'+encodeURI(doi):/^W\d+$/.test(input)?input:'pmid:'+input.replace(/\D/g,'');
+  const select=OA_FIELDS+',related_works';
+  let w=await openalex('works/'+key,{select});
+  // un DOI mal leído del PDF: se intenta con el título
+  if(!w&&read?.titles.length){
+    const other=await findByTitle(read);
+    if(other&&other!==input)return outsidePubMed(id,other);
+  }
+  if(id!==job)return;
+  let main,groups,via='OpenAlex';
+  if(w){
+    main=fromOA(w);doi=main.doi||doi;
+    const short=x=>x.split('/').pop();
+    const list=async params=>{try{return ((await openalex('works',{select:OA_FIELDS,...params}))?.results||[]).map(fromOA)}catch{return []}};
+    const byId=async urls=>{
+      const out=[];
+      for(const part of chunks((urls||[]).slice(0,each).map(short),50))out.push(...await list({filter:'openalex_id:'+part.join('|'),'per-page':50}));
+      return out;
+    };
+    $('status').textContent='Collecting related papers…';
+    groups=[await byId(w.related_works),await list({search:searchWords(main.title),'per-page':each}),
+      await byId(w.referenced_works),await list({filter:'cites:'+short(w.id),sort:'cited_by_count:desc','per-page':each})];
+  }else{
+    const work=doi&&(await ask('Crossref','https://api.crossref.org/works/'+encodeURIComponent(doi)))?.message;
+    if(!work?.title?.[0])throw new Error('no open database knows that paper'+(doi?' (DOI '+doi+')':'')+'; search its title instead');
+    via='Crossref';
+    main=record({source:via,key:doi,doi,title:work.title[0],year:work.issued?.['date-parts']?.[0]?.[0],journal:work['container-title']?.[0],abstract:work.abstract,
+      authors:(work.author||[]).map(a=>[a.family||a.name,a.given].filter(Boolean).join(', ')),terms:work.subject});
+    groups=[await SEARCH.crossref.run(searchWords(main.title),'','',n)];
+  }
+  if(id!==job)return;
+  // una de cada grupo por turno, sin repetir
+  const mixed=[main];
+  for(let i=0;mixed.length<n*2&&groups.some(g=>i<g.length);i++)groups.forEach(g=>{if(g[i])mixed.push(g[i])});
+  let list=unique(mixed).slice(0,n);
+  list=refine(list,main.id,true);
+  autoTerms(list);
+  const wanted=await addWanted(list);
+  if(id!==job)return;
+  list=wanted.list;
+  if(list.length<2)throw new Error('no related papers found for that one');
+  label='Seed: '+main.title.slice(0,60);
+  $('q').value=doi||input;
+  seed=main.id;
+  ready(list);
+  summary+=' Source: '+via+'.';
+  if(innerWidth>900){showPaper(list.find(p=>p.id===main.id),'Seed paper (star).');fitView();syncZoom()}
+  $('status').textContent+=' Not in PubMed: built with '+via+'.'+wanted.note;
+  later();
 }
 
 // ---------- otras fuentes de artículos ----------
@@ -3259,18 +3325,52 @@ async function freePdf(p,btn){
   }catch{say('Unpaywall did not answer')}
 }
 
-async function doiFromPdf(file){
+// de un PDF se saca lo que permita reconocer el artículo: DOI, arXiv, PMID y título
+async function readPdf(file){
   if(typeof pdfjsLib==='undefined')throw new Error('the PDF reader did not load');
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   // isEvalSupported:false evita que un PDF malicioso ejecute código
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
   const meta=await pdf.getMetadata().catch(()=>null);
-  const fromMeta=cleanDoi(JSON.stringify([meta?.info,meta?.metadata?.getAll?.()]).replace(/\\\//g,'/'));
-  if(fromMeta)return fromMeta;
-  for(let n=1;n<=Math.min(2,pdf.numPages);n++){
-    const text=(await (await pdf.getPage(n)).getTextContent()).items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('');
-    const doi=cleanDoi(text);
-    if(doi)return doi;
+  const out={id:cleanDoi(JSON.stringify([meta?.info,meta?.metadata?.getAll?.()]).replace(/\\\//g,'/')),titles:[],page:''};
+  for(let n=1;n<=Math.min(3,pdf.numPages);n++){
+    const items=(await (await pdf.getPage(n)).getTextContent()).items;
+    const text=items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('');
+    out.page+=' '+text;
+    if(n===1){
+      // el título suele ser el texto más grande de la primera página
+      const bySize=new Map();
+      items.forEach(x=>{
+        const size=Math.round(Math.hypot(x.transform[2],x.transform[3])*2)/2;
+        if(x.str.trim())bySize.set(size,(bySize.get(size)||'')+x.str+' ');
+      });
+      out.titles=[...bySize].sort((a,b)=>b[0]-a[0]).map(x=>x[1].replace(/\s+/g,' ').trim())
+        .filter(t=>t.length>=15&&t.length<=300&&/\p{L}{3,}\s+\p{L}{2,}/u.test(t)).slice(0,3);
+    }
+  }
+  const given=String(meta?.info?.Title||'').trim();
+  if(given.length>=15&&!/^(microsoft word|untitled)|\.(docx?|pdf|tex|indd)$/i.test(given))out.titles.unshift(given);
+  if(!out.id){
+    const arxiv=out.page.match(/arXiv:\s*(\d{4}\.\d{4,5})/i),pmid=out.page.match(/PMID:?\s*(\d{6,9})/);
+    out.id=cleanDoi(out.page)||(arxiv?'10.48550/arxiv.'+arxiv[1]:'')||(pmid?pmid[1]:'');
+  }
+  return out;
+}
+const plainTitle=t=>sameTitle(String(t||'').normalize('NFKD'));
+const searchWords=t=>String(t).normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim().slice(0,200);
+// busca en OpenAlex el artículo cuyo título aparece en las primeras páginas
+async function findByTitle(read){
+  const page=plainTitle(read.page);
+  for(const title of read.titles){
+    const json=await openalex('works',{search:searchWords(title),'per-page':8,select:'id,doi,title,ids,cited_by_count'});
+    const same=(json?.results||[]).filter(w=>{
+      const t=plainTitle(w.title);
+      return t.length>=15&&(page.includes(t)||plainTitle(title)===t);
+    }).sort((a,b)=>b.cited_by_count-a.cited_by_count);
+    if(same.length){
+      const w=same[0];
+      return cleanDoi(w.doi)||w.ids?.pmid?.split('/').pop()||w.id.split('/').pop();
+    }
   }
   return '';
 }
@@ -3345,10 +3445,14 @@ async function openFile(file){
   if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
     const id=start('Reading the PDF…');
     try{
-      const doi=await doiFromPdf(file);
+      const read=await readPdf(file);
       if(id!==job)return;
-      if(!doi)throw new Error('no DOI found in the PDF; paste the DOI or PMID in the search box');
-      await fromSeed(doi);
+      let found=read.id;
+      if(!found&&read.titles.length){$('status').textContent='No DOI in the PDF: looking for its title…';found=await findByTitle(read)}
+      if(id!==job)return;
+      if(!found)throw new Error(plainTitle(read.page).length<100?'this PDF has no readable text (a scanned image); type its DOI or title in the search box'
+        :'could not recognise this paper; type its DOI or title in the search box');
+      await fromSeed(found,read);
     }catch(err){fail(id,err)}
   }else if(/\.json$/i.test(file.name))await openMap(file);
   else if(/\.(ris|txt)$/i.test(file.name))await fromRIS(file);

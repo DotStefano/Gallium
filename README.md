@@ -27,7 +27,9 @@
 3. Click a paper to read about it, or a link to see what joins two papers.
 4. **Export** the figure, or **Save** the map to reopen it later.
 
-You can also drop a **PDF** (its DOI is read in your browser) or a **RIS** file on the canvas.
+You can also drop a **PDF** or a **RIS** file on the canvas. The PDF is read in your browser: Gallium looks for its DOI, arXiv number or PMID, and otherwise searches OpenAlex for its title.
+
+Papers that are not in PubMed work too: the map is then built with OpenAlex (related papers, similar titles, references and citing papers), or Crossref if OpenAlex does not have the paper. A scanned PDF without readable text cannot be recognised.
 
 ## Topic map
 
@@ -176,7 +178,7 @@ arXiv and CORE do not accept requests from a web page, which is why arXiv is rea
 
 OpenAlex and Semantic Scholar limit anonymous requests. A free key of your own, entered in Settings → Data sources, helps; it stays in your browser.
 
-Searches go from your browser straight to these services. A dropped PDF is not uploaded: only its DOI is sent to look the paper up.
+Searches go from your browser straight to these services. A dropped PDF is not uploaded: only its DOI, arXiv number, PMID or title is sent to look the paper up.
 
 ## Built with
 
