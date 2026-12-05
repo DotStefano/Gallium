@@ -879,7 +879,7 @@ function placeTitles(){
     if(!free.length)return;
     const box=free.boundingBox({includeLabels:false}),x=(box.x1+box.x2)/2,y=(box.y1+box.y2)/2;
     const ring=ringOf(key),bg=bgOf(key),seen=ring||bg>0;
-    const r=Math.max(...free.map(n=>Math.hypot(n.position('x')-x,n.position('y')-y)+n.width()/2))+14;
+    const r=Math.max(...free.map(n=>Math.hypot(n.position('x')-x,n.position('y')-y)+sizeOf(n)/2))+14;
     cy.add({data:{id:'halo-'+key,ring:true,d:2*r,key,on:ring?1:0,color:ringColorOf(key),dash:dashOf(key),bg:bg/100,bgColor:bgColorOf(key),a:alphaOf(key)/100},
       position:{x,y},classes:'halo',selectable:false,grabbable:!fixed.has(key),pannable:fixed.has(key)});
     const top=seen?y-r-6:box.y1-6;
@@ -1087,6 +1087,8 @@ function netStyle(){
     {selector:'.halo, .topic',style:{opacity:'data(a)'}},
     {selector:'node[ringimg]',style:{'background-image':'data(ringimg)','background-width':'160%','background-height':'160%','background-clip':'none',
       'background-image-containment':'over','bounds-expansion':e=>e.width()*0.35,'text-margin-y':e=>4+e.width()*0.28}},
+    {selector:'node.big',style:{width:e=>sizeOf(e)*GROW,height:e=>sizeOf(e)*GROW,'z-index':25,'min-zoomed-font-size':0}},
+    {selector:'.seed.big',style:{width:48*scale*GROW,height:48*scale*GROW}},
     {selector:'edge.ghost',style:{'line-color':'#e5484d',width:1.2,opacity:0.85,'underlay-color':'#ff4d55','underlay-opacity':0.2,'underlay-padding':3,'z-index':0}},
     {selector:'.faded',style:{opacity:0.08}},
     {selector:'.out',style:{display:'none'}}];
@@ -1385,8 +1387,10 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape')$('keystyle').hidden=true})
 addEventListener('pointerdown',ev=>{if(!ev.target.closest('#keystyle,#keyedge,#undo,#redo'))$('keystyle').hidden=true},true);
 
 // ancla: decide si una esfera arrastra su tema o se mueve sola
-let anchorId=null,anchorKey=null,anchorTimer=0;
-function hideAnchor(){clearTimeout(anchorTimer);$('anchor').hidden=true;$('opbtn').hidden=true;anchorId=anchorKey=null}
+let anchorId=null,anchorKey=null,anchorTimer=0,groupTimer=0;
+const GROW=1.4; // cuánto crece la esfera bajo el cursor
+const shrink=()=>cy?.nodes('.big').removeClass('big');
+function hideAnchor(){clearTimeout(anchorTimer);clearTimeout(groupTimer);shrink();$('anchor').hidden=true;$('opbtn').hidden=true;anchorId=anchorKey=null}
 function paintAnchor(){
   const group=anchorKey!==null,on=group?fixed.has(anchorKey):!loose.has(anchorId),b=$('anchor');
   b.setAttribute('aria-pressed',on);
@@ -1472,6 +1476,7 @@ document.addEventListener('pointerdown',ev=>{if(opKey&&!ev.target.closest('#oppo
 addEventListener('keydown',ev=>{if(ev.key==='Escape')closeOpacity()});
 function showAnchor(n){
   const anchored=$('branch').checked&&topics.some(t=>t.ids.includes(n.id()));
+  clearTimeout(groupTimer);shrink();n.addClass('big');
   anchorId=n.id();anchorKey=null;
   const p=n.renderedPosition(),r=n.renderedWidth()/2;
   placeAnchor(p.x+r*0.5,p.y-r*0.5-26,anchored);
@@ -1480,12 +1485,18 @@ function showAnchor(n){
 function showGroupAnchor(key){
   const title=cy.getElementById('topic-'+key),halo=cy.getElementById('halo-'+key);
   if(!title.length&&!halo.length)return;
-  anchorKey=key;anchorId=null;
+  shrink();anchorKey=key;anchorId=null;
   if(title.length&&!title.data('curve')){const box=title.renderedBoundingBox({includeLabels:false});return placeAnchor(box.x2+2,(box.y1+box.y2)/2-14)}
   const p=halo.renderedPosition();
   placeAnchor(p.x-14,p.y-halo.renderedWidth()/2-14);
 }
-const hideAnchorSoon=()=>{clearTimeout(anchorTimer);anchorTimer=setTimeout(hideAnchor,900)};
+const hideAnchorSoon=()=>{clearTimeout(anchorTimer);anchorTimer=setTimeout(hideAnchor,anchorId!==null?450:900)};
+// al salir de una esfera hacia sus botones se pasa por el área del grupo: no se los quita enseguida
+function overGroup(key){
+  clearTimeout(groupTimer);
+  if(anchorId===null)return showGroupAnchor(key);
+  groupTimer=setTimeout(()=>showGroupAnchor(key),600);
+}
 function toggleFixed(key){
   fixed.has(key)?fixed.delete(key):fixed.add(key);
   placeTitles();paintFix();
@@ -1496,13 +1507,17 @@ function paintFix(){
   $('tfix').innerHTML=$('anchor').innerHTML.replace('<svg','<svg width="14" height="14" style="vertical-align:-2px"');
   $('tfix').append(on?' Pinned: does not move':' Free: can be dragged');
 }
+$('net').addEventListener('pointerleave',ev=>{
+  if(ev.relatedTarget?.closest?.('#anchor,#opbtn,#oppop'))return;
+  if(!$('opbtn').hidden)hideAnchorSoon();
+});
 $('anchor').onclick=()=>{
   if(anchorKey!==null){toggleFixed(anchorKey);return paintAnchor()}
   loose.has(anchorId)?loose.delete(anchorId):loose.add(anchorId);paintAnchor();
 };
-$('anchor').onpointerenter=()=>clearTimeout(anchorTimer);
+$('anchor').onpointerenter=()=>{clearTimeout(anchorTimer);clearTimeout(groupTimer)};
 $('anchor').onpointerleave=hideAnchorSoon;
-$('opbtn').onpointerenter=()=>clearTimeout(anchorTimer);
+$('opbtn').onpointerenter=()=>{clearTimeout(anchorTimer);clearTimeout(groupTimer)};
 $('opbtn').onpointerleave=hideAnchorSoon;
 addEventListener('keydown',ev=>{if(ev.key==='Escape')hideTip()});
 $('tfix').onclick=()=>{
@@ -1742,8 +1757,9 @@ function dragGroups(){
     group=null;
     if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;placeTitles()})}
   });
-  cy.on('mouseover tap','.halo,.topic',ev=>showGroupAnchor(ev.target.data('key')));
-  cy.on('mouseout','.halo,.topic',hideAnchorSoon);
+  cy.on('mouseover','.halo,.topic',ev=>overGroup(ev.target.data('key')));
+  cy.on('tap','.halo,.topic',ev=>showGroupAnchor(ev.target.data('key')));
+  cy.on('mouseout','.halo,.topic',()=>{clearTimeout(groupTimer);if(anchorId===null)hideAnchorSoon()});
 }
 
 function legend(gs){
@@ -2217,6 +2233,10 @@ function dragTopics(){
   });
   cy.on('free','node',ev=>{drag=null;if(!ev.target.hasClass('ring'))showAnchor(ev.target)});
   cy.on('mouseover tap','node[^ring]',ev=>showAnchor(ev.target));
+  // al volver a la misma esfera desde fuera del mapa no llega otro mouseover
+  cy.on('mousemove','node[^ring]',ev=>{
+    if(!ev.originalEvent?.buttons&&($('opbtn').hidden||anchorId!==ev.target.id()))showAnchor(ev.target);
+  });
   cy.on('mouseout','node[^ring]',hideAnchorSoon);
   cy.on('viewport',()=>{hideAnchor();closeOpacity()});
 }
@@ -2259,7 +2279,7 @@ function draw(){
   cy.on('free','node[^ring]',placeTitles);
   let pending=false;
   cy.on('drag','node[^ring]',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;placeTitles()})});
-  cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');showPaper(papers.find(x=>x.id===ev.target.id()));showAnchor(ev.target)});
+  cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');showPaper(papers.find(x=>x.id===ev.target.id()));if(matchMedia('(hover:none)').matches)showAnchor(ev.target)});
   cy.on('tap','edge',ev=>{
     const e=ev.target;
     if(!e.hasClass('ghost'))return showEdge(e,ev.renderedPosition);
@@ -2281,6 +2301,7 @@ function draw(){
   });
   cy.on('tap',ev=>{
     const t=ev.target,ring=t!==cy&&/^(halo|topic)-/.test(t.id());
+    if(t===cy)hideAnchor();
     if(!ring)closeTopicPop();
     if(t===cy||ring){showHidden(null);cy.elements().removeClass('faded');closeEdge()}
     if(ring)openTopicPop(t.id().replace(/^(halo|topic)-/,''),ev.renderedPosition);

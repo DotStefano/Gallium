@@ -75,7 +75,7 @@ To keep the map readable, each paper only keeps its strongest links. Click a pap
 
 Click a group's name or area to change it, one group or all at once.
 
-**Opacity and ring** for one cluster or one paper: point at the cluster name or at a sphere and press the two-circles button. Set the opacity (1 to 100) with the slider or the number box, and add a ring with its own color, from a solid line to a dotted one. Rings and opacity are saved with the map and kept in exported figures.
+**Opacity and ring** for one cluster or one paper: point at the cluster name or at a sphere (it grows a little) and press the two-circles button. Set the opacity (1 to 100) with the slider or the number box, and add a ring with its own color, from a solid line to a dotted one. Rings and opacity are saved with the map and kept in exported figures.
 
 ![Options of one topic: name, ring, background and node color and shape](docs/img/group-options.jpg)
 
