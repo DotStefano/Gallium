@@ -5640,6 +5640,16 @@ function autInstitution(affiliation){
   const find=re=>parts.find(x=>re.test(x)&&!sub.test(x));
   return find(/univ|hospital|h[ôo]pital|klinik|clinic|\bchu\b/i)||find(/instit|cent(er|re|ro)|foundation|agency|council|academy|college|ministry/i)||parts.find(x=>!sub.test(x)&&x.length>3)||parts[0]||'';
 }
+// «University of Heidelberg», «Heidelberg University» y «Universität Heidelberg» son la misma
+const autInstKey=name=>autNorm(String(name).replace(/\(.*?\)/g,' ')).split(' ').map(t=>/^universi(ty|tat|dad|te|ta|dade)$/.test(t)?'university':t)
+  .filter(t=>t&&!/^(of|de|del|di|da|the|la|le)$/.test(t)).sort().join(' ');
+// deja una sola forma de escribir cada institución: la más frecuente
+function autUnify(people){
+  const seen=new Map();
+  people.forEach(p=>p.inst.forEach((n,name)=>{const k=autInstKey(name),names=seen.get(k)||seen.set(k,new Map()).get(k);names.set(name,(names.get(name)||0)+n)}));
+  const best=new Map([...seen].map(([k,names])=>[k,[...names].sort((a,b)=>b[1]-a[1])[0][0]]));
+  people.forEach(p=>{const merged=new Map();p.inst.forEach((n,name)=>{const to=best.get(autInstKey(name));merged.set(to,(merged.get(to)||0)+n)});p.inst=merged});
+}
 // lo escrito puede venir como «Apellido, Nombre», «Apellido AB» o «Nombre Apellido»
 function autSame(person,query){
   const tokens=autNorm(query.replace(/,/g,' ')).split(' ').filter(Boolean),last=autNorm(person.last).split(' ').filter(Boolean);
@@ -5731,6 +5741,7 @@ function autBuild(found){
     const keys=[...here.keys()].sort();
     for(let a=0;a<keys.length;a++)for(let b=a+1;b<keys.length;b++)count(pairs,keys[a]+'\n'+keys[b]);
   });
+  autUnify([me,...people.values()]);
   const ranked=map=>[...map].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   people.forEach(p=>{p.insts=ranked(p.inst);p.main=p.insts[0]||''});
   me.insts=ranked(me.inst);
