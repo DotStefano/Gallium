@@ -291,6 +291,7 @@ main.ruled #zoom{left:calc(var(--nl,24px) + 28px)}
 #views{position:absolute;z-index:2;left:calc(var(--nl,24px) + 14px);top:calc(var(--nt,24px) + 58px);display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 28px)}
 #views button{height:32px;font-size:13px;background:var(--panel)}
 #lenbtn[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#lenbtn{width:100%;margin-top:10px}
 #lenbtn[hidden]{display:none}
 #work{flex:1;min-height:0;display:flex;position:relative}
 #work>main{flex:1}
@@ -599,6 +600,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <p class="hint">These stay in this browser. They are not saved in map files and are only sent to the service they belong to.</p>
 </details>
 <details class="group"><summary>Layout</summary>
+<button id="lenbtn" type="button" aria-pressed="true"></button><input id="bylen" type="checkbox" checked hidden>
 <label class="check"><input id="center" type="checkbox" disabled> Center on the seed paper</label>
 <p id="centerhint" class="hint">Available when searching by DOI, PMID or PDF.</p>
 <label>Node spacing<input id="spread" type="range" min="1" max="3" step="0.1" value="1.2"></label>
@@ -727,7 +729,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <h4>Positions, sizes and colours</h4>
 <ul>
 <li><b>Line style:</b> solid lines are links by shared terms; dashed lines are links by citations.</li>
-<li><b>Line length:</b> the more terms two papers share (or the more similar their citations), the shorter the line tends to be. A flat drawing cannot respect every length at once. The <b>Distances</b> button over the graph switches this off to space the papers evenly.</li>
+<li><b>Line length:</b> the more terms two papers share (or the more similar their citations), the shorter the line tends to be. A flat drawing cannot respect every length at once. The <b>Distances</b> button in <b>Settings → Layout</b> switches this off to space the papers evenly.</li>
 <li>With <b>Separate by topics</b> (topic maps), each group has its own circle, so the length of lines between groups carries no meaning. Otherwise a force-directed layout (CoSE) is used.</li>
 <li>Dot size grows with the number of links. The star is the paper you started from.</li>
 <li>By default the topic gives the colour and newer papers are darker.</li>
@@ -853,7 +855,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <button id="tcsv" type="button"></button>
 <button id="tcolorreset" type="button">Back to palette colors</button>
 </div>
-<div id="views" hidden><button id="listbtn" type="button">List view</button><button id="lenbtn" type="button" aria-pressed="true"></button><input id="bylen" type="checkbox" checked hidden></div>
+<div id="views" hidden><button id="listbtn" type="button">List view</button></div>
 
 
 </main>
@@ -4737,6 +4739,7 @@ paintFilters();
 document.fonts?.addEventListener('loadingdone',()=>placeTitles());
 // al final: necesita todo lo anterior declarado
 paintSuggest();
+paintLengths();
 document.querySelectorAll('.pagectl').forEach(pageControls);paintPageControls();
 </script>
 </body>
