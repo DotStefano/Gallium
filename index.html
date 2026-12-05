@@ -290,6 +290,8 @@ main.ruled #zoom{left:calc(var(--nl,24px) + 28px)}
 #info .close{position:absolute;right:10px;top:10px;height:28px;width:28px;padding:0;border:0}
 #views{position:absolute;z-index:2;left:calc(var(--nl,24px) + 14px);top:calc(var(--nt,24px) + 58px);display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 28px)}
 #views button{height:32px;font-size:13px;background:var(--panel)}
+#lenbtn[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#lenbtn[hidden]{display:none}
 #work{flex:1;min-height:0;display:flex;position:relative}
 #work>main{flex:1}
 #list,#detail{display:flex;flex-direction:column;flex:none;min-height:0;background:var(--canvas);z-index:7}
@@ -681,8 +683,10 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <div class="split"><div class="box"><b>YES</b>Colour and name</div><div class="box"><b>NO</b>“No topic”</div></div>
 <div class="ask">Does the paper have a link? (or is it the starting paper, a preprint or one you added)</div>
 <div class="split"><div class="box"><b>YES</b>Show it</div><div class="box"><b>NO</b>Hide it, unless “Show papers without links” is on</div></div>
+<div class="ask">Is the “Distances” button set to even?</div>
+<div class="split"><div class="box"><b>YES</b>Even spacing; length means nothing</div><div class="box"><b>NO</b>Shorter lines for papers that share more</div></div>
 <div class="ask">By topics with “Separate by topics” on?</div>
-<div class="split"><div class="box"><b>YES</b>One circle per group; inside it, more shared terms mean a shorter link</div><div class="box"><b>NO</b>Force-directed layout; stronger links pull closer</div></div>
+<div class="split"><div class="box"><b>YES</b>One circle per group</div><div class="box"><b>NO</b>One force-directed layout for the whole map</div></div>
 <div class="box start">Graph: size by links, colour by topic, darker is newer</div>
 </div>
 <h4>1. Where you start</h4>
@@ -723,7 +727,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <h4>Positions, sizes and colours</h4>
 <ul>
 <li><b>Line style:</b> solid lines are links by shared terms; dashed lines are links by citations.</li>
-<li><b>Line length:</b> the more terms two papers share (or the more similar their citations), the shorter the line tends to be. A flat drawing cannot respect every length at once.</li>
+<li><b>Line length:</b> the more terms two papers share (or the more similar their citations), the shorter the line tends to be. A flat drawing cannot respect every length at once. The <b>Distances</b> button over the graph switches this off to space the papers evenly.</li>
 <li>With <b>Separate by topics</b> (topic maps), each group has its own circle, so the length of lines between groups carries no meaning. Otherwise a force-directed layout (CoSE) is used.</li>
 <li>Dot size grows with the number of links. The star is the paper you started from.</li>
 <li>By default the topic gives the colour and newer papers are darker.</li>
@@ -849,7 +853,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <button id="tcsv" type="button"></button>
 <button id="tcolorreset" type="button">Back to palette colors</button>
 </div>
-<div id="views" hidden><button id="listbtn" type="button">List view</button></div>
+<div id="views" hidden><button id="listbtn" type="button">List view</button><button id="lenbtn" type="button" aria-pressed="true"></button><input id="bylen" type="checkbox" checked hidden></div>
 
 
 </main>
@@ -952,8 +956,10 @@ function clusters(gs,ids,deg,links){
   const placed=[],out=new Map();
   discs.forEach(d=>{
     const own=new Map(d.ids.map((id,i)=>{const a=i*2.39996,q=34*Math.sqrt(i+0.3);return [id,{x:q*Math.cos(a),y:q*Math.sin(a)}]}));
-    byLength(d.ids,own,links);
-    d.r=Math.max(...[...own.values()].map(q=>Math.hypot(q.x,q.y)))+30;
+    if($('bylen').checked){
+      byLength(d.ids,own,links);
+      d.r=Math.max(...[...own.values()].map(q=>Math.hypot(q.x,q.y)))+30;
+    }
     for(let t=0;;t+=0.08){
       const x=6*t*Math.cos(t)*1.4,y=6*t*Math.sin(t);
       if(placed.every(o=>Math.hypot(o.x-x,o.y-y)>=o.r+d.r+($('halo').checked?110:55))){placed.push({x,y,r:d.r});
@@ -2494,7 +2500,7 @@ function draw(){
   cy=cytoscape({container:$('net'),minZoom:0.1,maxZoom:6,wheelSensitivity:0.2,
     elements:[...shown.map(p=>({data:{id:p.id,year:p.year,label:(p.author?p.author+' ':'')+p.year,color:color[p.id]||OTHER,pre:p.pre?1:0,main:main.has(p.id)?1:0,size:12+Math.sqrt(deg[p.id]||0)*4}})),...links],
     style:netStyle(),
-    layout:quick?{name:'preset'}:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:citeEdges?x=>60+20*(10-x.data('w')):x=>linkLength(x.data('shared')),nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
+    layout:quick?{name:'preset'}:{name:'cose',animate:false,nodeRepulsion:60000,idealEdgeLength:!$('bylen').checked?110:citeEdges?x=>60+20*(10-x.data('w')):x=>linkLength(x.data('shared')),nodeOverlap:30,gravity:0.4,numIter:2000,padding:60}});
   if(seed)cy.getElementById(seed).addClass('seed');
   if(!citeEdges&&$('bytopic').checked&&gs.length>1){
     const at=clusters(gs,new Set(shown.map(p=>p.id)),deg,links);
@@ -2502,6 +2508,7 @@ function draw(){
   }
   cy.nodes().forEach(n=>n.scratch('base',{...n.position()}));
   topics=gs;
+  paintLengths();
   paintTopics();
   arrange();
   paintYears();
@@ -3346,7 +3353,7 @@ async function openFile(file){
   else $('status').textContent='Unsupported format: use a PDF, a RIS file or a saved map.';
 }
 // el mapa guardado lleva artículos, estilo, nombres de temas y posiciones
-const SETTINGS=['db','shade','n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','halo','iso','pre','title','withstats','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
+const SETTINGS=['db','shade','n','y1','y2','gridmode','smart','ruler','center','scope','finc','fex','source','min','knn','bytopic','bylen','halo','iso','pre','title','withstats','palette','outline','sizeby','snode','seedshape','labels','stext','sedge','salpha','spread','branch','rings','res','withkey'];
 const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
@@ -3724,8 +3731,8 @@ $('helpbtn').onclick=()=>{
     'Each circle is a paper'+(seedNode()?'; the large marked one is the seed paper':'')+'.',
     $('sizeby').value==='same'?'All circles have the same size.':'Bigger circles have more '+($('sizeby').value==='links'?'links in the map':'weight (see Settings → Nodes and links)')+'.',
     how==='topic'?'Color marks the topic.':(how==='both'?'Color marks the topic; ':'')+'darker circles are newer, lighter ones older.',
-    citeEdges?'A dashed line joins papers with shared references or citations; the more similar, the shorter it tends to be.'
-      :'A solid line joins papers that share terms; the more terms, the shorter it tends to be.',
+    (citeEdges?'A dashed line joins papers with shared references or citations':'A solid line joins papers that share terms')
+      +($('bylen').checked?'; the more '+(citeEdges?'similar':'terms')+', the shorter it tends to be.':'. Line length carries no meaning while distances are even.'),
     'Click a paper or a line for details. The scissors cut a link. A paper’s card shows its hidden links.',
     'In Filters: Prior works are the papers most cited by those in the map, Derivative works the ones that cite most of them.'
   ].map(t=>{const el=document.createElement('p');el.textContent=t;return el}));
@@ -3858,6 +3865,16 @@ $('tbgcolor').oninput=()=>{const v=$('tbgcolor').value;if(!+$('tbg').value)setTo
 $('tcolor').oninput=()=>setTopics('color',$('tcolor').value);
 $('tcolorreset').onclick=()=>['color','ringColor','bgColor'].forEach(x=>setTopics(x));
 $('tshape').onchange=()=>setTopics('shape',$('tshape').value);
+// un solo botón para todo el mapa: largo según lo compartido, o disposición pareja
+function paintLengths(){
+  const b=$('lenbtn'),on=$('bylen').checked;
+  b.hidden=$('rings').checked;
+  b.textContent='Distances: '+(!on?'even':citeEdges?'by similarity':'by shared terms');
+  b.setAttribute('aria-pressed',on);
+  b.title=on?'Line length follows what two papers share. Click to space them evenly.':'Papers are evenly spaced. Click to make line length follow what they share.';
+}
+$('lenbtn').onclick=()=>{$('bylen').checked=!$('bylen').checked;paintLengths();if(papers.length)draw();later()};
+$('rings').addEventListener('change',paintLengths);
 $('halo').onchange=()=>{Object.values(topicStyle).forEach(own=>delete own.ring);topicPanel();if($('halo').checked){$('rings').checked=false;$('bytopic').checked=true}if(papers.length)draw()};
 ['knn','bytopic'].forEach(id=>$(id).addEventListener('change',()=>{if(papers.length)draw()}));
 $('spread').addEventListener('input',()=>{arrange();fitView()});

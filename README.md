@@ -90,7 +90,7 @@ Under **Filters**, type how many papers you want (5 to 500) or pick one of the s
 
 The **ⓘ** button in the header opens **About**: how the app works, the criteria and algorithms behind the graph, and a FAQ.
 
-Solid lines are links by shared terms and dashed lines are links by citations. The more two papers share, the shorter their line tends to be. **About** includes a diagram of every step and decision.
+Solid lines are links by shared terms and dashed lines are links by citations. The more two papers share, the shorter their line tends to be. The **Distances** button over the graph switches between this and even spacing. **About** includes a diagram of every step and decision.
 
 **Settings** has the rest: palettes, background and outer border, grid, guides and ruler, nodes, links and layout. There is also a dark theme.
 
