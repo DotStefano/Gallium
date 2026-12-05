@@ -572,7 +572,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 </header>
 <div id="work">
 <section id="list" hidden aria-label="Paper list">
-<header><div class="listhead"><b id="listtitle">Papers</b><button id="closelist" type="button" title="Hide the list" aria-label="Hide the list">✕</button></div><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="prior">Prior works</button><button type="button" role="tab" data-tab="deriv">Derivative works</button></div><p id="listnote" class="hint"></p><select id="sort" aria-label="Sort"><option value="rank">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title</option></select><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="selmode" type="button" aria-pressed="false">Select</button><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button></header>
+<header><div class="listhead"><b id="listtitle">Papers</b><button id="closelist" type="button" title="Hide the list" aria-label="Hide the list">✕</button></div><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="prior">Prior works</button><button type="button" role="tab" data-tab="deriv">Derivative works</button></div><p id="listnote" class="hint"></p><select id="sort" aria-label="Sort"><option value="rank">Default order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title</option></select><input id="filter" type="search" placeholder="Filter the list" aria-label="Filter the list"><button id="selmode" type="button" aria-pressed="false">Select</button><button id="all" type="button">Select visible</button><button id="ris" type="button">Export RIS</button><button id="bib" type="button" title="Export as BibTeX: the selected papers, or all">BibTeX</button></header>
 <div id="items"></div>
 </section>
 <main>
@@ -3893,13 +3893,31 @@ $('helpbtn').onclick=()=>{
 };
 addEventListener('keydown',ev=>{if(ev.key==='Escape'){$('help').hidden=true;$('helpbtn').setAttribute('aria-expanded',false)}});
 
-function count(){$('ris').textContent=selected.size?'Export RIS ('+selected.size+')':'Export RIS (all)'}
+function count(){$('ris').textContent=selected.size?'Export RIS ('+selected.size+')':'Export RIS (all)';$('bib').textContent=selected.size?'BibTeX ('+selected.size+')':'BibTeX (all)'}
 function toRIS(list){
   const clean=v=>String(v).replace(/\s+/g,' ').trim();
   return list.map(p=>[['TY',p.pre?'UNPB':'JOUR'],['TI',p.title],...p.authors.map(a=>['AU',a]),['PY',p.year],['JO',p.journal],['DO',p.doi],
       ['AN',p.pmid],['DB',p.pmid?'PubMed':''],['AB',p.abstract],...p.terms.map(t=>['KW',t])]
     .filter(x=>x[1]).map(([k,v])=>k+'  - '+clean(v)).join('\r\n')+'\r\nER  - \r\n').join('\r\n');
 }
+function toBibTeX(list){
+  // los caracteres con significado en LaTeX van escapados
+  const clean=v=>String(v).replace(/\s+/g,' ').trim().replace(/\\/g,' ').replace(/[{}]/g,'').replace(/[&%#_$]/g,'\\$&').replace(/~/g,'\\textasciitilde{}').replace(/\^/g,'\\textasciicircum{}');
+  const used=new Map();
+  return list.map(p=>{
+    const base=((p.author||'paper').normalize('NFKD').replace(/[^A-Za-z]/g,'')||'paper')+(String(p.year).match(/\d{4}/)?.[0]||''),k=used.get(base)||0;
+    used.set(base,k+1);
+    const fields=[['title',clean(p.title)],['author',(p.authors?.length?p.authors:[p.author]).filter(Boolean).map(clean).join(' and ')],
+      [p.pre?'howpublished':'journal',clean(p.journal||'')],['year',clean(p.year||'')],['doi',String(p.doi||'').replace(/[{}\s\\]/g,'')],['pmid',p.pmid||''],
+      ['abstract',clean(p.abstract||'')],['keywords',(p.terms||[]).map(clean).join(', ')]];
+    return '@'+(p.pre?'misc':'article')+'{'+base+(k?String.fromCharCode(97+(k-1)%26)+(k>26?k:''):'')+',\n'
+      +fields.filter(f=>f[1]).map(f=>'  '+f[0]+' = {'+f[1]+'}').join(',\n')+'\n}\n';
+  }).join('\n');
+}
+$('bib').onclick=()=>{
+  const here=tabList(),chosen=here.filter(p=>selected.has(p.id)),list=chosen.length?chosen:here;
+  if(list.length)save(URL.createObjectURL(new Blob([toBibTeX(list)],{type:'application/x-bibtex'})),'gallium.bib');
+};
 $('listbtn').onclick=()=>{if(!$('list').hidden&&tab==='map')panel('list',false);else openList('map')};
 $('selmode').onclick=()=>{const on=$('list').classList.toggle('selecting');$('selmode').setAttribute('aria-pressed',on)};
 $('priorbtn').onclick=()=>{filtersOpen(false);openList('prior')};

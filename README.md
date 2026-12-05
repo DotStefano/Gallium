@@ -38,7 +38,7 @@ Papers that share MeSH terms and author keywords are linked, and linked papers a
 
 - Node size follows the number of links (this can be changed).
 - Drag a group by its name or area; pin it with the anchor.
-- Open **List** to read abstracts and export a selection as RIS.
+- Open **List** to read abstracts and export a selection as RIS or BibTeX.
 - Optionally include recent preprints from Europe PMC (dashed border). They are not peer reviewed.
 
 ## Citation map
@@ -137,7 +137,7 @@ Citations come from OpenAlex, whose coverage is not complete. The tree is not st
 
 ![Paper list on the left, citation map in the middle and details of one paper on the right](docs/img/panels.jpg)
 
-- **List (left):** press **List view** to show or hide the papers of the map, with the seed paper first. Sort them, filter by text, or press **Select** to export some of them as RIS.
+- **List (left):** press **List view** to show or hide the papers of the map, with the seed paper first. Sort them, filter by text, or press **Select** to export some of them as RIS or BibTeX.
 - **Details (right):** click a paper in the map or in the list to see its authors, year, journal, citation count, source and abstract.
 - **Open in:** icons for the paper page, a free PDF, DOI, Google Scholar, PubMed, Semantic Scholar and CORE.
 - **Prior works** (in **Filters**): the papers most cited by those in the map.
