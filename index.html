@@ -74,9 +74,17 @@ main{flex:1;min-height:0;position:relative;min-width:0;background-color:var(--pa
 #anchor[aria-pressed=true],#opbtn[aria-pressed=true]{background:rgba(128,132,140,.45)}
 #anchor[aria-pressed=false],#opbtn[aria-pressed=false]{background:rgba(128,132,140,.16);border:1px dashed rgba(128,132,140,.9);color:var(--mute)}
 #anchor:hover,#opbtn:hover{border-color:rgba(128,132,140,.9)}
-#oppop{position:absolute;z-index:8;display:flex;align-items:center;gap:8px;width:232px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(20,26,36,.18)}
+#oppop{position:absolute;z-index:8;width:252px;padding:10px 12px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(20,26,36,.18);font-size:13px}
+#oppop b{display:block;margin-bottom:6px}
+#oppop .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;color:var(--mute)}
+#oppop .row label{margin:0}
+#oppop h4{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+#oppop .slide{display:flex;align-items:center;gap:8px;margin-top:4px}
 #oppop input[type=range]{flex:1;min-width:0;margin:0}
 #oppop input[type=number]{width:68px;height:30px;padding:0 6px;flex:none}
+#oppop input[type=color]{width:40px;height:24px;padding:0;flex:none}
+#oppop .row button{height:28px;padding:0 10px;font-size:12.5px}
+#oppop .row button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 #seedicon{font-size:16px;line-height:1;width:26px;height:26px;padding:0;margin:-4px -7px;border:1px solid var(--line);border-radius:7px;background:none;cursor:pointer}
 #seedpick{display:flex;gap:4px;padding:4px 8px}
 #seedpick[hidden]{display:none}
@@ -95,8 +103,6 @@ main{flex:1;min-height:0;position:relative;min-width:0;background-color:var(--pa
 #topicpop input[type=number]{width:68px;height:30px;padding:0 6px;flex:none}
 #topicpop input[type=text]{margin-top:4px}
 #topicpop #tnamerow[hidden]{display:none}
-#topicpop .alpharow{display:flex;align-items:center;gap:8px;margin-top:4px}
-#topicpop .alpharow input[type=range]{flex:1;min-width:0;margin:0}
 #tfmt{margin-top:8px;font-size:13px}
 #tfmt summary{cursor:pointer;font-weight:600}
 #tfmt .fmt{display:flex;gap:4px;margin-top:8px}
@@ -491,8 +497,16 @@ main.slim.ruled #timeline{left:calc(var(--nl,16px) + 28px)}
 <canvas id="frame" hidden></canvas>
 <div id="aids"><canvas id="aidc"></canvas><div id="guides"></div><canvas id="rulerx" class="ruler"></canvas><canvas id="rulery" class="ruler"></canvas></div>
 <button id="anchor" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M8 11h8M4 14c0 4 3.5 7 8 7s8-3 8-7M4 14l-1.5 2M4 14l2.5 1M20 14l1.5 2M20 14l-2.5 1"/></svg></button>
-<button id="opbtn" type="button" hidden aria-label="Cluster opacity" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="15" r="6.5"/><circle cx="15" cy="9" r="6.5"/><path d="M17.1 2.9L8.9 11.1M19.6 4.4L10.4 13.6M21.1 6.9L12.9 15.1"/></svg></button>
-<div id="oppop" hidden role="dialog" aria-label="Cluster opacity"><input id="oprange" type="range" min="1" max="100" step="1" aria-label="Cluster opacity %"><input id="opnum" type="number" min="1" max="100" step="1" aria-label="Cluster opacity, as a number from 1 to 100"></div>
+<button id="opbtn" type="button" hidden aria-label="Opacity and ring" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="15" r="6.5"/><circle cx="15" cy="9" r="6.5"/><path d="M17.1 2.9L8.9 11.1M19.6 4.4L10.4 13.6M21.1 6.9L12.9 15.1"/></svg></button>
+<div id="oppop" hidden role="dialog" aria-label="Opacity and ring"><b id="opname"></b>
+<div class="row"><span>Opacity %</span></div>
+<div class="slide"><input id="oprange" type="range" min="1" max="100" step="1" aria-label="Opacity %"><input id="opnum" type="number" min="1" max="100" step="1" aria-label="Opacity, as a number from 1 to 100"></div>
+<h4>Ring</h4>
+<div class="row"><label class="check"><input id="opring" type="checkbox"> Show ring</label><input id="opcolor" type="color" aria-label="Ring color" title="Ring color"></div>
+<div class="row"><span>Line</span><span><button id="opsolid" type="button">Solid</button> <button id="opdotted" type="button">Dotted</button></span></div>
+<div class="row"><span>Dashes (0 solid · 100 dotted)</span></div>
+<div class="slide"><input id="opdash" type="range" min="0" max="100" step="1" aria-label="Ring dashes"><input id="opdashn" type="number" min="0" max="100" step="1" aria-label="Ring dashes, as a number from 0 to 100"></div>
+</div>
 <aside id="drawer" hidden aria-label="Chart settings">
 <div class="drawerhead"><b>Chart settings</b><button id="styleclose" type="button" aria-label="Close">×</button></div>
 <div id="style">
@@ -637,8 +651,6 @@ main.slim.ruled #timeline{left:calc(var(--nl,16px) + 28px)}
 <div id="topicpop" hidden role="dialog" aria-label="Topic options"><div class="drawerhead"><b></b><button id="topicclose" type="button" aria-label="Close">×</button></div>
 <label>Apply to<select id="tsel"></select></label>
 <label id="tnamerow">Name<input id="tname" type="text" maxlength="120"></label>
-<div class="row"><span>Cluster opacity %</span></div>
-<div class="alpharow"><input id="talpha" type="range" min="1" max="100" step="1" value="100" aria-label="Cluster opacity"><input id="talphan" type="number" min="1" max="100" step="1" value="100" aria-label="Cluster opacity, as a number from 1 to 100"></div>
 <label class="check"><input id="ttitle" type="checkbox" checked> Show title</label>
 <details id="tfmt"><summary>Title format</summary>
 <label>Alignment<select id="talign"><option value="center">Centered</option><option value="left">Left</option><option value="right">Right</option><option value="justify">Justified</option><option value="curve">Along the ring</option></select></label>
@@ -920,7 +932,7 @@ const PALETTES={
   gray:['#222222','#4d4d4d','#6e6e6e','#8a8a8a','#a3a3a3','#bababa','#cfcfcf','#e0e0e0']};
 let COLORS=PALETTES.pastel;
 // ajustes propios de cada tema (índice, o 'rest' para los artículos sin tema)
-let topicStyle={};
+let topicStyle={},nodeStyle={};
 const baseColor=i=>i==='rest'?OTHER:COLORS[i];
 const topicColor=i=>topicStyle[i]?.color||baseColor(i);
 const ringColorOf=i=>topicStyle[i]?.ringColor||baseColor(i);
@@ -932,6 +944,21 @@ const titleOf=i=>topicStyle[i]?.title??true;
 const alphaOf=i=>topicStyle[i]?.alpha??100;
 // 0 = continuo; al subir, trazos cada vez más cortos hasta puntos
 const dashPattern=v=>[30-0.28*v,3+0.1*v];
+const shapeOf=n=>n.hasClass('seed')?$('seedshape').value:n.data('shape')||'ellipse';
+const ringBase=n=>{const c=colorOf(n);return /^#[0-9a-f]{6}$/i.test(c)?c:'#7a8090'};
+// el anillo de una esfera, en un cuadro de 100 que cubre el 160 % de ella
+const RING={scale:1.45,radius:45.3,width:6,box:90.6};
+const ringDash=v=>{const [on,off]=dashPattern(v);return [Math.max(0.1,on*0.8-6),off*0.8+(v<100?3:6)]};
+function ringImage(shape,color,dash){
+  const R=RING.radius,pts=(count,radius,start)=>Array.from({length:count},(_,i)=>{
+    const a=start+2*Math.PI*i/count,d=radius(i);return (50+d*Math.cos(a)).toFixed(1)+','+(50+d*Math.sin(a)).toFixed(1)}).join(' ');
+  const line='fill="none" stroke="'+color+'" stroke-width="'+RING.width+'" stroke-linecap="round" stroke-linejoin="round"'+(dash?' stroke-dasharray="'+ringDash(dash).join(' ')+'"':'');
+  const points={star:()=>pts(10,i=>i%2?R*0.45:R*1.05,-Math.PI/2),diamond:()=>pts(4,()=>R,-Math.PI/2),hexagon:()=>pts(6,()=>R,0),
+    triangle:()=>'50,'+(50-R)+' '+(50+R)+','+(50+R)+' '+(50-R)+','+(50+R)}[shape];
+  const body=points?'<polygon points="'+points()+'" '+line+'/>':shape==='rectangle'?'<rect x="'+(50-R)+'" y="'+(50-R)+'" width="'+2*R+'" height="'+2*R+'" '+line+'/>'
+    :'<circle cx="50" cy="50" r="'+R+'" '+line+'/>';
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 100 100">'+body+'</svg>');
+}
 function topicSets(){
   const grouped=new Set(topics.flatMap(g=>g.ids));
   const sets=topics.map((g,i)=>({key:String(i),name:g.name,members:dots().filter(n=>g.ids.includes(n.id()))}));
@@ -942,11 +969,18 @@ function topicSets(){
 function paintTopics(){
   if(!cy)return;
   cy.batch(()=>{
-    dots().forEach(n=>{n.data('color',OTHER);n.removeData('shape a')});
+    dots().forEach(n=>{n.data('color',OTHER);n.removeData('shape a ringimg')});
     topicSets().forEach(({key,members})=>{
       members.data('color',topicColor(key));
       if(topicStyle[key]?.shape)members.data('shape',topicStyle[key].shape);
       if(alphaOf(key)<100)members.data('a',alphaOf(key)/100);
+    });
+    // lo propio de cada esfera se suma a lo de su grupo
+    dots().forEach(n=>{
+      const own=nodeStyle[n.id()];
+      if(!own)return;
+      if(own.alpha<100)n.data('a',(n.data('a')??1)*own.alpha/100);
+      if(own.ring)n.data('ringimg',ringImage(shapeOf(n),own.ringColor||ringBase(n),own.dash??0));
     });
     // un enlace sigue al más transparente de sus dos extremos
     cy.edges().forEach(e=>{
@@ -963,7 +997,6 @@ function topicPanel(){
   $('tring').checked=ringOf(key);$('ttitle').checked=titleOf(key);$('tdash').value=dashOf(key);$('tbg').value=bgOf(key);
   $('tcolor').value=topicColor(key)||OTHER;$('tringcolor').value=ringColorOf(key)||OTHER;$('tbgcolor').value=bgColorOf(key)||OTHER;
   $('tshape').value=topicStyle[key]?.shape||'ellipse';
-  $('talpha').value=alphaOf(key);if(document.activeElement!==$('talphan'))$('talphan').value=alphaOf(key);
   const idle=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
   idle('tdashn',dashOf(key));idle('tbgn',bgOf(key));
   $('tnamerow').hidden=sel.value==='all';
@@ -1052,6 +1085,8 @@ function netStyle(){
       'border-width':n=>n.data('on')?5:0,'border-style':n=>n.data('dash')?'dashed':'solid','border-dash-pattern':n=>dashPattern(n.data('dash')),
       'border-color':'data(color)',label:'','z-compound-depth':'bottom'}},
     {selector:'.halo, .topic',style:{opacity:'data(a)'}},
+    {selector:'node[ringimg]',style:{'background-image':'data(ringimg)','background-width':'160%','background-height':'160%','background-clip':'none',
+      'background-image-containment':'over','bounds-expansion':e=>e.width()*0.35,'text-margin-y':e=>4+e.width()*0.28}},
     {selector:'edge.ghost',style:{'line-color':'#e5484d',width:1.2,opacity:0.85,'underlay-color':'#ff4d55','underlay-opacity':0.2,'underlay-padding':3,'z-index':0}},
     {selector:'.faded',style:{opacity:0.08}},
     {selector:'.out',style:{display:'none'}}];
@@ -1359,56 +1394,87 @@ function paintAnchor(){
     :(on?'Anchored to its topic: dragging moves everything. Click to detach it.':'Detached: it moves on its own. Click to anchor it to its topic.');
   b.setAttribute('aria-label',b.title);
 }
-function placeAnchor(x,y){
+function placeAnchor(x,y,anchored=true){
   const b=$('anchor'),net=$('net');
-  clearTimeout(anchorTimer);paintAnchor();b.hidden=false;
+  clearTimeout(anchorTimer);if(anchored)paintAnchor();b.hidden=!anchored;
   b.style.left=net.offsetLeft+Math.min(Math.max(x,0),net.clientWidth-30)+'px';
   b.style.top=net.offsetTop+Math.max(y,0)+'px';
-  // en un grupo, el botón de opacidad va junto al ancla
+  // el botón de opacidad y anillo va junto al ancla, o en su lugar
   const o=$('opbtn');
-  o.hidden=anchorKey===null;
-  if(o.hidden)return;
-  const left=net.offsetLeft+Math.min(Math.max(x,0),net.clientWidth-62);
-  b.style.left=left+'px';o.style.left=left+32+'px';o.style.top=b.style.top;
-  o.dataset.key=anchorKey;paintOpButton(anchorKey);
+  o.hidden=false;
+  const left=net.offsetLeft+Math.min(Math.max(x,0),net.clientWidth-(anchored?62:30));
+  b.style.left=left+'px';o.style.left=left+(anchored?32:0)+'px';o.style.top=b.style.top;
+  o.dataset.type=anchorKey!==null?'group':'node';o.dataset.id=anchorKey??anchorId;
+  paintOpButton({type:o.dataset.type,id:o.dataset.id});
 }
-let opKey=null;
-function paintOpButton(key){
-  const o=$('opbtn'),a=alphaOf(key);
-  o.setAttribute('aria-pressed',a<100);
-  o.title='Cluster opacity: '+a+'%';
+let opKey=null; // {type:'group'|'node',id}
+function opValues(t){
+  const group=t.type==='group',own=(group?topicStyle:nodeStyle)[t.id]||{},n=group?null:cy.getElementById(t.id);
+  return {alpha:own.alpha??100,ring:group?ringOf(t.id):!!own.ring,
+    color:group?ringColorOf(t.id)||OTHER:own.ringColor||ringBase(n),dash:group?dashOf(t.id):own.dash??0};
+}
+function paintOpButton(t){
+  const o=$('opbtn'),v=opValues(t),own=(t.type==='group'?topicStyle:nodeStyle)[t.id]||{};
+  o.setAttribute('aria-pressed',v.alpha<100||!!own.ring);
+  o.title=(t.type==='group'?'Cluster':'Paper')+': opacity and ring';
+}
+function paintOpPanel(){
+  const v=opValues(opKey),idle=(id,x)=>{if(document.activeElement!==$(id))$(id).value=x};
+  $('oprange').value=v.alpha;idle('opnum',v.alpha);
+  $('opring').checked=v.ring;$('opcolor').value=v.color;
+  $('opdash').value=v.dash;idle('opdashn',v.dash);
+  $('opsolid').setAttribute('aria-pressed',v.ring&&v.dash===0);
+  $('opdotted').setAttribute('aria-pressed',v.ring&&v.dash===100);
+  paintOpButton(opKey);
 }
 function closeOpacity(){$('oppop').hidden=true;$('opbtn').setAttribute('aria-expanded',false);opKey=null}
-function setAlpha(v){
-  if(opKey===null||!cy)return;
-  (topicStyle[opKey]=topicStyle[opKey]||{}).alpha=v;
-  paintTopics();placeTitles();paintOpButton(opKey);
+function setOwn(values){
+  if(!opKey||!cy)return;
+  const store=opKey.type==='group'?topicStyle:nodeStyle;
+  Object.assign(store[opKey.id]=store[opKey.id]||{},values);
+  paintTopics();if(opKey.type==='group')placeTitles();
+  paintOpPanel();
   if(!$('topicpop').hidden)topicPanel();
+  later();
 }
 $('opbtn').onclick=()=>{
-  const key=$('opbtn').dataset.key,box=$('oppop');
-  if(opKey===key)return closeOpacity();
-  opKey=key;closeTopicPop();
-  $('oprange').value=$('opnum').value=alphaOf(key);
+  const t={type:$('opbtn').dataset.type,id:$('opbtn').dataset.id},box=$('oppop');
+  if(opKey&&opKey.type===t.type&&opKey.id===t.id)return closeOpacity();
+  opKey=t;closeTopicPop();
+  const paper=t.type==='node'&&papers.find(p=>p.id===t.id);
+  $('opname').textContent=paper?[paper.author,paper.year].filter(Boolean).join(' ')||paper.title
+    :plainName(topicSets().find(x=>x.key===t.id)?.name||'Cluster');
   box.hidden=false;$('opbtn').setAttribute('aria-expanded',true);
+  paintOpPanel();
   const area=box.parentElement,b=$('opbtn');
-  box.style.left=Math.max(8,Math.min(b.offsetLeft-100,area.clientWidth-box.offsetWidth-8))+'px';
-  box.style.top=Math.min(b.offsetTop+34,area.clientHeight-box.offsetHeight-8)+'px';
+  box.style.maxHeight=(area.clientHeight-16)+'px';
+  box.style.left=Math.max(8,Math.min(b.offsetLeft-110,area.clientWidth-box.offsetWidth-8))+'px';
+  box.style.top=Math.max(8,Math.min(b.offsetTop+34,area.clientHeight-box.offsetHeight-8))+'px';
 };
-$('oprange').oninput=()=>{const v=+$('oprange').value;$('opnum').value=v;setAlpha(v)};
-$('opnum').oninput=()=>{const v=Math.round(+$('opnum').value);if(v>=1&&v<=100){$('oprange').value=v;setAlpha(v);later()}};
-$('opnum').onchange=()=>{
-  const typed=$('opnum').value,v=typed===''?+$('oprange').value:Math.min(100,Math.max(1,Math.round(+typed)));
-  $('opnum').value=$('oprange').value=v;setAlpha(v);later();
-};
-$('oprange').onchange=()=>later();
-document.addEventListener('pointerdown',ev=>{if(opKey!==null&&!ev.target.closest('#oppop,#opbtn'))closeOpacity()},true);
+// deslizador y casilla numérica de un mismo valor
+[['oprange','opnum','alpha'],['opdash','opdashn','dash']].forEach(([slider,box,prop])=>{
+  const min=+$(slider).min,max=+$(slider).max,extra=prop==='dash'?{ring:true}:{};
+  $(slider).oninput=()=>{const v=+$(slider).value;$(box).value=v;setOwn({...extra,[prop]:v})};
+  $(box).oninput=()=>{
+    const v=Math.round(+$(box).value);
+    if($(box).value!==''&&v>=min&&v<=max)setOwn({...extra,[prop]:v});
+  };
+  $(box).onchange=()=>{
+    const typed=$(box).value,v=typed===''?+$(slider).value:Math.min(max,Math.max(min,Math.round(+typed)));
+    $(box).value=v;setOwn({...extra,[prop]:v});
+  };
+});
+$('opring').onchange=()=>setOwn({ring:$('opring').checked});
+$('opcolor').oninput=()=>setOwn({ring:true,ringColor:$('opcolor').value});
+$('opsolid').onclick=()=>setOwn({ring:true,dash:0});
+$('opdotted').onclick=()=>setOwn({ring:true,dash:100});
+document.addEventListener('pointerdown',ev=>{if(opKey&&!ev.target.closest('#oppop,#opbtn'))closeOpacity()},true);
 addEventListener('keydown',ev=>{if(ev.key==='Escape')closeOpacity()});
 function showAnchor(n){
-  if(!$('branch').checked||!topics.some(t=>t.ids.includes(n.id())))return hideAnchor();
+  const anchored=$('branch').checked&&topics.some(t=>t.ids.includes(n.id()));
   anchorId=n.id();anchorKey=null;
   const p=n.renderedPosition(),r=n.renderedWidth()/2;
-  placeAnchor(p.x+r*0.5,p.y-r*0.5-26);
+  placeAnchor(p.x+r*0.5,p.y-r*0.5-26,anchored);
 }
 // junto al nombre del grupo; sin nombre, sobre su área
 function showGroupAnchor(key){
@@ -2193,7 +2259,7 @@ function draw(){
   cy.on('free','node[^ring]',placeTitles);
   let pending=false;
   cy.on('drag','node[^ring]',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;placeTitles()})});
-  cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');showPaper(papers.find(x=>x.id===ev.target.id()))});
+  cy.on('tap','node[^ring]',ev=>{cy.edges().removeClass('sel');showPaper(papers.find(x=>x.id===ev.target.id()));showAnchor(ev.target)});
   cy.on('tap','edge',ev=>{
     const e=ev.target;
     if(!e.hasClass('ghost'))return showEdge(e,ev.renderedPosition);
@@ -2242,7 +2308,7 @@ const link=p=>p.doi?'https://doi.org/'+encodeURI(p.doi):p.pmid?'https://pubmed.n
 function start(message){
   $('legend').replaceChildren();$('names').replaceChildren();$('key').hidden=true;if(innerWidth<=760)$('key').open=false;$('info').replaceChildren();
   panel('list',false);panel('detail',false);$('detail').replaceChildren();detailId=null;['views','corner','timeline','help'].forEach(id=>$(id).hidden=true);yearRange=null;works=null;
-  papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;hiddenFor=null;selected=new Set();seedColor='';topicStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
+  papers=[];topics=[];seed=null;citeEdges=null;citeExtra=null;hiddenFor=null;selected=new Set();seedColor='';topicStyle={};nodeStyle={};loose=new Set();fixed=new Set();origin=null;cuts=new Set();muted=new Set();hideTip();$('repos').disabled=true;hideAnchor();closeTopicPop();clearGuides();$('seedpick').hidden=true;cy?.destroy();cy=null;
   layoutStage();
   $('status').textContent=message;
   $('empty').hidden=true;
@@ -2993,7 +3059,7 @@ const isBox=el=>el.type==='checkbox';
 function mapData(){
   const settings=Object.fromEntries(SETTINGS.map(id=>[id,isBox($(id))?$(id).checked:$(id).value]));
   const nodes=Object.fromEntries(dots().map(n=>[n.id(),{pos:n.position(),base:n.scratch('base')}]));
-  return {app:'gallium',version:1,label,seed,citeEdges,citeExtra,seedColor,topicStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
+  return {app:'gallium',version:1,label,seed,citeEdges,citeExtra,seedColor,topicStyle,nodeStyle,exportStyle,cuts:[...cuts],muted:[...muted],guides:guides.map(({axis,at})=>({axis,at})),loose:[...loose],fixed:[...fixed],settings,names:topics.map(t=>t.name),nodes,papers};
 }
 $('savemap').onclick=()=>{
   if(!cy){$('status').textContent='There is no map to save yet.';return}
@@ -3053,6 +3119,15 @@ function restore(map){
     if(typeof v?.title==='boolean')own.title=v.title;
     if(/^#[0-9a-f]{6}$/i.test(v?.color))own.color=v.color;
     if(['ellipse','rectangle','diamond','triangle','hexagon','star'].includes(v?.shape))own.shape=v.shape;
+  });
+  const ids=new Set(list.map(p=>p.id));
+  Object.entries(map.nodeStyle||{}).forEach(([id,v])=>{
+    if(!ids.has(id)||!v)return;
+    const own=nodeStyle[id]={};
+    if(Number.isFinite(v.alpha))own.alpha=Math.min(100,Math.max(1,v.alpha));
+    if(Number.isFinite(v.dash))own.dash=Math.min(100,Math.max(0,v.dash));
+    if(typeof v.ring==='boolean')own.ring=v.ring;
+    if(/^#[0-9a-f]{6}$/i.test(v.ringColor))own.ringColor=v.ringColor;
   });
   quick=!!map.nodes;
   try{ready(list)}finally{quick=false}
@@ -3422,6 +3497,7 @@ setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'ligh
 
 $('shade').addEventListener('change',()=>{cy?.style(netStyle());seedRow();paintYears()});
 ['snode','stext','sedge','salpha','outline','labels','sizeby','seedshape'].forEach(id=>$(id).addEventListener('input',()=>cy?.style(netStyle())));
+$('seedshape').addEventListener('input',()=>paintTopics());
 ['spread','snode','stext','labels','sizeby'].forEach(id=>$(id).addEventListener('change',()=>{arrange();fitView()}));
 $('rings').onchange=()=>{if($('rings').checked)$('halo').checked=false;arrange();fitView()};
 $('center').onchange=()=>{arrange();fitView()};
@@ -3433,16 +3509,6 @@ $('ttitle').onchange=()=>setTopics('title',$('ttitle').checked);
 $('tdash').oninput=()=>{const v=+$('tdash').value;setTopics('ring',true);setTopics('dash',v)};
 $('tringcolor').oninput=()=>{const v=$('tringcolor').value;setTopics('ring',true);setTopics('ringColor',v)};
 $('tbg').oninput=()=>setTopics('bg',+$('tbg').value);
-$('talpha').oninput=()=>{
-  const v=+$('talpha').value;
-  if(document.activeElement!==$('talphan'))$('talphan').value=v;
-  setTopics('alpha',v);
-};
-$('talphan').oninput=()=>{const v=Math.round(+$('talphan').value);if(v>=1&&v<=100){$('talpha').value=v;$('talpha').oninput()}};
-$('talphan').onchange=()=>{
-  const typed=$('talphan').value,v=typed===''?+$('talpha').value:Math.min(100,Math.max(1,Math.round(+typed)));
-  $('talphan').value=$('talpha').value=v;setTopics('alpha',v);
-};
 // los números permiten dar el mismo valor exacto a varios grupos
 [['tdashn','tdash'],['tbgn','tbg']].forEach(([box,slider])=>{
   $(box).oninput=()=>{
@@ -3532,13 +3598,13 @@ $('palette').onchange=()=>{
 };
 const title=()=>$('title').value.trim()||'Gallium'+(label?' · '+label:'');
 
-function pdfShape(doc,shape,c,r){
-  if(shape==='ellipse')return doc.circle(c.x,c.y,r,'FD');
+function pdfShape(doc,shape,c,r,mode='FD'){
+  if(shape==='ellipse')return doc.circle(c.x,c.y,r,mode);
   const turn=(count,radius,start)=>Array.from({length:count},(_,i)=>{
     const a=start+2*Math.PI*i/count,d=radius(i);return [c.x+d*Math.cos(a),c.y+d*Math.sin(a)]});
   const v={star:()=>turn(10,i=>i%2?r*0.45:r*1.1,-Math.PI/2),rectangle:()=>turn(4,()=>r*Math.SQRT2,-Math.PI*3/4),
     diamond:()=>turn(4,()=>r,-Math.PI/2),triangle:()=>[[c.x,c.y-r],[c.x+r,c.y+r],[c.x-r,c.y+r]],hexagon:()=>turn(6,()=>r,0)}[shape]();
-  doc.lines(v.slice(1).map((p,i)=>[p[0]-v[i][0],p[1]-v[i][1]]),v[0][0],v[0][1],[1,1],'FD',true);
+  doc.lines(v.slice(1).map((p,i)=>[p[0]-v[i][0],p[1]-v[i][1]]),v[0][0],v[0][1],[1,1],mode,true);
 }
 // entradas de la leyenda exportada
 function keyEntries(){
@@ -3895,11 +3961,19 @@ function buildPdf(format='pdf'){
     if(n.data('pre')&&!isSeed){doc.setDrawColor(css('--ink'));doc.setLineWidth(0.25);doc.setLineDashPattern([0.7,0.5],0)}
     pdfShape(doc,isSeed?$('seedshape').value:n.data('shape')||'ellipse',c,r);
     doc.setLineDashPattern([],0);
+    const own=nodeStyle[n.id()];
+    if(own?.ring){
+      const R=r*RING.scale,unit=2*R/RING.box;
+      doc.setDrawColor(own.ringColor||ringBase(n));doc.setLineWidth(RING.width*unit);
+      doc.setLineCap(1);doc.setLineDashPattern(own.dash?ringDash(own.dash).map(x=>x*unit):[],0);
+      pdfShape(doc,shapeOf(n),c,R,'S');
+      doc.setLineDashPattern([],0);doc.setLineCap(0);
+    }
     const text=labelOf(n);
     if(text){
       const size=Math.max(3.5,9*num('stext')*k*2.835);
       doc.setFontSize(size);
-      doc.text(plain(text),c.x,c.y+r+size*0.36,{align:'center'});
+      doc.text(plain(text),c.x,c.y+r*(nodeStyle[n.id()]?.ring?1.5:1)+size*0.36,{align:'center'});
     }
   });
   fade(1);
@@ -3999,7 +4073,13 @@ function buildPptx(){
     const c=pt(n.position()),d=Math.max(sizeOf(n)*k,0.08);
     const own=n.hasClass('seed')?$('seedshape').value:n.data('shape')||'ellipse',shape={star:'star5',rectangle:'rect'}[own]||own;
     slide.addShape(shape,{x:c.x-d/2,y:c.y-d/2,w:d,h:d,fill:{color:colorOf(n).slice(1),transparency:clear(n.data('a'))},line:{...(n.data('pre')?{color:ink,width:0.75,dashType:'dash'}:{color:css($('outline').checked?'--ink':'--canvas').slice(1),width:0.75}),transparency:clear(n.data('a'))}});
-    if(labelOf(n))slide.addText(labelOf(n),{x:c.x-0.6,y:c.y+d/2,w:1.2,h:0.15,fontSize:6*num('stext'),align:'center',margin:0,color:ink,transparency:clear(n.data('a'))});
+    const mine=nodeStyle[n.id()];
+    if(mine?.ring){
+      const D=d*RING.scale,dash=mine.dash||0;
+      slide.addShape(shape,{x:c.x-D/2,y:c.y-D/2,w:D,h:D,fill:{color:css('--canvas').slice(1),transparency:100},
+        line:{color:(mine.ringColor||ringBase(n)).slice(1),transparency:clear(n.data('a')),width:Math.max(0.5,D*72*RING.width/RING.box),dashType:!dash?'solid':dash<35?'lgDash':dash<70?'dash':'sysDot'}});
+    }
+    if(labelOf(n))slide.addText(labelOf(n),{x:c.x-0.6,y:c.y+d/2*(mine?.ring?1.5:1),w:1.2,h:0.15,fontSize:6*num('stext'),align:'center',margin:0,color:ink,transparency:clear(n.data('a'))});
   });
   if(L){
     const u=inch(page.key.u),x0=inch(page.key.x),y0=inch(page.key.y),box=legendBox(L,u*300);
