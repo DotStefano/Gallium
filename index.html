@@ -932,6 +932,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <section id="fam" hidden aria-label="Family tree">
 <header><button id="famback" type="button">← Back to map</button><b id="famtitle">Family tree</b>
 <label><span>Heat</span><select id="famheat" aria-label="Heat map by"><option value="refs">Shared references</option><option value="terms">Shared terms</option></select></label>
+<label title="Similarity is shared / √(A × B), so long reference lists do not win just by being long"><span>Measure</span><select id="famnorm" aria-label="Heat measure"><option value="cosine">Similarity %</option><option value="count">Raw count</option></select></label>
 <label><span>Levels</span><select id="famby" aria-label="Levels"><option value="gen">By generation</option><option value="year">By year</option></select></label>
 <label title="How many related papers each branch shows"><span>Per branch</span><input id="famn" type="range" min="1" max="30" value="5" aria-label="Papers per branch"><input id="famnn" type="number" min="1" max="30" value="5" aria-label="Papers per branch, as a number"></label>
 <label><span>Order</span><select id="famorder" aria-label="Order of the papers"><option value="close">Closest first</option><option value="cited">Most cited</option><option value="recent">Most recent</option></select></label>
@@ -940,7 +941,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <span class="famout"><button id="fampng" type="button">PNG</button><button id="fampdf" type="button">PDF</button><button id="fampptx" type="button">PowerPoint</button><button id="famxlsx" type="button" title="Every related paper of the open branches, coloured by generation">Excel list</button><button id="famcsv" type="button" title="The same list as a CSV file">CSV list</button></span></header>
 <div id="famstage"><div id="famnet"></div>
 <p id="famstatus" role="status"></p>
-<div id="famlegend"><b id="famlegt"></b><i></i><span><em>0 · less related</em><em id="fammax"></em></span><small><span id="famglyph">★</span> your paper · dashed circle: no data</small></div>
+<div id="famlegend"><b id="famlegt"></b><i></i><span><em id="fammin"></em><em id="fammid"></em><em id="fammax"></em></span><small><span id="famglyph">★</span> your paper · <span id="famnodata"></span></small></div>
 <div id="famtools"><button id="famout_" type="button" aria-label="Zoom out">−</button><button id="famin" type="button" aria-label="Zoom in">+</button><button id="famfit" type="button" title="Fit to window" aria-label="Fit the tree to the window">⤢</button></div>
 <div id="famcard" hidden></div></div>
 </section>
@@ -5128,7 +5129,21 @@ let fam=null,famCy=null,famRun=0;
 const famNode=w=>({id:oaKey(w.id),paper:fromOA(w),refs:new Set((w.referenced_works||[]).map(oaKey)),citedBy:w.cited_by_count||0,
   side:{back:{pool:[],done:false},forward:{pool:[],done:false}}});
 const famCount=()=>Math.min(30,Math.max(1,Math.round(+$('famn').value)||5));
-// cuánto se parecen dos artículos
+// coseno: compartidas / √(A × B), para que una bibliografía larga no pese más por sí sola;
+// con muy pocas referencias o términos el porcentaje engaña y se marca como dato insuficiente
+const FAM_FEW={refs:5,terms:3},FAM_TOP=0.5;
+const famPercent=()=>$('famnorm').value==='cosine';
+function famCosine(x,y,by){
+  const a=by==='refs'?x.refs:new Set(x.paper.terms),b=by==='refs'?y.refs:new Set(y.paper.terms);
+  return Math.min(a.size,b.size)<FAM_FEW[by]?null:common(a,b)/Math.sqrt(a.size*b.size);
+}
+// valor para ordenar según la medida elegida; sin datos suficientes va al final
+function famNear(x,y,by){
+  const n=famCommon(x,y,by);
+  return n===null?-1:famPercent()?famCosine(x,y,by)??-0.5:n;
+}
+const famPct=v=>(v>0&&v<0.01?'<1':Math.round(v*100))+'%';
+// cuántas se comparten
 function famCommon(x,y,by){
   const a=by==='refs'?x.refs:new Set(x.paper.terms),b=by==='refs'?y.refs:new Set(y.paper.terms);
   return a.size&&b.size?common(a,b):null;
@@ -5161,7 +5176,7 @@ function famVisible(){
 function famShown(node,side,seen,keep){
   const by=$('famheat').value,order=$('famorder').value,all=node.side[side].pool.filter(id=>!seen.has(id));
   if(order!=='cited'){
-    const value=new Map(all.map(id=>{const n=fam.nodes.get(id);return [id,order==='recent'?+n.paper.year||0:famCommon(n,node,by)??-1]}));
+    const value=new Map(all.map(id=>{const n=fam.nodes.get(id);return [id,order==='recent'?+n.paper.year||0:famNear(n,node,by)]}));
     all.sort((a,b)=>value.get(b)-value.get(a)); // a igualdad, queda primero el más citado
   }
   const out=all.slice(0,famCount());
@@ -5284,11 +5299,16 @@ function famModel(){
   const scores=new Map(nodes.map(n=>[n.id,famScore(n,by)])),max=Math.max(1,...[...scores.values()].map(v=>v||0));
   const left=Math.min(...x.values());
   marks.forEach(m=>m.x=left-110);
+  const percent=famPercent();
   const points=nodes.map(n=>{
-    const v=scores.get(n.id),root=n.id===fam.root,unknown=!root&&v===null;
-    return {id:n.id,gen:n.gen,parent:n.parent,x:x.get(n.id),y:y.get(n.id),root,unknown,open:n.open,score:v,heat:v===null?0:v/max,
-      shape:root?me.shape:'ellipse',fill:root?me.color:unknown?'#ffffff':mix(FAM_LIGHT,FAM_DARK,v/max),r:root?24:17,
-      lines:[(n.paper.author?n.paper.author+' ':'')+n.paper.year,root?'your paper':v===null?'no data':v+(by==='refs'?' shared ref'+(v===1?'':'s'):' shared term'+(v===1?'':'s'))]};
+    const v=scores.get(n.id),root=n.id===fam.root,sim=!percent||root||v===null?null:famCosine(n,fam.nodes.get(n.parent),by);
+    const unknown=!root&&(v===null||percent&&sim===null),word=by==='refs'?' ref':' term';
+    // escala fija con raíz cuadrada: separa mejor los valores bajos y no cambia al abrir otra rama
+    const heat=unknown||v===null?0:percent?Math.sqrt(Math.min(sim/FAM_TOP,1)):v/max;
+    return {id:n.id,gen:n.gen,parent:n.parent,x:x.get(n.id),y:y.get(n.id),root,unknown,open:n.open,score:v,heat,
+      shape:root?me.shape:'ellipse',fill:root?me.color:unknown?'#ffffff':mix(FAM_LIGHT,FAM_DARK,heat),r:root?24:17,
+      lines:[(n.paper.author?n.paper.author+' ':'')+n.paper.year,root?'your paper':v===null?'no data':!percent?v+' shared'+word+(v===1?'':'s')
+        :sim===null?'too few'+word+'s':famPct(sim)+' · '+v+word+(v===1?'':'s')]};
   });
   const where=new Map(points.map(p=>[p.id,p])),tree=new Set(),links=[];
   // de la referencia (antigua) al que la cita (nuevo)
@@ -5303,7 +5323,7 @@ function famModel(){
   const names=years?[]:[...levels].map(([g,v])=>({id:'level '+g,y:v.y,x:left-150,
     text:(g===0?'Your paper':g===-1?'It cites':g<-1?'Cited '+(-g)+' steps back':g===1?'Cite it':g===2?'Cite those':'Generation +'+g)
       +(g?'\n'+v.shown+' of '+famNum(famTotal(fam.nodes.get(v.parent),g<0?'back':'forward')):'')}));
-  return {points,where,links,marks:years?marks:names,max:Math.max(0,...[...scores.values()].map(v=>v||0)),by};
+  return {points,where,links,marks:years?marks:names,max:Math.max(0,...[...scores.values()].map(v=>v||0)),by,percent};
 }
 const famStyle=()=>[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':'data(fill)','border-width':1.5,'border-color':css('--ink'),label:'data(label)',
     shape:'data(shape)','text-wrap':'wrap','text-valign':'bottom','text-margin-y':4,'font-size':11,'font-family':'Inter, sans-serif',color:css('--ink'),'min-zoomed-font-size':5,
@@ -5351,8 +5371,11 @@ function famDraw(fit){
   });
   famCy.style(famStyle());
   if(fit)famFit();
-  $('famlegt').textContent=(m.by==='refs'?'Shared references':'Shared terms')+' with the previous paper';
-  $('fammax').textContent=m.max+' · more';
+  $('famlegt').textContent=(m.percent?'Similarity by ':'Number of ')+(m.by==='refs'?'shared references':'shared terms')+' with the previous paper';
+  $('fammin').textContent=(m.percent?'0%':'0')+' · less';
+  $('fammid').textContent=m.percent?famPct(FAM_TOP/4):'';
+  $('fammax').textContent=(m.percent?'≥'+famPct(FAM_TOP):m.max)+' · more';
+  $('famnodata').textContent=m.percent?'dashed circle: not enough data':'dashed circle: no data';
   $('famglyph').textContent=FAM_SHAPES[famRoot().shape].glyph;
   const none=!fam.nodes.get(fam.root).refs.size;
   famSay('Tap a paper to open its branch.'+(none?' OpenAlex lists no references for your paper, so there are no ancestors.':''));
@@ -5389,7 +5412,12 @@ function famCard(id){
   add('p',n.citedBy+' citations (OpenAlex)','muted');
   if(n.parent){
     const prev=fam.nodes.get(n.parent),v=famScore(n,'refs'),t=famScore(n,'terms');
-    add('p','With '+(prev.paper.author||'the previous paper')+' '+prev.paper.year+': '+(v===null?'references unknown':v+' shared references')+' · '+(t===null?'terms unknown':t+' shared terms'));
+    const say=(count,by,word)=>{
+      if(count===null)return word+' unknown';
+      const sim=famCosine(fam.nodes.get(id),prev,by);
+      return count+' shared '+(count===1?word.slice(0,-1):word)+(sim===null?' (too few '+word+' for a %)':' ('+famPct(sim)+' similarity)');
+    };
+    add('p','With '+(prev.paper.author||'the previous paper')+' '+prev.paper.year+': '+say(v,'refs','references')+' · '+say(t,'terms','terms'));
   }
   const tools=add('div','','tools');
   const act=(text,run)=>{const b=add('button',text,'',tools);b.type='button';b.onclick=()=>run(b);return b};
@@ -5433,18 +5461,19 @@ async function famRows(){
   const row=(n,gen,relation,from)=>{
     const p=n.paper;
     return {gen,cells:[gen,famColor(gen)[0],relation,from?name(from):'',inTree.has(n.id)?'yes':'no',(p.authors||[]).join('; '),+p.year||'',p.title,p.journal,p.doi,n.citedBy,
-      from?famCommon(n,from,'refs')??'':'',from?famCommon(n,from,'terms')??'':'']};
+      ...['refs','terms'].map(by=>from?famCommon(n,from,by)??'':''),
+      ...['refs','terms'].map(by=>{const sim=from?famCosine(n,from,by):null;return sim===null?'':Math.round(sim*1000)/10})]};
   };
   const rows=[row(root,0,'your paper')];
   for(const [node,side,gen] of branches){
     const got=await famEvery(node,side,(n,total)=>famSay('Collecting the list: '+famNum(n)+(total?' of '+famNum(Math.min(total,FAM_CAP)):'')+' ('+name(node)+')…'));
     if(got.works.length<got.total)cut.push(name(node)+': '+famNum(got.works.length)+' of '+famNum(got.total)+(side==='back'?' references found in OpenAlex':' citing papers, the most cited ones'));
-    got.works.map(famNode).sort((a,b)=>(famCommon(b,node,'refs')??-1)-(famCommon(a,node,'refs')??-1)||b.citedBy-a.citedBy)
+    got.works.map(famNode).sort((a,b)=>famNear(b,node,'refs')-famNear(a,node,'refs')||b.citedBy-a.citedBy)
       .forEach(n=>rows.push(row(n,gen,side==='back'?'cited by':'cites',node)));
   }
   return {rows,cut,title:root.paper.title};
 }
-const FAM_HEAD=['Generation','Colour','Relation','Connected to','In the tree','Authors','Year','Title','Journal','DOI','Citations','Shared references','Shared terms'];
+const FAM_HEAD=['Generation','Colour','Relation','Connected to','In the tree','Authors','Year','Title','Journal','DOI','Citations','Shared references','Shared terms','Similarity by references %','Similarity by terms %'];
 async function famXlsx(data){
   const esc=v=>String(v).replace(/[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,'').slice(0,32000).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const col=i=>String.fromCharCode(65+i);
@@ -5477,7 +5506,7 @@ async function famXlsx(data){
     +[1,2].map(i=>'<Relationship Id="rId'+i+'" Type="'+doc+'/worksheet" Target="worksheets/sheet'+i+'.xml"/>').join('')+'<Relationship Id="rId3" Type="'+doc+'/styles" Target="styles.xml"/></Relationships>');
   zip.file('xl/styles.xml',styles);
   zip.file('xl/worksheets/sheet1.xml',sheet([{style:1,cells:FAM_HEAD},...data.rows.map(r=>({style:style(r.gen),cells:r.cells}))],
-    [11,13,11,18,10,40,7,70,28,28,10,16,13],'<autoFilter ref="A1:'+col(FAM_HEAD.length-1)+(data.rows.length+1)+'"/>'));
+    [11,13,11,18,10,40,7,70,28,28,10,16,13,24,22],'<autoFilter ref="A1:'+col(FAM_HEAD.length-1)+(data.rows.length+1)+'"/>'));
   zip.file('xl/worksheets/sheet2.xml',sheet(legend,[14,12,50]));
   return zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:type+'sheet'});
 }
@@ -5509,7 +5538,8 @@ function famPage(){
   const xs=[...m.points.map(p=>p.x),...m.marks.map(k=>k.x)],ys=m.points.map(p=>p.y);
   const x0=Math.min(...xs)-90,y0=Math.min(...ys)-80,w=Math.max(Math.max(...xs)+70-x0,640),h=Math.max(...ys)+130-y0;
   return {m,x0,y0,w,h,title:'Family tree · '+fam.nodes.get(fam.root).paper.title,
-    legend:(m.by==='refs'?'Shared references':'Shared terms')+' with the previous paper: lighter = less (0), darker = more ('+m.max+'). Source: OpenAlex.'};
+    legend:(m.percent?'Similarity (cosine) by ':'Number of ')+(m.by==='refs'?'shared references':'shared terms')+' with the previous paper: lighter = less (0), darker = more ('
+      +(m.percent?'≥'+famPct(FAM_TOP)+', square-root scale':m.max)+'). Source: OpenAlex.'};
 }
 // dibuja con un «lápiz» común: line, circle, star, text
 function famPaint(page,pen){
@@ -5605,7 +5635,7 @@ $('famshape').onchange=$('famcolor').oninput=()=>{
   try{localStorage.setItem('gallium-fam',JSON.stringify(famRoot()))}catch{}
   famDraw(false);
 };
-$('famheat').onchange=()=>famDraw(true);
+$('famheat').onchange=$('famnorm').onchange=()=>famDraw(true);
 $('famall').onchange=()=>famDraw(false);
 $('famby').onchange=()=>famDraw(true);
 $('famfit').onclick=famFit;
