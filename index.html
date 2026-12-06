@@ -5405,7 +5405,7 @@ const famStyle=()=>[{selector:'node',style:{width:'data(size)',height:'data(size
   {selector:'node.axis[where="top"]',style:{'text-valign':'top','text-margin-y':-4}},
   {selector:'node.axis[where="bottom"]',style:{'text-valign':'bottom','text-margin-y':4}},
   {selector:'node.axroot',style:{width:13,height:13,'background-opacity':1,'background-color':css('--mute'),shape:'ellipse','border-width':3,'border-color':css('--canvas'),'border-opacity':1}},
-  {selector:'edge.axisline',style:{width:2,'line-color':css('--mute'),'line-cap':'round',opacity:0.55,events:'no'}},
+  {selector:'node.axarrow',style:{width:'data(aw)',height:'data(ah)','background-opacity':0,'background-image':'data(img)','background-fit':'cover','background-clip':'none','background-image-opacity':1,'z-index-compare':'manual','z-index':-4,events:'no'}},
   {selector:'edge.axisdash',style:{width:1.2,'line-style':'dashed','line-dash-pattern':[6,5],'line-color':css('--mute'),opacity:0.55,events:'no'}},
   {selector:'.mark',style:{'text-wrap':'wrap',width:1,height:1,'background-opacity':0,'border-width':0,color:css('--mute'),'font-size':14,'text-valign':'center','text-margin-y':0,events:'no'}},
   {selector:'edge',style:{width:'data(w)','line-color':css('--mute'),opacity:0.75,'curve-style':'straight'}},
@@ -5448,12 +5448,12 @@ function famDraw(fit){
   const bands=famBands(m),span=[...m.points,...m.marks].map(p=>p.x),bx0=Math.min(...span)-130,bx1=Math.max(...span)+110;
   const ax=famAxis(m),axnode=(id,x,y,label,where,extra)=>({data:{id,fill:'#000',size:1,label,where},at:{x,y},classes:'axis '+(extra||''),fixed:true});
   const axes=ax?[axnode('ax top',ax.x,ax.top,'It cites','top'),axnode('ax bottom',ax.x,ax.bottom,'Cite it','bottom'),
-    axnode('ax wl',ax.x-6,ax.bottom-11,'','center'),axnode('ax wr',ax.x+6,ax.bottom-11,'','center'),...(ax.root===null?[]:[axnode('ax root',ax.x,ax.root,'','center','axroot'),axnode('ax end',ax.x1,ax.root,'','center')])]:[];
+    {data:{id:'ax arrow',fill:'#000',size:1,label:'',where:'center',img:famArrowSvg(ax.bottom-ax.top,css('--mute')).uri,aw:FAM_ARROW.hw*2+FAM_ARROW.pad*2,ah:ax.bottom-ax.top+FAM_ARROW.pad*2},at:{x:ax.x,y:(ax.top+ax.bottom)/2},classes:'axis axarrow',fixed:true},
+    ...(ax.root===null?[]:[axnode('ax root',ax.x,ax.root,'','center','axroot'),axnode('ax end',ax.x1,ax.root,'','center')])]:[];
   const nodes=[...axes,...bands.map(b=>({data:{id:b.id,bfill:b.fill,bw:bx1-bx0,bh:b.h,label:''},at:{x:(bx0+bx1)/2,y:b.y},classes:'band',fixed:true})),
     ...m.points.map(p=>({data:{id:p.id,fill:p.fill,size:2*p.r,shape:p.shape,label:famShow().info?p.lines.join('\n'):p.lines[0]},at:{x:p.x,y:p.y},from:p.parent,classes:[p.root?'root':'',p.unknown?'unknown':'',p.open?'open':'',mark&&p.trunk?'trunk':'',(preview?faded(p.id):p.dim)?'dim':''].join(' ').trim()})),
     ...m.marks.map(k=>({data:{id:k.id,label:k.text},at:{x:k.x,y:k.y},classes:'mark',fixed:true}))];
-  const axlinks=ax?[{data:{id:'ax line',source:'ax top',target:'ax bottom',w:1.5},classes:'axisline'},{data:{id:'ax hl',source:'ax wl',target:'ax bottom',w:1.5},classes:'axisline'},{data:{id:'ax hr',source:'ax wr',target:'ax bottom',w:1.5},classes:'axisline'},
-    ...(ax.root===null?[]:[{data:{id:'ax dash',source:'ax root',target:'ax end',w:1},classes:'axisdash'}])]:[];
+  const axlinks=ax?[...(ax.root===null?[]:[{data:{id:'ax dash',source:'ax root',target:'ax end',w:1},classes:'axisdash'}])]:[];
   const links=[...axlinks,...m.links.map(l=>({data:{id:(l.main?'t ':'x ')+l.a+' '+l.b,source:l.a,target:l.b,w:(l.main?1.2+2.8*l.heat:0.8)+(mark&&l.trunk?2.5:0)},
     classes:[l.main?'':'extra',mark&&l.trunk?'trunk':'',(preview?faded(l.a)||faded(l.b):l.dim)?'dim':''].join(' ').trim()}))];
   const wanted=new Set([...nodes,...links].map(e=>e.data.id));
@@ -5732,8 +5732,9 @@ function famPaint(page,pen){
   const ax=famAxis(m);
   if(ax){
     if(ax.root!==null){pen.line(X(ax.x),Y(ax.root),X(ax.x1),Y(ax.root),mix(mute,paper,0.4),1,true);pen.shape('ellipse',X(ax.x),Y(ax.root),7,mute,paper,false)}
-    const soft=mix(mute,paper,0.35);pen.line(X(ax.x),Y(ax.top),X(ax.x),Y(ax.bottom),soft,2,false);
-    pen.line(X(ax.x),Y(ax.bottom),X(ax.x)-6,Y(ax.bottom)-11,soft,2,false);pen.line(X(ax.x),Y(ax.bottom),X(ax.x)+6,Y(ax.bottom)-11,soft,2,false);
+    if(page.arrow)pen.image(page.arrow,X(page.arrow.x),Y(page.arrow.y));
+    else{const soft=mix(mute,paper,0.35);pen.line(X(ax.x),Y(ax.top),X(ax.x),Y(ax.bottom),soft,2,false);
+      pen.line(X(ax.x),Y(ax.bottom),X(ax.x)-6,Y(ax.bottom)-11,soft,2,false);pen.line(X(ax.x),Y(ax.bottom),X(ax.x)+6,Y(ax.bottom)-11,soft,2,false)}
     pen.text('It cites',X(ax.x),Y(ax.top)-6,13,mute,'center');pen.text('Cite it',X(ax.x),Y(ax.bottom)+18,13,mute,'center');
   }
   m.links.forEach(l=>{const a=m.where.get(l.a),b=m.where.get(l.b),spine=mark&&l.trunk;
@@ -5775,25 +5776,28 @@ function famCanvas(page,k){
   const shape=(fill,stroke,dashed)=>{g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineJoin='round';g.lineWidth=1.5;g.setLineDash(dashed?[4,3]:[]);g.stroke();g.setLineDash([])};
   famPaint(page,{
     line:(a,b,x,y,color,w,dashed)=>{g.lineCap='round';g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.strokeStyle=color;g.lineWidth=w;g.setLineDash(dashed?[6,5]:[]);g.stroke();g.setLineDash([])},
+    image:(a,x,y)=>g.drawImage(a.img,x,y,a.w,a.h),
     shape:(kind,x,y,r,fill,stroke,dashed)=>{g.beginPath();
       if(kind==='ellipse')g.arc(x,y,r,0,2*Math.PI);else{famPoints(kind,x,y,r).forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath()}
       shape(fill,stroke,dashed)},
     text:(t,x,y,size,color,align,st)=>{g.font=(st&&st.italic?'italic ':'')+(st&&st.bold?'700 ':'')+size+'px Inter, system-ui, sans-serif';g.textAlign=align;g.fillStyle=color;g.fillText(t,x,y)}});
   return c;
 }
-$('fampng').onclick=()=>{
+$('fampng').onclick=async()=>{
   if(!fam)return;
   const page=famPage();
   if(!page)return;
+  await famArrowFor(page);
   famCanvas(page,Math.min(+$('famxres').value||3,8000/page.w,8000/page.h)).toBlob(blob=>{
     const url=URL.createObjectURL(blob);save(url,'gallium-family-tree.png');
   });
 };
-$('fampdf').onclick=()=>{
+$('fampdf').onclick=async()=>{
   if(!fam)return;
   if(typeof jspdf==='undefined')return famSay('The PDF library did not load.');
   const page=famPage();
   if(!page)return;
+  await famArrowFor(page);
   const k=Math.min(0.75,5000/page.w,5000/page.h),W=page.w*k,H=page.h*k;
   const doc=new jspdf.jsPDF({orientation:W>=H?'landscape':'portrait',unit:'pt',format:[W,H]});
   doc.setFillColor(css('--canvas'));doc.rect(0,0,W,H,'F');
@@ -5803,6 +5807,7 @@ $('fampdf').onclick=()=>{
   const paint=(fill,stroke,dashed)=>{doc.setFillColor(fill);doc.setDrawColor(stroke);doc.setLineWidth(1.5*k);doc.setLineDashPattern(dashed?[4*k,3*k]:[],0)};
   famPaint(page,{
     line:(a,b,x,y,color,w,dashed)=>{doc.setDrawColor(color);doc.setLineWidth(w*k);doc.setLineDashPattern(dashed?[6*k,5*k]:[],0);doc.line(a*k,b*k,x*k,y*k)},
+    image:(a,x,y)=>doc.addImage(a.url,'PNG',x*k,y*k,a.w*k,a.h*k,undefined,'FAST'),
     shape:(kind,x,y,r,fill,stroke,dashed)=>{paint(fill,stroke,dashed);
       if(kind==='ellipse')return doc.circle(x*k,y*k,r*k,'FD');
       const p=famPoints(kind,x,y,r);
@@ -5810,11 +5815,12 @@ $('fampdf').onclick=()=>{
     text:(t,x,y,size,color,align,st)=>{doc.setFont('helvetica',st&&st.bold?(st.italic?'bolditalic':'bold'):st&&st.italic?'italic':'normal');doc.setFontSize(size*k);doc.setTextColor(color);doc.text(plain(t),x*k,y*k,{align});doc.setFont('helvetica','normal')}});
   doc.save('gallium-family-tree.pdf');
 };
-$('fampptx').onclick=()=>{
+$('fampptx').onclick=async()=>{
   if(!fam)return;
   if(typeof PptxGenJS==='undefined')return famSay('The PowerPoint library did not load.');
   const page=famPage();
   if(!page)return;
+  await famArrowFor(page);
   const pptx=new PptxGenJS(),W=13.333,H=7.5;
   pptx.defineLayout({name:'wide',width:W,height:H});pptx.layout='wide';
   const slide=pptx.addSlide(),hex=c=>c.replace('#','').toUpperCase();
@@ -5823,6 +5829,7 @@ $('fampptx').onclick=()=>{
   const shape=(type,x,y,r,fill,stroke,dashed)=>slide.addShape(type,{x:X(x-r),y:Y(y-r),w:2*r*k,h:2*r*k,fill:{color:hex(fill)},line:{color:hex(stroke),width:Math.max(0.25,pt(1.5)),dashType:dashed?'dash':'solid'}});
   famPaint(page,{
     line:(a,b,x,y,color,w,dashed)=>slide.addShape('line',{x:X(Math.min(a,x)),y:Y(Math.min(b,y)),w:Math.abs(x-a)*k,h:Math.abs(y-b)*k,flipH:x<a,flipV:y<b,line:{color:hex(color),width:Math.max(0.25,pt(w)),dashType:dashed?'dash':'solid'}}),
+    image:(a,x,y)=>slide.addImage({data:a.url,x:X(x),y:Y(y),w:a.w*k,h:a.h*k}),
     shape:(kind,x,y,r,fill,stroke,dashed)=>shape(FAM_SHAPES[kind].ppt,x,y,kind==='star'?r*1.2:r,fill,stroke,dashed),
     text:(t,x,y,size,color,align,st)=>{const w=align==='left'?page.w-x:align==='right'?x:Math.max(240,page.w-32);
       slide.addText(t,{x:X(align==='left'?x:align==='right'?0:x-w/2),y:Y(y-size),w:w*k,h:size*1.4*k,fontSize:Math.max(1,pt(size)),color:hex(color),fontFace:'Arial',bold:!!(st&&st.bold),italic:!!(st&&st.italic),align,valign:'middle',margin:0,wrap:false})}});
@@ -6181,6 +6188,35 @@ function famAxis(m){
   if(!all.length)return null;
   const root=m.where.get(fam.root),ys=m.points.map(p=>p.y);
   return {x:Math.min(...all.map(p=>p.x))-115,x1:Math.max(...m.points.map(p=>p.x))+70,top:Math.min(...ys)-48,bottom:Math.max(...ys)+48,root:root?root.y:null};
+}
+// flecha vertical con relieve: cuerpo de esquinas redondeadas, cabeza de lados cóncavos, degradado, brillo suave y sombra
+const FAM_ARROW={hw:17,s:6.2,pad:12};
+function famArrowSvg(len,base){
+  const {hw,s,pad}=FAM_ARROW,W=2*(hw+pad),H=len+2*pad,cx=W/2,y0=pad,tip=H-pad,barb=tip-23,junc=barb-12.5,rr=5.5;
+  const d=`M${cx-s+rr} ${y0}H${cx+s-rr}Q${cx+s} ${y0} ${cx+s} ${y0+rr}V${junc}Q${cx+s} ${barb} ${cx+hw} ${barb}Q${cx+hw*0.42} ${tip-8} ${cx} ${tip}Q${cx-hw*0.42} ${tip-8} ${cx-hw} ${barb}Q${cx-s} ${barb} ${cx-s} ${junc}V${y0+rr}Q${cx-s} ${y0} ${cx-s+rr} ${y0}Z`;
+  const light=mix(base,'#ffffff',0.5),dark=mix(base,'#000000',0.22);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>
+<linearGradient id="g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
+<filter id="sh" x="-60%" y="-20%" width="220%" height="140%"><feDropShadow dx="1.6" dy="2.4" stdDeviation="2" flood-color="#000" flood-opacity=".32"/></filter>
+<filter id="gl" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter></defs>
+<path d="${d}" fill="url(#g)" filter="url(#sh)"/>
+<path d="${d}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" opacity=".5" filter="url(#gl)"/>
+<path d="${d}" fill="none" stroke="#fff" stroke-width=".9" stroke-linejoin="round" opacity=".8"/>
+<rect x="${cx-s+1.3}" y="${y0+3}" width="1.7" height="${Math.max(0,junc-y0-5)}" rx=".85" fill="#fff" opacity=".4"/></svg>`;
+  return {svg,uri:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),w:W,h:H};
+}
+// la misma flecha como imagen para PNG, PDF y PowerPoint
+function famArrowFor(page){
+  const ax=famAxis(page.m);
+  if(!ax)return Promise.resolve();
+  const a=famArrowSvg(ax.bottom-ax.top,css('--mute')),k=4;
+  return new Promise(done=>{
+    const img=new Image();
+    img.onload=()=>{const c=document.createElement('canvas');c.width=a.w*k;c.height=a.h*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      page.arrow={url:c.toDataURL('image/png'),img:c,x:ax.x-a.w/2,y:ax.top-FAM_ARROW.pad,w:a.w,h:a.h};done()};
+    img.onerror=()=>done();
+    img.src=a.uri;
+  });
 }
 function famBands(m){
   const kind=$('fambandpal').value;
