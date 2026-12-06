@@ -498,6 +498,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 #famxbox h3{margin:0 0 8px;font-size:15px}
 #famxbox>label{display:block;margin:8px 0}
 #famxbox select{display:block;width:100%;height:32px;margin-top:3px}
+#famxbox input[type=text]{display:block;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:13px}
 #famxgens label{display:flex;gap:6px;align-items:center;margin:4px 0}
 #famxbox p{margin:8px 0;color:var(--mute)}
 #famxbox .x{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0}
@@ -972,6 +973,10 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <label>What<select id="famxwhat"><option value="all">Everything shown</option><option value="trunk">Trunk only</option><option value="down">A paper and its descendants</option><option value="up">A paper and its ancestors</option><option value="gens">Chosen generations</option></select></label>
 <label id="famxwholab" hidden>Paper<select id="famxwho"></select></label>
 <div id="famxgens" hidden></div>
+<label>Margins<select id="famxmargin"><option value="0.5">Narrow</option><option value="1" selected>Normal</option><option value="1.8">Wide</option></select></label>
+<label>PNG resolution<select id="famxres"><option value="1">Standard</option><option value="2">High</option><option value="3" selected>Maximum</option></select></label>
+<label class="check"><input id="famxtitlebox" type="checkbox" checked> Title</label>
+<input id="famxtitle" type="text" maxlength="160" placeholder="Title (empty: automatic)" aria-label="Figure title" style="width:100%;margin:0 0 8px">
 <label class="check" title="Also downloads a text file that explains F0, P2, F1, %, refs, colours and lines"><input id="famxreadme" type="checkbox"> Also download a README that explains the figure</label>
 <p id="famxcount"></p>
 <div class="famout"><button id="fampng" type="button">PNG</button><button id="fampdf" type="button">PDF</button><button id="fampptx" type="button">PowerPoint</button><button id="famxlsx" type="button" title="Every related paper of the open branches, coloured by generation">Excel list</button><button id="famcsv" type="button" title="The same list as a CSV file">CSV list</button></div></div></div>
@@ -5681,16 +5686,18 @@ function famPage(){
   const m=famSubset();
   if(!m.points.length){famSay('Nothing to export with this choice.');return null}
   const axis=famAxis(m),xs=[...m.points.map(p=>p.x),...m.marks.map(k=>k.x),axis.x,axis.x1],ys=[...m.points.map(p=>p.y),axis.top-18,axis.bottom+18];
-  const x0=Math.min(...xs)-90,y0=Math.min(...ys)-80,h=Math.max(...ys)+130-y0;
+  const f=+$('famxmargin').value||1,showTitle=$('famxtitlebox').checked,leg=famShow().leg;
+  const padL=Math.max(40,90*f),padT=showTitle?Math.max(70,80*f):Math.max(28,40*f),padB=leg?Math.max(120,130*f):Math.max(30,80*f),padR=Math.max(30,(m.points.some(p=>p.side)?220:70)*f);
+  const x0=Math.min(...xs)-padL,y0=Math.min(...ys)-padT,h=Math.max(...ys)+padB-y0;
   // la figura es al menos tan ancha como su leyenda
-  const page={m,bands:famBands(m),x0,y0,h,title:'Family tree · '+({trunk:'trunk · ',down:'descendants · ',up:'ancestors · ',gens:'chosen generations · '}[$('famxwhat').value]||'')+fam.nodes.get(fam.root).paper.title,
+  const page={m,bands:famBands(m),x0,y0,h,title:!showTitle?'':$('famxtitle').value.trim()||'Family tree · '+({trunk:'trunk · ',down:'descendants · ',up:'ancestors · ',gens:'chosen generations · '}[$('famxwhat').value]||'')+fam.nodes.get(fam.root).paper.title,
     legend:(m.percent?'Similarity (cosine) by ':'Number of ')+(m.by==='refs'?'shared references':'shared terms')+(m.fromRoot?' with your paper (line width: with the previous paper)':' with the previous paper')+': lighter = less (0), darker = more ('
       +(m.percent?'≥'+famPct(FAM_TOP)+', square-root scale':m.max)+'). '+(famTrunkMode()!=='off'&&m.links.some(l=>l.trunk)?'Orange: trunk. ':'')+'Source: OpenAlex.'};
-  page.w=Math.max(Math.max(...xs)+(m.points.some(p=>p.side)?220:70)-x0,640);
+  page.w=Math.max(Math.max(...xs)+padR-x0,leg?640:300);
   // la leyenda se parte en las líneas que hagan falta
   page.lines=page.legend.split(' ').reduce((out,word)=>{const last=out[out.length-1];
     if(last&&(last.length+word.length+1)*5.9<page.w-32)out[out.length-1]=last+' '+word;else out.push(word);return out},[]);
-  if(famShow().leg)page.h+=14*(page.lines.length-1);else{page.lines=[];page.h-=50}
+  if(leg)page.h+=14*(page.lines.length-1);else page.lines=[];
   return page;
 }
 // dibuja con un «lápiz» común: line, circle, star, text
@@ -5716,7 +5723,7 @@ function famPaint(page,pen){
     if(famShow().info)pen.text(p.lines[1],tx,ty+13,10,fade(mute,p.dim),align);
   });
   m.marks.forEach(k=>k.text.split('\n').forEach((t,i)=>pen.text(t,X(k.x),Y(k.y)+5+i*17,14,mute,'center')));
-  pen.text(page.title.length>90?page.title.slice(0,89)+'…':page.title,16,24,16,ink,'left');
+  if(page.title)pen.text(page.title.length>90?page.title.slice(0,89)+'…':page.title,16,24,16,ink,'left');
   // barra del mapa de calor
   if(page.lines.length){
     const top=page.h-36-14*(page.lines.length-1);
@@ -5749,7 +5756,7 @@ $('fampng').onclick=()=>{
   if(!fam)return;
   const page=famPage();
   if(!page)return;
-  famCanvas(page,Math.min(3,8000/page.w,8000/page.h)).toBlob(blob=>{
+  famCanvas(page,Math.min(+$('famxres').value||3,8000/page.w,8000/page.h)).toBlob(blob=>{
     const url=URL.createObjectURL(blob);save(url,'gallium-family-tree.png');
   });
 };
@@ -6207,6 +6214,11 @@ function famExportOpen(open,id){
   famDraw(false);famFit();
 }
 $('famxopen').onclick=()=>famExportOpen(!famExporting());
+// con el árbol abierto, el menú Export de arriba quedaba detrás: abre el panel del árbol
+$('exportmenu').querySelector('summary').addEventListener('click',e=>{
+  if($('fam').hidden)return;
+  e.preventDefault();$('exportmenu').open=false;famExportOpen(!famExporting());
+});
 $('famxclose').onclick=()=>famExportOpen(false);
 $('famxwhat').onchange=$('famxwho').onchange=()=>famDraw(false);
 $('famtrunk').onchange=()=>famDraw(false);
