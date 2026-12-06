@@ -950,6 +950,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <label class="check"><input id="famall" type="checkbox" checked> All citations</label>
 <label title="Icon and colour of your paper"><span>Your paper</span><select id="famshape" aria-label="Icon of your paper"><option value="star">★ Star</option><option value="ellipse">● Circle</option><option value="rectangle">■ Square</option><option value="diamond">◆ Diamond</option><option value="triangle">▲ Triangle</option><option value="hexagon">⬢ Hexagon</option></select><input id="famcolor" type="color" value="#ffc94d" aria-label="Colour of your paper"></label>
 <label title="The trunk is your paper plus the papers whose branch is open"><span>Trunk</span><select id="famtrunk" aria-label="Trunk"><option value="mark">Marked</option><option value="focus">Marked, fade the rest</option><option value="off">Not marked</option></select></label>
+<label class="check" title="Soft coloured stripe behind each generation; same colours as the Excel list"><input id="fambands" type="checkbox" checked> Generation bands</label>
 <button id="famxopen" type="button" aria-expanded="false">Export ▾</button></header>
 <div id="famstage"><div id="famnet"></div>
 <p id="famstatus" role="status"></p>
@@ -5361,6 +5362,7 @@ const famStyle=()=>[{selector:'node',style:{width:'data(size)',height:'data(size
   // el paper cuya rama está abierta
   {selector:'.open',style:{'border-width':4,'font-weight':600,'underlay-color':css('--accent'),'underlay-opacity':0.55,'underlay-padding':7,'underlay-shape':'ellipse'}},
   {selector:'node.trunk',style:{'border-width':5,'border-color':FAM_TRUNK,'font-weight':600}},
+  {selector:'node.band',style:{shape:'rectangle',width:'data(bw)',height:'data(bh)','background-color':'data(bfill)','background-opacity':1,'border-width':0,label:'',events:'no','z-index-compare':'manual','z-index':-5}},
   {selector:'.mark',style:{'text-wrap':'wrap',width:1,height:1,'background-opacity':0,'border-width':0,color:css('--mute'),'font-size':14,'text-valign':'center','text-margin-y':0,events:'no'}},
   {selector:'edge',style:{width:'data(w)','line-color':css('--mute'),opacity:0.75,'curve-style':'straight'}},
   {selector:'.extra',style:{'line-style':'dashed',opacity:0.18,'curve-style':'unbundled-bezier','control-point-distances':45,'control-point-weights':0.5}},
@@ -5386,7 +5388,9 @@ function famDraw(fit){
     });
     famCy.on('tap',ev=>{if(ev.target===famCy)$('famcard').hidden=true});
   }
-  const nodes=[...m.points.map(p=>({data:{id:p.id,fill:p.fill,size:2*p.r,shape:p.shape,label:p.lines.join('\n')},at:{x:p.x,y:p.y},from:p.parent,classes:[p.root?'root':'',p.unknown?'unknown':'',p.open?'open':'',mark&&p.trunk?'trunk':'',(preview?faded(p.id):p.dim)?'dim':''].join(' ').trim()})),
+  const bands=famBands(m),span=[...m.points,...m.marks].map(p=>p.x),bx0=Math.min(...span)-130,bx1=Math.max(...span)+110;
+  const nodes=[...bands.map(b=>({data:{id:b.id,bfill:b.fill,bw:bx1-bx0,bh:b.h,label:''},at:{x:(bx0+bx1)/2,y:b.y},classes:'band',fixed:true})),
+    ...m.points.map(p=>({data:{id:p.id,fill:p.fill,size:2*p.r,shape:p.shape,label:p.lines.join('\n')},at:{x:p.x,y:p.y},from:p.parent,classes:[p.root?'root':'',p.unknown?'unknown':'',p.open?'open':'',mark&&p.trunk?'trunk':'',(preview?faded(p.id):p.dim)?'dim':''].join(' ').trim()})),
     ...m.marks.map(k=>({data:{id:k.id,label:k.text},at:{x:k.x,y:k.y},classes:'mark',fixed:true}))];
   const links=m.links.map(l=>({data:{id:(l.main?'t ':'x ')+l.a+' '+l.b,source:l.a,target:l.b,w:(l.main?1.2+2.8*l.heat:0.8)+(mark&&l.trunk?2.5:0)},
     classes:[l.main?'':'extra',mark&&l.trunk?'trunk':'',(preview?faded(l.a)||faded(l.b):l.dim)?'dim':''].join(' ').trim()}));
@@ -5594,7 +5598,7 @@ function famPage(){
   const xs=[...m.points.map(p=>p.x),...m.marks.map(k=>k.x)],ys=m.points.map(p=>p.y);
   const x0=Math.min(...xs)-90,y0=Math.min(...ys)-80,h=Math.max(...ys)+130-y0;
   // la figura es al menos tan ancha como su leyenda
-  const page={m,x0,y0,h,title:'Family tree · '+({trunk:'trunk · ',down:'descendants · ',up:'ancestors · ',gens:'chosen generations · '}[$('famxwhat').value]||'')+fam.nodes.get(fam.root).paper.title,
+  const page={m,bands:famBands(m),x0,y0,h,title:'Family tree · '+({trunk:'trunk · ',down:'descendants · ',up:'ancestors · ',gens:'chosen generations · '}[$('famxwhat').value]||'')+fam.nodes.get(fam.root).paper.title,
     legend:(m.percent?'Similarity (cosine) by ':'Number of ')+(m.by==='refs'?'shared references':'shared terms')+(m.fromRoot?' with your paper (line width: with the previous paper)':' with the previous paper')+': lighter = less (0), darker = more ('
       +(m.percent?'≥'+famPct(FAM_TOP)+', square-root scale':m.max)+'). '+(famTrunkMode()!=='off'&&m.links.some(l=>l.trunk)?'Orange: trunk. ':'')+'Source: OpenAlex.'};
   page.w=Math.max(Math.max(...xs)+(m.points.some(p=>p.side)?220:70)-x0,640);
@@ -5608,6 +5612,7 @@ function famPage(){
 function famPaint(page,pen){
   const {m,x0,y0}=page,X=v=>v-x0,Y=v=>v-y0,ink=css('--ink'),mute=css('--mute');
   const mark=famTrunkMode()!=='off',paper=css('--canvas'),fade=(c,dim)=>dim?mix(c,paper,0.72):c;
+  (page.bands||[]).forEach(b=>pen.line(0,Y(b.y),page.w,Y(b.y),b.fill,b.h,false));
   m.links.forEach(l=>{const a=m.where.get(l.a),b=m.where.get(l.b),spine=mark&&l.trunk;
     pen.line(X(a.x),Y(a.y),X(b.x),Y(b.y),spine?FAM_TRUNK:fade(l.main?mute:mix(mute,paper,0.55),l.dim),(l.main?1.2+2.8*l.heat:0.8)+(spine?2.5:0),!l.main)});
   m.points.forEach(p=>{
@@ -6021,6 +6026,16 @@ function famScope(m){
   }
   return new Set(m.points.map(p=>p.id));
 }
+// franjas suaves, una por generación, con el color de esa generación (el mismo del Excel)
+function famBands(m){
+  if(!$('fambands').checked||$('famby').value==='year')return [];
+  const rows=new Map();
+  m.points.forEach(p=>{if(!rows.has(p.gen))rows.set(p.gen,[]);rows.get(p.gen).push(p.y)});
+  const ys=[...rows.values()].map(v=>v.reduce((a,b)=>a+b,0)/v.length).sort((a,b)=>a-b);
+  const gap=ys.length>1?Math.min(...ys.slice(1).map((y,i)=>y-ys[i])):150;
+  return [...rows].map(([gen,v])=>({gen,id:'band '+gen,y:v.reduce((a,b)=>a+b,0)/v.length,h:gap*0.94,
+    fill:mix(css('--canvas'),'#'+FAM_COLORS[String(Math.max(-3,Math.min(3,gen)))][1],0.2)}));
+}
 const famGenName=g=>g===0?'Your paper':g===-1?'It cites':g<-1?'Cited '+(-g)+' steps back':g===1?'Cite it':g===2?'Cite those':'Generation +'+g;
 // el mismo dibujo, solo con la parte elegida
 function famSubset(){
@@ -6070,7 +6085,7 @@ function famExportOpen(open,id){
 $('famxopen').onclick=()=>famExportOpen(!famExporting());
 $('famxclose').onclick=()=>famExportOpen(false);
 $('famxwhat').onchange=$('famxwho').onchange=()=>famDraw(false);
-$('famtrunk').onchange=()=>famDraw(false);
+$('famtrunk').onchange=$('fambands').onchange=()=>famDraw(false);
 
 document.querySelectorAll('.pagectl').forEach(pageControls);paintPageControls();
 </script>
