@@ -490,6 +490,13 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 #famxbox{position:absolute;right:12px;top:10px;z-index:3;width:min(300px,calc(100% - 24px));max-height:calc(100% - 20px);overflow-y:auto;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--canvas);box-shadow:0 8px 30px rgba(20,26,36,.2);font-size:13px}
 #famxbox[hidden],#famxbox [hidden]{display:none}
 #famxbox>label.check{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+#famxbox textarea{display:block;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:13px/1.4 inherit;resize:vertical}
+#famxbox .famcapbar{display:flex;gap:6px;align-items:center;margin:6px 0 10px}
+#famxbox .famcapbar button{width:32px;height:32px;padding:0}
+#famxbox .famcapbar button[aria-pressed=true]{background:var(--accent,#c9ceff);border-color:transparent}
+#famxbox .famcapbar input[type=number]{width:56px;height:32px}
+#famxbox .famcapbar select{width:auto;height:32px;margin:0}
+#famxbox .famcapbar input[type=color]{width:36px;height:32px;padding:2px;margin:0}
 #famtip{position:absolute;z-index:4;max-width:290px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:12px;line-height:1.45;pointer-events:none}
 #famtip[hidden]{display:none}
 #famtip b{display:block;margin-bottom:3px;font-size:12.5px}
@@ -977,6 +984,12 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <label>PNG resolution<select id="famxres"><option value="1">Standard</option><option value="2">High</option><option value="3" selected>Maximum</option></select></label>
 <label class="check"><input id="famxtitlebox" type="checkbox" checked> Title</label>
 <input id="famxtitle" type="text" maxlength="160" placeholder="Title (empty: automatic)" aria-label="Figure title" style="width:100%;margin:0 0 8px">
+<input id="famxlabel" type="text" maxlength="40" placeholder="Figure label, e.g. A or Figure 1" aria-label="Figure label" style="width:100%;margin:0 0 8px">
+<textarea id="famxcap" rows="3" maxlength="1500" placeholder="Figure caption (under the figure)" aria-label="Figure caption"></textarea>
+<div class="famcapbar"><button id="famxb" type="button" aria-pressed="false" title="Bold"><b>B</b></button><button id="famxi" type="button" aria-pressed="false" title="Italic"><i>I</i></button>
+<input id="famxsize" type="number" min="6" max="40" value="12" aria-label="Caption size"><select id="famxalign" aria-label="Caption alignment"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select><input id="famxcolor" type="color" value="#4a5068" aria-label="Caption colour"></div>
+<label>Page colour<select id="famxbg"><option value="theme">Theme colour</option><option value="none">Transparent (PNG)</option></select></label>
+<label>Outer border<select id="famxborder"><option value="0">None</option><option value="1.5">Thin</option><option value="4">Medium</option></select></label>
 <label class="check" title="Also downloads a text file that explains F0, P2, F1, %, refs, colours and lines"><input id="famxreadme" type="checkbox"> Also download a README that explains the figure</label>
 <p id="famxcount"></p>
 <div class="famout"><button id="fampng" type="button">PNG</button><button id="fampdf" type="button">PDF</button><button id="fampptx" type="button">PowerPoint</button><button id="famxlsx" type="button" title="Every related paper of the open branches, coloured by generation">Excel list</button><button id="famcsv" type="button" title="The same list as a CSV file">CSV list</button></div></div></div>
@@ -5694,10 +5707,21 @@ function famPage(){
     legend:(m.percent?'Similarity (cosine) by ':'Number of ')+(m.by==='refs'?'shared references':'shared terms')+(m.fromRoot?' with your paper (line width: with the previous paper)':' with the previous paper')+': lighter = less (0), darker = more ('
       +(m.percent?'≥'+famPct(FAM_TOP)+', square-root scale':m.max)+'). '+(famTrunkMode()!=='off'&&m.links.some(l=>l.trunk)?'Orange: trunk. ':'')+'Source: OpenAlex.'};
   page.w=Math.max(Math.max(...xs)+padR-x0,leg?640:300);
+  page.label=$('famxlabel').value.trim();
+  page.bg=$('famxbg').value;page.border=+$('famxborder').value||0;
   // la leyenda se parte en las líneas que hagan falta
   page.lines=page.legend.split(' ').reduce((out,word)=>{const last=out[out.length-1];
     if(last&&(last.length+word.length+1)*5.9<page.w-32)out[out.length-1]=last+' '+word;else out.push(word);return out},[]);
   if(leg)page.h+=14*(page.lines.length-1);else page.lines=[];
+  // pie de figura: se parte en líneas según el ancho
+  const cap={text:$('famxcap').value.trim(),size:Math.min(40,Math.max(6,+$('famxsize').value||12)),bold:$('famxb').getAttribute('aria-pressed')==='true',italic:$('famxi').getAttribute('aria-pressed')==='true',align:$('famxalign').value,color:$('famxcolor').value};
+  page.cap=null;page.capH=0;
+  if(cap.text){
+    const per=Math.max(10,Math.floor((page.w-32)/(cap.size*(cap.bold?0.58:0.53))));
+    cap.lines=cap.text.split(/\n/).flatMap(par=>par.split(' ').reduce((out,w)=>{const last=out[out.length-1];
+      if(last!==undefined&&(last+' '+w).length<=per)out[out.length-1]=last+' '+w;else out.push(w);return out},[]));
+    cap.lh=cap.size*1.35;page.cap=cap;page.capH=cap.lines.length*cap.lh+16;page.h+=page.capH;
+  }
   return page;
 }
 // dibuja con un «lápiz» común: line, circle, star, text
@@ -5723,10 +5747,15 @@ function famPaint(page,pen){
     if(famShow().info)pen.text(p.lines[1],tx,ty+13,10,fade(mute,p.dim),align);
   });
   m.marks.forEach(k=>k.text.split('\n').forEach((t,i)=>pen.text(t,X(k.x),Y(k.y)+5+i*17,14,mute,'center')));
-  if(page.title)pen.text(page.title.length>90?page.title.slice(0,89)+'…':page.title,16,24,16,ink,'left');
+  const lx=page.label?16+page.label.length*13+14:16;
+  if(page.label)pen.text(page.label,16,28,20,ink,'left',{bold:true});
+  if(page.title)pen.text(page.title.length>90?page.title.slice(0,89)+'…':page.title,lx,24,16,ink,'left');
+  if(page.cap){const c=page.cap,cx=c.align==='left'?16:c.align==='right'?page.w-16:page.w/2,y0=page.h-page.capH+6+c.size;
+    c.lines.forEach((t,i)=>pen.text(t,cx,y0+i*c.lh,c.size,c.color,c.align,{bold:c.bold,italic:c.italic}))}
+  if(page.border){const b=page.border/2,w=page.w,h=page.h;[[b,b,w-b,b],[w-b,b,w-b,h-b],[w-b,h-b,b,h-b],[b,h-b,b,b]].forEach(l=>pen.line(...l,mute,page.border,false))}
   // barra del mapa de calor
   if(page.lines.length){
-    const top=page.h-36-14*(page.lines.length-1);
+    const top=page.h-(page.capH||0)-36-14*(page.lines.length-1);
     for(let i=0;i<20;i++)pen.shape('ellipse',24+i*9,top,6,famRamp(i/19),famRamp(i/19),false);
     page.lines.forEach((t,i)=>pen.text(t,16,top+24+14*i,11,mute,'left'));
   }
@@ -5742,14 +5771,14 @@ function famPoints(shape,x,y,r){
 function famCanvas(page,k){
   const c=document.createElement('canvas'),g=c.getContext('2d');
   c.width=Math.round(page.w*k);c.height=Math.round(page.h*k);g.scale(k,k);
-  g.fillStyle=css('--canvas');g.fillRect(0,0,page.w,page.h);
+  if(page.bg!=='none'){g.fillStyle=css('--canvas');g.fillRect(0,0,page.w,page.h)}
   const shape=(fill,stroke,dashed)=>{g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineJoin='round';g.lineWidth=1.5;g.setLineDash(dashed?[4,3]:[]);g.stroke();g.setLineDash([])};
   famPaint(page,{
     line:(a,b,x,y,color,w,dashed)=>{g.lineCap='round';g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.strokeStyle=color;g.lineWidth=w;g.setLineDash(dashed?[6,5]:[]);g.stroke();g.setLineDash([])},
     shape:(kind,x,y,r,fill,stroke,dashed)=>{g.beginPath();
       if(kind==='ellipse')g.arc(x,y,r,0,2*Math.PI);else{famPoints(kind,x,y,r).forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath()}
       shape(fill,stroke,dashed)},
-    text:(t,x,y,size,color,align)=>{g.font=size+'px Inter, system-ui, sans-serif';g.textAlign=align;g.fillStyle=color;g.fillText(t,x,y)}});
+    text:(t,x,y,size,color,align,st)=>{g.font=(st&&st.italic?'italic ':'')+(st&&st.bold?'700 ':'')+size+'px Inter, system-ui, sans-serif';g.textAlign=align;g.fillStyle=color;g.fillText(t,x,y)}});
   return c;
 }
 $('fampng').onclick=()=>{
@@ -5778,7 +5807,7 @@ $('fampdf').onclick=()=>{
       if(kind==='ellipse')return doc.circle(x*k,y*k,r*k,'FD');
       const p=famPoints(kind,x,y,r);
       doc.lines(p.map((q,i)=>{const n=p[(i+1)%p.length];return [(n[0]-q[0])*k,(n[1]-q[1])*k]}),p[0][0]*k,p[0][1]*k,[1,1],'FD',true)},
-    text:(t,x,y,size,color,align)=>{doc.setFontSize(size*k);doc.setTextColor(color);doc.text(plain(t),x*k,y*k,{align})}});
+    text:(t,x,y,size,color,align,st)=>{doc.setFont('helvetica',st&&st.bold?(st.italic?'bolditalic':'bold'):st&&st.italic?'italic':'normal');doc.setFontSize(size*k);doc.setTextColor(color);doc.text(plain(t),x*k,y*k,{align});doc.setFont('helvetica','normal')}});
   doc.save('gallium-family-tree.pdf');
 };
 $('fampptx').onclick=()=>{
@@ -5795,8 +5824,8 @@ $('fampptx').onclick=()=>{
   famPaint(page,{
     line:(a,b,x,y,color,w,dashed)=>slide.addShape('line',{x:X(Math.min(a,x)),y:Y(Math.min(b,y)),w:Math.abs(x-a)*k,h:Math.abs(y-b)*k,flipH:x<a,flipV:y<b,line:{color:hex(color),width:Math.max(0.25,pt(w)),dashType:dashed?'dash':'solid'}}),
     shape:(kind,x,y,r,fill,stroke,dashed)=>shape(FAM_SHAPES[kind].ppt,x,y,kind==='star'?r*1.2:r,fill,stroke,dashed),
-    text:(t,x,y,size,color,align)=>{const w=align==='left'?page.w-x:240;
-      slide.addText(t,{x:X(align==='left'?x:x-w/2),y:Y(y-size),w:w*k,h:size*1.4*k,fontSize:Math.max(1,pt(size)),color:hex(color),fontFace:'Arial',align,valign:'middle',margin:0,wrap:false})}});
+    text:(t,x,y,size,color,align,st)=>{const w=align==='left'?page.w-x:align==='right'?x:Math.max(240,page.w-32);
+      slide.addText(t,{x:X(align==='left'?x:align==='right'?0:x-w/2),y:Y(y-size),w:w*k,h:size*1.4*k,fontSize:Math.max(1,pt(size)),color:hex(color),fontFace:'Arial',bold:!!(st&&st.bold),italic:!!(st&&st.italic),align,valign:'middle',margin:0,wrap:false})}});
   pptx.writeFile({fileName:'gallium-family-tree.pptx'});
 };
 $('fambtn').onclick=()=>{
@@ -6214,6 +6243,7 @@ function famExportOpen(open,id){
   famDraw(false);famFit();
 }
 $('famxopen').onclick=()=>famExportOpen(!famExporting());
+['famxb','famxi'].forEach(id=>$(id).onclick=()=>$(id).setAttribute('aria-pressed',$(id).getAttribute('aria-pressed')!=='true'));
 // con el árbol abierto, el menú Export de arriba quedaba detrás: abre el panel del árbol
 $('exportmenu').querySelector('summary').addEventListener('click',e=>{
   if($('fam').hidden)return;
