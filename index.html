@@ -5360,7 +5360,7 @@ function famModel(){
   }));
   links.forEach(l=>{l.trunk=!!l.main&&trunk.has(l.a)&&trunk.has(l.b);l.dim=mode==='focus'&&trunk.size>1&&!l.trunk});
   const names=years?[]:[...levels].map(([g,v])=>({id:'level '+g,y:v.y,x:left-150,
-    text:famGenName(g)
+    text:famBandName(g)
       +(g?'\n'+v.shown+' of '+famNum(famTotal(fam.nodes.get(v.parent),g<0?'back':'forward')):'')}));
   return {points,where,links,marks:years?marks:names,max:Math.max(0,...[...scores.values()].map(v=>v||0)),by,percent,fromRoot:famFromRoot()};
 }
@@ -5373,12 +5373,12 @@ const famStyle=()=>[{selector:'node',style:{width:'data(size)',height:'data(size
   {selector:'.open',style:{'border-width':4,'font-weight':600,'underlay-color':css('--accent'),'underlay-opacity':0.55,'underlay-padding':7,'underlay-shape':'ellipse'}},
   {selector:'node.trunk',style:{'border-width':5,'border-color':FAM_TRUNK,'font-weight':600}},
   {selector:'node.band',style:{shape:'rectangle',width:'data(bw)',height:'data(bh)','background-color':'data(bfill)','background-opacity':1,'border-width':0,label:'',events:'no','z-index-compare':'manual','z-index':-5}},
-  {selector:'node.axis',style:{width:1,height:1,'background-opacity':0,'border-width':0,events:'no',color:css('--mute'),'font-size':12,'font-weight':600,'text-valign':'center','text-margin-y':0}},
+  {selector:'node.axis',style:{width:1,height:1,'background-opacity':0,'border-width':0,events:'no',color:css('--mute'),'font-size':13,'font-weight':600,'text-opacity':0.95,'text-valign':'center','text-margin-y':0}},
   {selector:'node.axis[where="top"]',style:{'text-valign':'top','text-margin-y':-4}},
   {selector:'node.axis[where="bottom"]',style:{'text-valign':'bottom','text-margin-y':4}},
-  {selector:'node.axroot',style:{width:12,height:12,'background-opacity':1,'background-color':css('--mute'),shape:'ellipse'}},
-  {selector:'edge.axisline',style:{width:1.5,'line-color':css('--mute'),'target-arrow-shape':'triangle','target-arrow-color':css('--mute'),'arrow-scale':1.1,opacity:0.8,events:'no'}},
-  {selector:'edge.axisdash',style:{width:1,'line-style':'dashed','line-color':css('--mute'),opacity:0.5,events:'no'}},
+  {selector:'node.axroot',style:{width:13,height:13,'background-opacity':1,'background-color':css('--mute'),shape:'ellipse','border-width':3,'border-color':css('--canvas'),'border-opacity':1}},
+  {selector:'edge.axisline',style:{width:2,'line-color':css('--mute'),'line-cap':'round','target-arrow-shape':'triangle-backcurve','target-arrow-color':css('--mute'),'arrow-scale':1.5,opacity:0.55,events:'no'}},
+  {selector:'edge.axisdash',style:{width:1.2,'line-style':'dashed','line-dash-pattern':[6,5],'line-color':css('--mute'),opacity:0.55,events:'no'}},
   {selector:'.mark',style:{'text-wrap':'wrap',width:1,height:1,'background-opacity':0,'border-width':0,color:css('--mute'),'font-size':14,'text-valign':'center','text-margin-y':0,events:'no'}},
   {selector:'edge',style:{width:'data(w)','line-color':css('--mute'),opacity:0.75,'curve-style':'straight'}},
   {selector:'.extra',style:{'line-style':'dashed',opacity:0.18,'curve-style':'unbundled-bezier','control-point-distances':45,'control-point-weights':0.5}},
@@ -5637,10 +5637,10 @@ function famPaint(page,pen){
   (page.bands||[]).forEach(b=>pen.line(0,Y(b.y),page.w,Y(b.y),b.fill,b.h,false));
   const ax=famAxis(m);
   if(ax){
-    if(ax.root!==null){pen.line(X(ax.x),Y(ax.root),X(ax.x1),Y(ax.root),mix(mute,paper,0.4),1,true);pen.shape('ellipse',X(ax.x),Y(ax.root),6,mute,mute,false)}
-    pen.line(X(ax.x),Y(ax.top),X(ax.x),Y(ax.bottom),mute,1.5,false);
-    pen.line(X(ax.x),Y(ax.bottom),X(ax.x)-5,Y(ax.bottom)-10,mute,1.5,false);pen.line(X(ax.x),Y(ax.bottom),X(ax.x)+5,Y(ax.bottom)-10,mute,1.5,false);
-    pen.text('It cites',X(ax.x),Y(ax.top)-6,12,mute,'center');pen.text('Cite it',X(ax.x),Y(ax.bottom)+17,12,mute,'center');
+    if(ax.root!==null){pen.line(X(ax.x),Y(ax.root),X(ax.x1),Y(ax.root),mix(mute,paper,0.4),1,true);pen.shape('ellipse',X(ax.x),Y(ax.root),7,mute,paper,false)}
+    const soft=mix(mute,paper,0.35);pen.line(X(ax.x),Y(ax.top),X(ax.x),Y(ax.bottom),soft,2,false);
+    pen.line(X(ax.x),Y(ax.bottom),X(ax.x)-6,Y(ax.bottom)-11,soft,2,false);pen.line(X(ax.x),Y(ax.bottom),X(ax.x)+6,Y(ax.bottom)-11,soft,2,false);
+    pen.text('It cites',X(ax.x),Y(ax.top)-6,13,mute,'center');pen.text('Cite it',X(ax.x),Y(ax.bottom)+18,13,mute,'center');
   }
   m.links.forEach(l=>{const a=m.where.get(l.a),b=m.where.get(l.b),spine=mark&&l.trunk;
     pen.line(X(a.x),Y(a.y),X(b.x),Y(b.y),spine?FAM_TRUNK:fade(l.main?mute:mix(mute,paper,0.55),l.dim),(l.main?1.2+2.8*l.heat:0.8)+(spine?2.5:0),!l.main)});
@@ -6076,6 +6076,7 @@ function famBands(m){
     :mix(css('--canvas'),kind==='blue'?'#6f93d6':'#e0925a',0.07+0.2*gens.indexOf(gen)/span);
   return [...rows].map(([gen,v])=>({gen,id:'band '+gen,y:v.reduce((a,b)=>a+b,0)/v.length,h:gap*0.94,fill:tone(gen)}));
 }
+const famBandName=g=>g===0?'Your paper':g<0?(-g)+(g===-1?' step back':' steps back'):g+(g===1?' step forward':' steps forward');
 const famGenName=g=>g===0?'Your paper':g===-1?'It cites':g<-1?'Cited '+(-g)+' steps back':g===1?'Cite it':g===2?'Cite those':'Generation +'+g;
 // el mismo dibujo, solo con la parte elegida
 function famSubset(){
@@ -6087,7 +6088,7 @@ function famSubset(){
   if(what==='trunk'&&!years)points=points.map(p=>({...p,x:0,y:p.gen*165,side:true}));
   const left=Math.min(...points.map(p=>p.x));
   const marks=years?m.marks.filter(k=>points.some(p=>Math.abs(p.y-k.y)<1)).map(k=>({...k,x:left-110}))
-    :[...new Set(points.map(p=>p.gen))].map(g=>({id:'level '+g,x:left-150,y:points.find(p=>p.gen===g).y,text:famGenName(g)}));
+    :[...new Set(points.map(p=>p.gen))].map(g=>({id:'level '+g,x:left-150,y:points.find(p=>p.gen===g).y,text:famBandName(g)}));
   return {...m,points,marks,where:new Map(points.map(p=>[p.id,p])),links:m.links.filter(l=>ids.has(l.a)&&ids.has(l.b)&&(l.main||what!=='trunk'))};
 }
 function famPanel(){
