@@ -972,7 +972,7 @@ main.slim.ruled #timeline{left:calc(var(--nl,24px) + 28px)}
 <label>What<select id="famxwhat"><option value="all">Everything shown</option><option value="trunk">Trunk only</option><option value="down">A paper and its descendants</option><option value="up">A paper and its ancestors</option><option value="gens">Chosen generations</option></select></label>
 <label id="famxwholab" hidden>Paper<select id="famxwho"></select></label>
 <div id="famxgens" hidden></div>
-<label class="check" title="Also downloads a text file that explains f0, p2, f1, %, refs, colours and lines"><input id="famxreadme" type="checkbox"> Also download a README that explains the figure</label>
+<label class="check" title="Also downloads a text file that explains F0, P2, F1, %, refs, colours and lines"><input id="famxreadme" type="checkbox"> Also download a README that explains the figure</label>
 <p id="famxcount"></p>
 <div class="famout"><button id="fampng" type="button">PNG</button><button id="fampdf" type="button">PDF</button><button id="fampptx" type="button">PowerPoint</button><button id="famxlsx" type="button" title="Every related paper of the open branches, coloured by generation">Excel list</button><button id="famcsv" type="button" title="The same list as a CSV file">CSV list</button></div></div></div>
 </section>
@@ -5638,12 +5638,12 @@ function famReadme(){
    'Your paper: '+(p.author?p.author+' ':'')+(p.year||'')+' · '+p.title,
    'Created: '+new Date().toISOString().slice(0,10)+' · Citations from OpenAlex (coverage is not complete).','',
    'GENERATIONS (labels on the left of the figure)',
-   '  f0 (also p1)  your paper, the seed.',
-   '  p2, p3, p4... going UP (P = past): p2 are the papers your paper cites (its references); p3 the references of those, and so on, back in time.',
-   '  f1, f2, f3... going DOWN (F = future): f1 are the papers that cite your paper; f2 the papers that cite those, and so on, forward in time.',
+   '  F0 (also P1)  your paper, the seed.',
+   '  P2, P3, P4... going UP (P = past): P2 are the papers your paper cites (its references); P3 the references of those, and so on, back in time.',
+   '  F1, F2, F3... going DOWN (F = future): F1 are the papers that cite your paper; F2 the papers that cite those, and so on, forward in time.',
    '  "5 of 12" under a label: papers shown out of all the papers found for that generation.',
    '  The arrow on the left runs from "It cites" (top, older papers) to "Cite it" (bottom, newer papers).',
-   '  The sphere and the dashed horizontal line mark the height of your paper (f0).',
+   '  The sphere and the dashed horizontal line mark the height of your paper (F0).',
    '  Generations in this figure: '+gens.map(famBandName).join(', ')+'.','',
    'TEXT UNDER EACH CIRCLE',
    '  Author Year    first author and publication year.',
@@ -5661,7 +5661,7 @@ function famReadme(){
    '  Stripes behind each generation only help to tell the levels apart.','',
    'LISTS (Excel and CSV)',
    '  One row per paper. Columns: '+FAM_HEAD.join(' | ')+'.',
-   '  Generation uses the same codes as above (p2, f1...). Shared references / terms are counted with the previous paper; the columns "To your paper" compare with your paper.',
+   '  Generation uses the same codes as above (P2, F1...). Shared references / terms are counted with the previous paper; the columns "To your paper" compare with your paper.',
    '  In Excel the row colour is the generation colour; CSV files cannot hold colours, so the colour is written in its own column.','');
   return L.join('\n');
 }
@@ -6159,7 +6159,7 @@ function famBands(m){
     :mix(css('--canvas'),kind==='blue'?'#6f93d6':'#e0925a',0.07+0.2*gens.indexOf(gen)/span);
   return [...rows].map(([gen,v])=>({gen,id:'band '+gen,y:v.reduce((a,b)=>a+b,0)/v.length,h:gap*0.94,fill:tone(gen)}));
 }
-const famBandName=g=>g===0?'f0 · p1':g<0?'p'+(1-g):'f'+g;
+const famBandName=g=>g===0?'F0 · P1':g<0?'P'+(1-g):'F'+g;
 const famGenName=g=>g===0?'Your paper':g===-1?'It cites':g<-1?'Cited '+(-g)+' steps back':g===1?'Cite it':g===2?'Cite those':'Generation +'+g;
 // el mismo dibujo, solo con la parte elegida
 function famSubset(){
