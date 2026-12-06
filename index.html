@@ -5373,6 +5373,12 @@ const famStyle=()=>[{selector:'node',style:{width:'data(size)',height:'data(size
   {selector:'.open',style:{'border-width':4,'font-weight':600,'underlay-color':css('--accent'),'underlay-opacity':0.55,'underlay-padding':7,'underlay-shape':'ellipse'}},
   {selector:'node.trunk',style:{'border-width':5,'border-color':FAM_TRUNK,'font-weight':600}},
   {selector:'node.band',style:{shape:'rectangle',width:'data(bw)',height:'data(bh)','background-color':'data(bfill)','background-opacity':1,'border-width':0,label:'',events:'no','z-index-compare':'manual','z-index':-5}},
+  {selector:'node.axis',style:{width:1,height:1,'background-opacity':0,'border-width':0,events:'no',color:css('--mute'),'font-size':12,'font-weight':600,'text-valign':'center','text-margin-y':0}},
+  {selector:'node.axis[where="top"]',style:{'text-valign':'top','text-margin-y':-4}},
+  {selector:'node.axis[where="bottom"]',style:{'text-valign':'bottom','text-margin-y':4}},
+  {selector:'node.axroot',style:{width:12,height:12,'background-opacity':1,'background-color':css('--mute'),shape:'ellipse'}},
+  {selector:'edge.axisline',style:{width:1.5,'line-color':css('--mute'),'target-arrow-shape':'triangle','target-arrow-color':css('--mute'),'arrow-scale':1.1,opacity:0.8,events:'no'}},
+  {selector:'edge.axisdash',style:{width:1,'line-style':'dashed','line-color':css('--mute'),opacity:0.5,events:'no'}},
   {selector:'.mark',style:{'text-wrap':'wrap',width:1,height:1,'background-opacity':0,'border-width':0,color:css('--mute'),'font-size':14,'text-valign':'center','text-margin-y':0,events:'no'}},
   {selector:'edge',style:{width:'data(w)','line-color':css('--mute'),opacity:0.75,'curve-style':'straight'}},
   {selector:'.extra',style:{'line-style':'dashed',opacity:0.18,'curve-style':'unbundled-bezier','control-point-distances':45,'control-point-weights':0.5}},
@@ -5399,11 +5405,16 @@ function famDraw(fit){
     famCy.on('tap',ev=>{if(ev.target===famCy)$('famcard').hidden=true});
   }
   const bands=famBands(m),span=[...m.points,...m.marks].map(p=>p.x),bx0=Math.min(...span)-130,bx1=Math.max(...span)+110;
-  const nodes=[...bands.map(b=>({data:{id:b.id,bfill:b.fill,bw:bx1-bx0,bh:b.h,label:''},at:{x:(bx0+bx1)/2,y:b.y},classes:'band',fixed:true})),
+  const ax=famAxis(m),axnode=(id,x,y,label,where,extra)=>({data:{id,fill:'#000',size:1,label,where},at:{x,y},classes:'axis '+(extra||''),fixed:true});
+  const axes=ax?[axnode('ax top',ax.x,ax.top,'It cites','top'),axnode('ax bottom',ax.x,ax.bottom,'Cite it','bottom'),
+    ...(ax.root===null?[]:[axnode('ax root',ax.x,ax.root,'','center','axroot'),axnode('ax end',ax.x1,ax.root,'','center')])]:[];
+  const nodes=[...axes,...bands.map(b=>({data:{id:b.id,bfill:b.fill,bw:bx1-bx0,bh:b.h,label:''},at:{x:(bx0+bx1)/2,y:b.y},classes:'band',fixed:true})),
     ...m.points.map(p=>({data:{id:p.id,fill:p.fill,size:2*p.r,shape:p.shape,label:p.lines.join('\n')},at:{x:p.x,y:p.y},from:p.parent,classes:[p.root?'root':'',p.unknown?'unknown':'',p.open?'open':'',mark&&p.trunk?'trunk':'',(preview?faded(p.id):p.dim)?'dim':''].join(' ').trim()})),
     ...m.marks.map(k=>({data:{id:k.id,label:k.text},at:{x:k.x,y:k.y},classes:'mark',fixed:true}))];
-  const links=m.links.map(l=>({data:{id:(l.main?'t ':'x ')+l.a+' '+l.b,source:l.a,target:l.b,w:(l.main?1.2+2.8*l.heat:0.8)+(mark&&l.trunk?2.5:0)},
-    classes:[l.main?'':'extra',mark&&l.trunk?'trunk':'',(preview?faded(l.a)||faded(l.b):l.dim)?'dim':''].join(' ').trim()}));
+  const axlinks=ax?[{data:{id:'ax line',source:'ax top',target:'ax bottom',w:1.5},classes:'axisline'},
+    ...(ax.root===null?[]:[{data:{id:'ax dash',source:'ax root',target:'ax end',w:1},classes:'axisdash'}])]:[];
+  const links=[...axlinks,...m.links.map(l=>({data:{id:(l.main?'t ':'x ')+l.a+' '+l.b,source:l.a,target:l.b,w:(l.main?1.2+2.8*l.heat:0.8)+(mark&&l.trunk?2.5:0)},
+    classes:[l.main?'':'extra',mark&&l.trunk?'trunk':'',(preview?faded(l.a)||faded(l.b):l.dim)?'dim':''].join(' ').trim()}))];
   const wanted=new Set([...nodes,...links].map(e=>e.data.id));
   famCy.elements().stop(true);
   famCy.elements().filter(e=>!wanted.has(e.id())).remove();
@@ -5437,7 +5448,7 @@ function famDraw(fit){
 function famFit(){
   if(!famCy||!fam)return;
   const m=famModel(),all=[...m.points,...m.marks];
-  const x1=Math.min(...all.map(p=>p.x))-60,x2=Math.max(...all.map(p=>p.x))+60,y1=Math.min(...all.map(p=>p.y))-30,y2=Math.max(...all.map(p=>p.y))+60;
+  const x1=Math.min(...all.map(p=>p.x))-125,x2=Math.max(...all.map(p=>p.x))+60,y1=Math.min(...all.map(p=>p.y))-30,y2=Math.max(...all.map(p=>p.y))+60;
   let w=famCy.width(),h=famCy.height();
   const card=famExporting()?$('famxbox'):$('famcard');
   if(!card.hidden){if(innerWidth<=700)h-=card.offsetHeight+8;else w-=card.offsetWidth+16}
@@ -5606,7 +5617,7 @@ $('famorder').onchange=()=>famDraw(true);
 function famPage(){
   const m=famSubset();
   if(!m.points.length){famSay('Nothing to export with this choice.');return null}
-  const xs=[...m.points.map(p=>p.x),...m.marks.map(k=>k.x)],ys=m.points.map(p=>p.y);
+  const axis=famAxis(m),xs=[...m.points.map(p=>p.x),...m.marks.map(k=>k.x),axis.x,axis.x1],ys=[...m.points.map(p=>p.y),axis.top-18,axis.bottom+18];
   const x0=Math.min(...xs)-90,y0=Math.min(...ys)-80,h=Math.max(...ys)+130-y0;
   // la figura es al menos tan ancha como su leyenda
   const page={m,bands:famBands(m),x0,y0,h,title:'Family tree · '+({trunk:'trunk · ',down:'descendants · ',up:'ancestors · ',gens:'chosen generations · '}[$('famxwhat').value]||'')+fam.nodes.get(fam.root).paper.title,
@@ -5624,6 +5635,13 @@ function famPaint(page,pen){
   const {m,x0,y0}=page,X=v=>v-x0,Y=v=>v-y0,ink=css('--ink'),mute=css('--mute');
   const mark=famTrunkMode()!=='off',paper=css('--canvas'),fade=(c,dim)=>dim?mix(c,paper,0.72):c;
   (page.bands||[]).forEach(b=>pen.line(0,Y(b.y),page.w,Y(b.y),b.fill,b.h,false));
+  const ax=famAxis(m);
+  if(ax){
+    if(ax.root!==null){pen.line(X(ax.x),Y(ax.root),X(ax.x1),Y(ax.root),mix(mute,paper,0.4),1,true);pen.shape('ellipse',X(ax.x),Y(ax.root),6,mute,mute,false)}
+    pen.line(X(ax.x),Y(ax.top),X(ax.x),Y(ax.bottom),mute,1.5,false);
+    pen.line(X(ax.x),Y(ax.bottom),X(ax.x)-5,Y(ax.bottom)-10,mute,1.5,false);pen.line(X(ax.x),Y(ax.bottom),X(ax.x)+5,Y(ax.bottom)-10,mute,1.5,false);
+    pen.text('It cites',X(ax.x),Y(ax.top)-6,12,mute,'center');pen.text('Cite it',X(ax.x),Y(ax.bottom)+17,12,mute,'center');
+  }
   m.links.forEach(l=>{const a=m.where.get(l.a),b=m.where.get(l.b),spine=mark&&l.trunk;
     pen.line(X(a.x),Y(a.y),X(b.x),Y(b.y),spine?FAM_TRUNK:fade(l.main?mute:mix(mute,paper,0.55),l.dim),(l.main?1.2+2.8*l.heat:0.8)+(spine?2.5:0),!l.main)});
   m.points.forEach(p=>{
@@ -6038,6 +6056,13 @@ function famScope(m){
   return new Set(m.points.map(p=>p.id));
 }
 // franjas suaves, una por generación, con el color de esa generación (el mismo del Excel)
+// flecha de arriba abajo (lo que cita tu paper → lo que lo cita), con una esfera y una línea discontinua a la altura de tu paper
+function famAxis(m){
+  const all=[...m.points,...m.marks];
+  if(!all.length)return null;
+  const root=m.where.get(fam.root),ys=m.points.map(p=>p.y);
+  return {x:Math.min(...all.map(p=>p.x))-115,x1:Math.max(...m.points.map(p=>p.x))+70,top:Math.min(...ys)-48,bottom:Math.max(...ys)+48,root:root?root.y:null};
+}
 function famBands(m){
   const kind=$('fambandpal').value;
   if(kind==='none'||$('famby').value==='year')return [];
